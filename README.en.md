@@ -25,6 +25,7 @@ adb install -r Gimbo-Launcher-vX.Y.Z.apk
 adb shell pm grant dev.hiarni.gimbo.launcher android.permission.READ_LOGS
 adb shell appops set dev.hiarni.gimbo.launcher SYSTEM_ALERT_WINDOW allow
 adb shell appops set dev.hiarni.gimbo.launcher REQUEST_INSTALL_PACKAGES allow
+adb shell appops set dev.hiarni.gimbo.launcher GET_USAGE_STATS allow
 adb shell am force-stop dev.hiarni.gimbo.launcher
 ```
 
@@ -57,6 +58,7 @@ adb shell settings put global animator_duration_scale 0.5
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
 | **Everything at a glance** | Clock, weather and tiles always fit on one screen and scale smoothly |
 | **All apps** | Every installed app, custom order, hide apps |
+| **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles |
 | **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently used" with apps like Netflix or Disney+; sortable and individually switchable |
 | **Ambient mode** | After a while without input, only clock and weather remain |
 | **Backup** | All settings including your own images as a file in the Download folder |
@@ -90,11 +92,20 @@ under Gear › Continue watching; that's also where you reorder and switch off r
 | **Plex** | Enter the code at [plex.tv/link](https://plex.tv/link), the server is picked automatically | the Plex app |
 | **Emby** | Server is found on your home network, sign-in with username and password | the Emby app |
 | **Kodi** | In Kodi allow *Settings › Services › Control › Allow remote control via HTTP*, then enter address and port (usually `127.0.0.1:8080`) | Kodi and resumes playback |
-| **Recently used** | Once: `adb shell appops set dev.hiarni.gimbo.launcher GET_USAGE_STATS allow` | the app, for example Netflix, Disney+ or Prime Video |
+| **Recently used** | Nothing else, the permission is part of the setup commands above | the app, for example Netflix, Disney+ or Prime Video |
 
 Netflix, Disney+ and Prime Video don't offer an open interface for their "Continue watching". "Recently used" therefore
 shows the apps themselves; one click opens them with their own continue-watching list. The Kodi list updates while Kodi
 is running in the background; otherwise the launcher shows the last known state.
+
+## HDMI inputs
+
+![HDMI inputs](docs/en/eingaenge.png)
+
+On televisions with built-in Fire TV an HDMI button appears at the top right. It lists the inputs with the name the
+device reports via HDMI-CEC (such as "PlayStation 5") and shows whether it is switched on. One click shows the input,
+Back returns to the launcher. Under *Set up inputs* you can rename, hide or add inputs as tiles to the home screen; the
+button itself can be switched off there too. The Fire TV Stick has no inputs, so nothing changes there.
 
 ## Languages
 

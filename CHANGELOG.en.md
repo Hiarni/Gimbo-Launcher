@@ -12,6 +12,12 @@
 
 </div>
 
+## 1.17.0
+
+- New for Fire TV televisions: pick HDMI inputs right in the launcher, rename or hide them and add them as tiles to the home screen
+- Fire TV settings open reliably again, also via Alexa and on Fire OS 8
+- "Settings" in the app overview opens the Fire TV settings on every device
+
 ## 1.16.2
 
 - Smooth backgrounds without noise

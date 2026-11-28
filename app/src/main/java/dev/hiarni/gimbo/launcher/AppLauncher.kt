@@ -18,7 +18,15 @@ object AppLauncher {
     fun lastTileId(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LAST_APP, null)
 
+    // Amazons Einstellungen-Apps lassen sich teils nur von Amazon starten (z. B. Schnelleinstellungen unter Fire OS 8):
+    // dann über den allgemeinen Einstellungen-Aufruf öffnen, der auf allen Fire-TV-Geräten geht
+    val SettingsPackages = setOf(
+        "com.amazon.tv.quicksettings.ui", "com.amazon.tv.settings.v2", "com.amazon.tv.settings", "com.android.settings", "com.android.tv.settings",
+    )
+
     fun launch(context: Context, tile: Tile) {
+        if (Shortcuts.isShortcut(tile.packageName)) return Shortcuts.open(context, tile.packageName)
+        if (tile.packageName in SettingsPackages) return openSettings(context)
         val intent = AppResolver.launchIntent(context.packageManager, tile.packageName)?.asLauncherStart(tile.packageName)
         if (intent != null && tryStart(context, intent)) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -30,6 +38,8 @@ object AppLauncher {
     }
 
     fun launchPackage(context: Context, pkg: String) {
+        if (Shortcuts.isShortcut(pkg)) return Shortcuts.open(context, pkg)
+        if (pkg in SettingsPackages) return openSettings(context)
         val intent = AppResolver.launchIntent(context.packageManager, pkg)?.asLauncherStart(pkg)
         if (intent == null || !tryStart(context, intent)) {
             Toast.makeText(context, tr("App lässt sich nicht starten", "App can't be started"), Toast.LENGTH_LONG).show()

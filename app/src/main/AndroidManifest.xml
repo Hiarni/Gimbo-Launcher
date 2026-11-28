@@ -31,6 +31,9 @@
 
     <!-- Paketsichtbarkeit -->
     <queries>
+        <package android:name="com.amazon.tv.settings.v2" />
+        <package android:name="com.amazon.tv.settings" />
+        <package android:name="com.amazon.tv.devicecontrolsettings" />
         <package android:name="org.jellyfin.androidtv" />
         <package android:name="com.plexapp.android" />
         <package android:name="tv.emby.embyatv" />
@@ -82,6 +85,13 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".HdmiActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape" />
 
         <service
             android:name=".HomeWatchService"

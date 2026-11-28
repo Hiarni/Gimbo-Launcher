@@ -105,7 +105,7 @@ internal object TextEditing {
     var active = false
 }
 
-enum class HomeSheet { AllApps, Settings }
+enum class HomeSheet { AllApps, Settings, Inputs }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable

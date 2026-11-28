@@ -48,6 +48,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import dev.hiarni.gimbo.launcher.HdmiInputs
+import dev.hiarni.gimbo.launcher.HdmiInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -298,8 +300,10 @@ fun SettingsSheet(
     onPickLanguage: () -> Unit,
     onCheckUpdates: () -> Unit,
     onOpenUpdate: () -> Unit,
+    onInputs: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val inputs by produceState(HdmiInputs.lastKnown()) { value = withContext(Dispatchers.IO) { HdmiInputs.list(context) } }
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
     SideSheet(title = "Launcher") {
         SheetSection(tr("Größe", "Size"))
@@ -352,6 +356,15 @@ fun SettingsSheet(
             SheetRow(source.label, value = sourceStatus(context, config, source)) { onSource(source) }
         }
         ToggleRow(tr("Hintergrund zeigt den Titel", "Background shows the title"), config.jellyfinBackdrop) { onChange(config.copy(jellyfinBackdrop = it)) }
+
+        if (inputs.isNotEmpty()) {
+            SheetSection(tr("HDMI-Eingänge", "HDMI inputs"))
+            SheetRow(
+                tr("Eingänge einstellen", "Set up inputs"),
+                value = trf("{0} sichtbar", "{0} visible", inputs.count { !it.hidden }),
+                onClick = onInputs,
+            )
+        }
 
         SheetSection(tr("Ruhemodus", "Ambient mode"))
         val ambientSteps = listOf(0, 5, 10, 30)
@@ -441,6 +454,91 @@ fun LanguageSheet(selected: AppLanguage, onSelect: (AppLanguage) -> Unit) {
                 onClick = { onSelect(language) },
             )
         }
+    }
+}
+
+// HDMI-Eingänge des Fernsehers
+@Composable
+fun InputsSheet(onOpen: (HdmiInput) -> Unit, onSettings: () -> Unit) {
+    val context = LocalContext.current
+    val inputs by produceState(HdmiInputs.lastKnown()) {
+        value = withContext(Dispatchers.IO) { HdmiInputs.list(context) }
+    }
+    SideSheet(title = tr("Eingänge", "Inputs")) {
+        inputs.filterNot { it.hidden }.forEachIndexed { i, input ->
+            SheetRow(input.fullTitle, value = input.stateLabel, autoFocus = i == 0, onClick = { onOpen(input) })
+        }
+        SheetRow(tr("Eingänge einstellen", "Set up inputs"), onClick = onSettings)
+        Hint(tr("Zurück führt wieder zum Launcher.", "Back returns to the launcher."))
+    }
+}
+
+// Alle Eingänge zum Einstellen, auch ausgeblendete
+@Composable
+fun InputSettingsSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onEdit: (HdmiInput) -> Unit) {
+    val context = LocalContext.current
+    val inputs by produceState(HdmiInputs.lastKnown(), config.hdmiNames, config.hdmiHidden) {
+        value = withContext(Dispatchers.IO) { HdmiInputs.list(context) }
+    }
+    SideSheet(title = tr("Eingänge einstellen", "Set up inputs")) {
+        inputs.forEachIndexed { i, input ->
+            SheetRow(
+                input.fullTitle,
+                value = if (input.hidden) tr("Ausgeblendet", "Hidden") else input.stateLabel,
+                autoFocus = i == 0,
+                onClick = { onEdit(input) },
+            )
+        }
+        SheetSection(tr("Anzeige", "Display"))
+        ToggleRow(tr("HDMI-Knopf oben rechts", "HDMI button at the top right"), config.hdmiButton) { onChange(config.copy(hdmiButton = it)) }
+        Hint(
+            tr(
+                "Eigene Namen gelten nur im Launcher. Gerätenamen wie „PlayStation 5“ meldet das Gerät selbst über HDMI-CEC.",
+                "Custom names apply only in the launcher. Device names like “PlayStation 5” come from the device itself via HDMI-CEC.",
+            ),
+        )
+    }
+}
+
+// Ein Eingang: umbenennen, ausblenden, als Kachel ablegen
+@Composable
+fun InputEditSheet(id: String, config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onAddTile: (HdmiInput) -> Unit) {
+    val context = LocalContext.current
+    val input by produceState(HdmiInputs.lastKnown().firstOrNull { it.id == id }, config.hdmiNames, config.hdmiHidden) {
+        value = withContext(Dispatchers.IO) { HdmiInputs.list(context).firstOrNull { it.id == id } }
+    }
+    val current = input ?: return
+    var added by remember { mutableStateOf(false) }
+    val original = current.deviceName ?: current.portLabel
+    SideSheet(title = current.fullTitle) {
+        NameRow(tr("Name", "Name"), value = current.title) { text ->
+            val name = text.trim()
+            val custom = name.isNotEmpty() && name != original
+            val names = if (custom) config.hdmiNames + (id to name) else config.hdmiNames - id
+            val newTitle = if (custom) name else original
+            // Kacheln dieses Eingangs mit dem alten Namen bekommen den neuen
+            val key = dev.hiarni.gimbo.launcher.Shortcuts.hdmiKey(id)
+            val tiles = config.tiles.map { if (it.packageName == key && it.label == current.title) it.copy(label = newTitle) else it }
+            onChange(config.copy(hdmiNames = names, tiles = tiles))
+        }
+        if (id in config.hdmiNames) {
+            SheetRow(tr("Namen zurücksetzen", "Reset name"), value = original) {
+                val key = dev.hiarni.gimbo.launcher.Shortcuts.hdmiKey(id)
+                val tiles = config.tiles.map { if (it.packageName == key && it.label == current.title) it.copy(label = original) else it }
+                onChange(config.copy(hdmiNames = config.hdmiNames - id, tiles = tiles))
+            }
+        }
+        ToggleRow(tr("In der Liste zeigen", "Show in the list"), id !in config.hdmiHidden) { show ->
+            onChange(config.copy(hdmiHidden = if (show) config.hdmiHidden - id else config.hdmiHidden + id))
+        }
+        SheetRow(tr("Als Kachel auf die Startseite", "Add as tile to the home screen"), value = if (added) "✓" else null) {
+            if (!added) {
+                added = true
+                onAddTile(current)
+            }
+        }
+        SheetRow(tr("Jetzt öffnen", "Open now"), value = current.stateLabel) { HdmiInputs.open(context, id) }
+        Hint(trf("Anschluss: {0}", "Port: {0}", current.portLabel))
     }
 }
 

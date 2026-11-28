@@ -125,6 +125,9 @@ data class LauncherConfig(
     val language: AppLanguage = AppLanguage.System,
     val autoUpdate: Boolean = true,
     val homeToFirst: Boolean = false,
+    val hdmiNames: Map<String, String> = emptyMap(),
+    val hdmiHidden: Set<String> = emptySet(),
+    val hdmiButton: Boolean = true,
 ) {
     fun rowOn(source: Source): Boolean = source !in rowOff
 
@@ -233,6 +236,9 @@ object TileStore {
             .put("language", config.language.name)
             .put("autoUpdate", config.autoUpdate)
             .put("homeToFirst", config.homeToFirst)
+            .put("hdmiNames", JSONObject(config.hdmiNames))
+            .put("hdmiHidden", JSONArray(config.hdmiHidden.toList()))
+            .put("hdmiButton", config.hdmiButton)
             .put("tiles", tiles)
         return root.toString()
     }
@@ -294,6 +300,13 @@ object TileStore {
             language = runCatching { AppLanguage.valueOf(root.getString("language")) }.getOrDefault(AppLanguage.System),
             autoUpdate = root.optBoolean("autoUpdate", true),
             homeToFirst = root.optBoolean("homeToFirst", false),
+            hdmiNames = root.optJSONObject("hdmiNames")?.let { o ->
+                o.keys().asSequence().mapNotNull { k -> o.optString(k).takeIf(String::isNotBlank)?.let { k to it } }.toMap()
+            } ?: emptyMap(),
+            hdmiHidden = root.optJSONArray("hdmiHidden")?.let { a ->
+                (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) }.toSet()
+            } ?: emptySet(),
+            hdmiButton = root.optBoolean("hdmiButton", true),
             panelStyle = runCatching { PanelStyle.valueOf(root.getString("panelStyle")) }.getOrElse {
                 if (root.optBoolean("panels", true)) PanelStyle.Glas else PanelStyle.Aus
             },
@@ -402,12 +415,13 @@ object InstalledApps {
             @Suppress("DEPRECATION")
             pm.queryIntentActivities(query, 0).forEach { info ->
                 val pkg = info.activityInfo.packageName
-                if (pkg != context.packageName && pkg !in seen) {
+                if (pkg != context.packageName && pkg !in seen && pkg !in AppLauncher.SettingsPackages) {
                     seen[pkg] = InstalledApp(pkg, info.loadLabel(pm).toString())
                 }
             }
         }
-        return seen.values.sortedBy { it.label.lowercase() }
+        // Amazons Einstellungen-Apps ersetzt ein eigener Eintrag, der überall startet; dazu die HDMI-Eingänge
+        return Shortcuts.list(context) + seen.values.sortedBy { it.label.lowercase() }
     }
 
     fun ordered(apps: List<InstalledApp>, order: List<String>): List<InstalledApp> {
@@ -415,12 +429,14 @@ object InstalledApps {
         val rank = HashMap<String, Int>(order.size)
         order.forEachIndexed { i, pkg -> if (pkg !in rank) rank[pkg] = i }
         val (known, rest) = apps.partition { it.packageName in rank }
-        return known.sortedBy { rank.getValue(it.packageName) } + rest
+        // Neue eigene Einträge (Fire-TV-Einstellungen, HDMI) vorne, neue Apps hinten
+        val (newShortcuts, newApps) = rest.partition { Shortcuts.isShortcut(it.packageName) }
+        return newShortcuts + known.sortedBy { rank.getValue(it.packageName) } + newApps
     }
 
-    fun isInstalled(pm: PackageManager, pkg: String): Boolean = AppResolver.launchIntent(pm, pkg) != null
+    fun isInstalled(pm: PackageManager, pkg: String): Boolean = Shortcuts.isShortcut(pkg) || AppResolver.launchIntent(pm, pkg) != null
 
-    fun label(pm: PackageManager, pkg: String): String? = runCatching {
+    fun label(pm: PackageManager, pkg: String): String? = if (Shortcuts.isShortcut(pkg)) Shortcuts.label(pkg) else runCatching {
         pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
     }.getOrNull()
 
@@ -428,6 +444,7 @@ object InstalledApps {
     fun bannerKey(pkg: String) = "banner:$pkg"
 
     fun icon(pm: PackageManager, pkg: String): Bitmap? = ImageCache.get(iconKey(pkg)) {
+        if (Shortcuts.isShortcut(pkg)) return@get Shortcuts.icon(pkg)
         try {
             pm.getApplicationIcon(pkg).toFitBitmap(192, 192, fill = false)
         } catch (_: Exception) {
@@ -436,6 +453,7 @@ object InstalledApps {
     }
 
     fun banner(pm: PackageManager, pkg: String): Bitmap? = ImageCache.get(bannerKey(pkg)) {
+        if (Shortcuts.isShortcut(pkg)) return@get null
         try {
             val drawable = pm.getApplicationBanner(pkg)
                 ?: AppResolver.launchIntent(pm, pkg)?.let { pm.getActivityBanner(it) }

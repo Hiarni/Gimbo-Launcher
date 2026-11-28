@@ -12,6 +12,12 @@
 
 </div>
 
+## 1.17.0
+
+- Neu für Fire-TV-Fernseher: HDMI-Eingänge direkt im Launcher wählen, umbenennen, ausblenden und als Kachel auf die Startseite legen
+- Fire-TV-Einstellungen öffnen sich wieder zuverlässig, auch per Alexa und unter Fire OS 8
+- „Einstellungen“ in der App-Übersicht öffnet auf allen Geräten die Fire-TV-Einstellungen
+
 ## 1.16.2
 
 - Hintergründe glatt und ohne Rauschen

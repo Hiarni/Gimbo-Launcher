@@ -1,6 +1,9 @@
 package dev.hiarni.gimbo.launcher.ui
 
 import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asComposePath
+import dev.hiarni.gimbo.launcher.Shortcuts
+import dev.hiarni.gimbo.launcher.HdmiInputs
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.FilterQuality
@@ -166,6 +169,9 @@ private sealed interface Sheet {
     data object Licenses : Sheet
     data object Languages : Sheet
     data object Update : Sheet
+    data object Inputs : Sheet
+    data object InputSettings : Sheet
+    data class InputEdit(val id: String) : Sheet
 }
 
 // Startseite
@@ -199,6 +205,8 @@ fun LauncherScreen(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(config)
+    HdmiInputs.names = config.hdmiNames
+    HdmiInputs.hiddenIds = config.hdmiHidden
 
     var focusedId by remember { mutableStateOf(initialTileId ?: config.tiles.firstOrNull()?.id) }
     val focusedTile = config.tiles.firstOrNull { it.id == focusedId } ?: config.tiles.firstOrNull()
@@ -323,7 +331,13 @@ fun LauncherScreen(
         closeAll()
         movingId = null
         ambient = false
-        push(if (request == HomeSheet.AllApps) Sheet.AllApps else Sheet.Settings)
+        push(
+            when (request) {
+                HomeSheet.AllApps -> Sheet.AllApps
+                HomeSheet.Inputs -> Sheet.Inputs
+                else -> Sheet.Settings
+            },
+        )
     }
     LaunchedEffect(HomeRequests.focusRescue) {
         if (editable && HomeRequests.focusRescue > 0 && sheets.isEmpty()) focusTick++
@@ -589,12 +603,34 @@ fun LauncherScreen(
                         Spacer(Modifier.width(10.dp))
                     }
                     val update = Updater.available
+                    val hasInputs by produceState(
+                        config.hdmiButton && HdmiInputs.lastKnown().any { it.id !in config.hdmiHidden },
+                        config.hdmiButton,
+                        config.hdmiHidden,
+                    ) {
+                        if (!config.hdmiButton) {
+                            value = false
+                            return@produceState
+                        }
+                        // Fire OS meldet die Eingänge kurz nach dem Start manchmal noch nicht: ein paar Mal nachfragen
+                        for (attempt in 0 until 4) {
+                            value = withContext(Dispatchers.IO) { HdmiInputs.list(context).any { !it.hidden } }
+                            if (value) break
+                            kotlinx.coroutines.delay(2_500)
+                        }
+                    }
                     if (editable && update != null) {
                         UpdateButton(trf("Update {0}", "Update {0}", update.version), homeFocusable) { push(Sheet.Update) }
                         Spacer(Modifier.width(14.dp))
                     }
                     if (showHomeSetup) {
                         Pill(tr("Home-Taste einrichten", "Set up Home button"), homeFocusable, onOpenHomeSetup)
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    if (hasInputs) {
+                        InputsButton(homeFocusable) {
+                            if (editable) push(Sheet.Inputs) else onOpenHomeSheet(HomeSheet.Inputs)
+                        }
                         Spacer(Modifier.width(10.dp))
                     }
                     AppsButton(homeFocusable) {
@@ -710,6 +746,7 @@ private fun SheetHost(
         Sheet.Settings -> SettingsSheet(
             config = config,
             onChange = onConfigChange,
+            onInputs = { onPush(Sheet.InputSettings) },
             onAddApp = { onPush(Sheet.PickApp(null)) },
             onPickBackdropImage = { onPush(Sheet.PickImage(null)) },
             onPickWeatherPlace = { onPush(Sheet.WeatherPlace) },
@@ -748,6 +785,23 @@ private fun SheetHost(
             Source.Recent -> LaunchedEffect(Unit) { onPop() }
         }
         Sheet.Licenses -> LicensesSheet()
+        Sheet.Inputs -> InputsSheet(
+            onOpen = { HdmiInputs.open(context, it.id) },
+            onSettings = { onPush(Sheet.InputSettings) },
+        )
+        Sheet.InputSettings -> InputSettingsSheet(
+            config = config,
+            onChange = onConfigChange,
+            onEdit = { onPush(Sheet.InputEdit(it.id)) },
+        )
+        is Sheet.InputEdit -> InputEditSheet(
+            id = sheet.id,
+            config = config,
+            onChange = onConfigChange,
+            onAddTile = { input ->
+                onCreated(TileStore.newTile(context, dev.hiarni.gimbo.launcher.InstalledApp(dev.hiarni.gimbo.launcher.Shortcuts.hdmiKey(input.id), input.title)))
+            },
+        )
         Sheet.Sizes -> SizeSheet(config, onConfigChange)
         Sheet.ClockStyles -> StylePickerSheet(
             title = tr("Uhr-Stil", "Clock style"),
@@ -1260,6 +1314,40 @@ private fun GearButton(enabled: Boolean, onClick: () -> Unit) {
             modifier = Modifier.size(22.dp),
             colorFilter = ColorFilter.tint(lerp(Palette.TextDim, Palette.Base, p)),
         )
+    }
+}
+
+// HDMI-Eingänge (nur auf Fernsehern mit Eingängen sichtbar)
+@Composable
+private fun InputsButton(enabled: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val p by animateFloatAsState(if (focused) 1f else 0f, tween(180), label = "inputs")
+    Box(
+        Modifier
+            .size(44.dp)
+            .graphicsLayer {
+                val s = 1f + 0.1f * p
+                scaleX = s
+                scaleY = s
+            }
+            .clip(CircleShape)
+            .background(lerp(Color.White.copy(alpha = 0.06f), Color.White, p))
+            .onFocusChanged { focused = it.isFocused }
+            .tvClickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        val tint = lerp(Palette.TextDim, Palette.Base, p)
+        Canvas(Modifier.size(22.dp)) {
+            val w = size.width
+            val port = Shortcuts.hdmiPath(w / 2, size.height / 2, w * 0.92f).asComposePath()
+            drawPath(port, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.1f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            drawRoundRect(
+                tint,
+                topLeft = Offset(w * 0.25f, size.height / 2 - w * 0.06f),
+                size = androidx.compose.ui.geometry.Size(w * 0.5f, w * 0.1f),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.05f),
+            )
+        }
     }
 }
 

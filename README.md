@@ -25,6 +25,7 @@ adb install -r Gimbo-Launcher-vX.Y.Z.apk
 adb shell pm grant dev.hiarni.gimbo.launcher android.permission.READ_LOGS
 adb shell appops set dev.hiarni.gimbo.launcher SYSTEM_ALERT_WINDOW allow
 adb shell appops set dev.hiarni.gimbo.launcher REQUEST_INSTALL_PACKAGES allow
+adb shell appops set dev.hiarni.gimbo.launcher GET_USAGE_STATS allow
 adb shell am force-stop dev.hiarni.gimbo.launcher
 ```
 
@@ -57,6 +58,7 @@ adb shell settings put global animator_duration_scale 0.5
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite und sind stufenlos skalierbar |
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, Apps ausblenden |
+| **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |
 | **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+; sortierbar und einzeln abschaltbar |
 | **Ruhemodus** | Nach einer Weile ohne Eingabe nur noch Uhr und Wetter |
 | **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner |
@@ -90,11 +92,21 @@ durchblättern. Einrichten unter Zahnrad › Weiterschauen; dort lassen sich die
 | **Plex** | Code auf [plex.tv/link](https://plex.tv/link) eingeben, der Server wird automatisch gewählt | die Plex-App |
 | **Emby** | Server wird im Heimnetz gefunden, Anmeldung mit Benutzer und Passwort | die Emby-App |
 | **Kodi** | In Kodi *Einstellungen › Dienste › Steuerung › Fernsteuerung über HTTP* erlauben, dann Adresse und Port eintragen (meist `127.0.0.1:8080`) | Kodi und setzt die Wiedergabe fort |
-| **Zuletzt genutzt** | Einmalig `adb shell appops set dev.hiarni.gimbo.launcher GET_USAGE_STATS allow` | die App, zum Beispiel Netflix, Disney+ oder Prime Video |
+| **Zuletzt genutzt** | Nichts weiter, die Freigabe ist in den Einrichtungsbefehlen oben enthalten | die App, zum Beispiel Netflix, Disney+ oder Prime Video |
 
 Netflix, Disney+ und Prime Video bieten keine offene Schnittstelle für ihr „Weiterschauen“. „Zuletzt genutzt“ zeigt
 deshalb die Apps selbst; ein Klick öffnet sie mit ihrer eigenen Weiterschauen-Liste. Die Kodi-Liste aktualisiert sich,
 solange Kodi im Hintergrund läuft, sonst zeigt der Launcher den zuletzt bekannten Stand.
+
+## HDMI-Eingänge
+
+![HDMI-Eingänge](docs/eingaenge.png)
+
+Auf Fernsehern mit eingebautem Fire TV erscheint oben rechts ein HDMI-Knopf. Er listet die Eingänge mit dem Namen,
+den das Gerät über HDMI-CEC meldet (etwa „PlayStation 5“), und zeigt, ob es eingeschaltet ist. Ein Klick zeigt den
+Eingang, Zurück führt wieder zum Launcher. Unter *Eingänge einstellen* lassen sich Eingänge umbenennen, ausblenden und
+als Kachel auf die Startseite legen; der Knopf selbst lässt sich dort auch abschalten. Auf dem Fire TV Stick gibt es
+keine Eingänge, dort bleibt alles wie gewohnt.
 
 ## Sprachen
 

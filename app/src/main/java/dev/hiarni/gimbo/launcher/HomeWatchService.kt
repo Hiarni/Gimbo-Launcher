@@ -28,6 +28,10 @@ class HomeWatchService : Service() {
     @Volatile private var process: Process? = null
     private val main = Handler(Looper.getMainLooper())
     private var lastTrigger = 0L
+    private val pendingHome = Runnable { onAmazonHome() }
+    private val settingsUids by lazy {
+        SETTINGS_PACKAGES.mapNotNull { pkg -> runCatching { packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull() }.toSet()
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -101,13 +105,32 @@ class HomeWatchService : Service() {
                 p.inputStream.bufferedReader().useLines { lines ->
                     for (line in lines) {
                         if (!running) break
-                        if (isAmazonHomeStart(line)) onAmazonHome()
+                        handleLine(line)
                     }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "logcat beendet: ${e.message}")
             }
             if (running) SystemClock.sleep(1_000)
+        }
+    }
+
+    // Die echte Home-Taste startet die Amazon-Startseite vom System aus (uid unter 10000) -> sofort reagieren.
+    // Die Fire-TV-Einstellungen (auch per Alexa geöffnet) gehen über die Startseite: unter Fire OS 7 als Bereich
+    // der Startseite, unter Fire OS 8 als Zwischenschritt -> von der Einstellungen-App gestartet: nichts tun.
+    // Andere Apps: kurz warten und nichts tun, wenn gleich danach etwas anderes startet.
+    private fun handleLine(line: String) {
+        if (!line.contains("START")) return
+        if (isAmazonHomeStart(line)) {
+            main.removeCallbacks(pendingHome)
+            val uid = UID.find(line)?.groupValues?.get(1)?.toIntOrNull()
+            when {
+                uid == null || uid < android.os.Process.FIRST_APPLICATION_UID -> main.post(pendingHome)
+                uid in settingsUids -> Unit
+                else -> main.postDelayed(pendingHome, APP_HOME_DELAY_MS)
+            }
+        } else if (!line.contains(packageName)) {
+            main.removeCallbacks(pendingHome)
         }
     }
 
@@ -123,10 +146,8 @@ class HomeWatchService : Service() {
         val now = SystemClock.uptimeMillis()
         if (now < allowAmazonUntil || now - lastTrigger < 400) return
         lastTrigger = now
-        main.post {
-            HomeOverlay.show(this)
-            openLauncher(this)
-        }
+        HomeOverlay.show(this)
+        openLauncher(this)
     }
 
     private fun buildNotification(): Notification {
@@ -146,6 +167,9 @@ class HomeWatchService : Service() {
     }
 
     companion object {
+        private val UID = Regex("""from uid (\d+)""")
+        private const val APP_HOME_DELAY_MS = 600L
+        private val SETTINGS_PACKAGES = listOf("com.amazon.tv.settings.v2", "com.amazon.tv.settings", "com.amazon.tv.devicecontrolsettings")
         private const val TAG = "GimboHomeWatch"
         private const val CHANNEL_ID = "home_watch"
         private const val NOTIFICATION_ID = 1
