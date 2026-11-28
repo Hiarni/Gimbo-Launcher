@@ -303,7 +303,6 @@
   "◀ ▶  move   ·   OK  done": "◀ ▶  переместить   ·   OK  готово",
   "◀ ▶ adjusts · applies instantly": "◀ ▶ меняет · сразу применяется",
   "◀ ▶ ▲ ▼  move   ·   OK  done": "◀ ▶ ▲ ▼  переместить   ·   OK  готово",
-  "☰ or hold OK: move, hide or add to home screen": "☰ или удерживайте OK: переместить, скрыть или добавить на главный экран",
   "Powered on": "Включено",
   "Standby": "Ожидание",
   "No device": "Нет устройства",
@@ -324,7 +323,11 @@
   "Port: {0}": "Порт: {0}",
   "No signal": "Нет сигнала",
   "Input can't be opened": "Не удаётся открыть вход",
-  "Input disconnected": "Вход отключён"
+  "Input disconnected": "Вход отключён",
+  "Rename": "Переименовать",
+  "Show the port next to the name": "Показывать порт рядом с названием",
+  "☰ or hold OK: rename, move, hide or add to home screen": "☰ или удерживайте OK: переименовать, переместить, скрыть или добавить на главный экран",
+  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "Один раз через ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow"
  },
  "wordclock": {
   "prefix": "сейчас ",

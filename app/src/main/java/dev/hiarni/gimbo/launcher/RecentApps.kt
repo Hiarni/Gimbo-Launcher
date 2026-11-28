@@ -69,7 +69,7 @@ object RecentApps {
             .map { (pkg, time) ->
                 MediaItem(
                     id = pkg,
-                    title = InstalledApps.label(pm, pkg) ?: pkg,
+                    title = InstalledApps.label(pm, pkg, custom = false) ?: pkg,
                     subtitle = ago(now - time),
                     progress = 0f,
                     thumbUrl = SCHEME + pkg,
@@ -115,6 +115,10 @@ object RecentApps {
     }
 
     fun open(context: Context, item: MediaItem): Boolean {
+        if (item.id in AppLauncher.SettingsPackages) {
+            AppLauncher.openSettings(context)
+            return true
+        }
         val intent = AppResolver.launchIntent(context.packageManager, item.id) ?: return false
         return AppLauncher.tryStart(context, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED))
     }

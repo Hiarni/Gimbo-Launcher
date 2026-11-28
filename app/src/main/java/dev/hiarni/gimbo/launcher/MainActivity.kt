@@ -214,8 +214,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refresh() {
-        homeSetupMissing = !HomeWatchService.canReadLogs(this)
+        // Ab Android 10 (Fire OS 8) darf der Dienst den Launcher nur mit dem Overlay-Recht nach vorne holen
+        homeSetupMissing = !HomeWatchService.canReadLogs(this) || (Build.VERSION.SDK_INT >= 29 && !HomeOverlay.canShow(this))
         HomeWatchService.start(this)
+        Updater.releaseStale()
     }
 
     private fun requestImageAccess(callback: (Boolean) -> Unit) {
@@ -270,11 +272,12 @@ class MainActivity : ComponentActivity() {
     private fun isOnline(): Boolean = runCatching { connectivity().activeNetworkInfo?.isConnected == true }.getOrDefault(true)
 
     private fun showHomeSetupHint() {
-        Toast.makeText(
-            this,
-            trf("Einmalig per ADB: adb shell pm grant {0} android.permission.READ_LOGS", "Once via ADB: adb shell pm grant {0} android.permission.READ_LOGS", packageName),
-            Toast.LENGTH_LONG,
-        ).show()
+        val text = if (HomeWatchService.canReadLogs(this)) {
+            trf("Einmalig per ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow", "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow", packageName)
+        } else {
+            trf("Einmalig per ADB: adb shell pm grant {0} android.permission.READ_LOGS", "Once via ADB: adb shell pm grant {0} android.permission.READ_LOGS", packageName)
+        }
+        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 
     companion object {

@@ -12,6 +12,14 @@
 
 </div>
 
+## 1.18.0
+
+- Apps in der App-Übersicht umbenennen: OK lang halten › Umbenennen; der Name gilt auch bei „Zuletzt genutzt“ und neuen Kacheln
+- HDMI-Eingänge auf Wunsch nur mit eigenem Namen, ohne „HDMI 2“ daneben (Eingänge einstellen › Anschluss beim Namen zeigen)
+- Updates bleiben nicht mehr bei „Suche …“ oder „Lädt …“ hängen, wenn man die Seitenleiste vorher schließt
+- Sicherung unter Fire OS 8 zuverlässiger, auf Wunsch auch nach einer Neuinstallation wiederherstellbar (siehe README)
+- Kleinere Korrekturen: Zurück am HDMI-Eingang, Bilder großer Kodi-Mediatheken sparsamer geladen, Hinweis zur Home-Taste unter Fire OS 8
+
 ## 1.17.0
 
 - Neu für Fire-TV-Fernseher: HDMI-Eingänge direkt im Launcher wählen, umbenennen, ausblenden und als Kachel auf die Startseite legen

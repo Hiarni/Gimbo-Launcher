@@ -102,11 +102,17 @@ class HomeWatchService : Service() {
                     .redirectErrorStream(true)
                     .start()
                 process = p
-                p.inputStream.bufferedReader().useLines { lines ->
-                    for (line in lines) {
-                        if (!running) break
-                        handleLine(line)
+                try {
+                    if (running) {
+                        p.inputStream.bufferedReader().useLines { lines ->
+                            for (line in lines) {
+                                if (!running) break
+                                handleLine(line)
+                            }
+                        }
                     }
+                } finally {
+                    p.destroy()
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "logcat beendet: ${e.message}")

@@ -205,8 +205,8 @@ fun LauncherScreen(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(config)
-    HdmiInputs.names = config.hdmiNames
-    HdmiInputs.hiddenIds = config.hdmiHidden
+    HdmiInputs.configure(config.hdmiNames, config.hdmiHidden, config.hdmiShowPort)
+    dev.hiarni.gimbo.launcher.AppNames.names = config.appNames
 
     var focusedId by remember { mutableStateOf(initialTileId ?: config.tiles.firstOrNull()?.id) }
     val focusedTile = config.tiles.firstOrNull { it.id == focusedId } ?: config.tiles.firstOrNull()
@@ -235,7 +235,7 @@ fun LauncherScreen(
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     val addRequester = remember { FocusRequester() }
 
-    val installed = remember(config.tiles, refreshKey) {
+    val installed = remember(config.tiles, refreshKey, dev.hiarni.gimbo.launcher.ImageCache.generation.intValue) {
         config.tiles.map { it.packageName }.filter { InstalledApps.isInstalled(context.packageManager, it) }.toSet()
     }
 
@@ -834,6 +834,7 @@ private fun SheetHost(
             onHiddenChange = { onConfigChange(config.copy(hiddenApps = it)) },
             onLaunch = { onLaunchPackage(it.packageName) },
             onAddTile = { onCreated(TileStore.newTile(context, it)) },
+            onRename = { app, name -> onConfigChange(current.renamed(app.packageName, name, app.original, app.label)) },
         )
         Sheet.WeatherPlace -> WeatherPlaceSheet(config.weatherPlace) { place ->
             onConfigChange(config.copy(weatherPlace = place))

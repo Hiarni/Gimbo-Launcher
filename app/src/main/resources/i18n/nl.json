@@ -303,7 +303,6 @@
   "◀ ▶  move   ·   OK  done": "◀ ▶  verplaatsen   ·   OK  klaar",
   "◀ ▶ adjusts · applies instantly": "◀ ▶ aanpassen · direct actief",
   "◀ ▶ ▲ ▼  move   ·   OK  done": "◀ ▶ ▲ ▼  verplaatsen   ·   OK  klaar",
-  "☰ or hold OK: move, hide or add to home screen": "☰ of OK ingedrukt houden: verplaatsen, verbergen of aan startscherm toevoegen",
   "Powered on": "Aan",
   "Standby": "Stand-by",
   "No device": "Geen apparaat",
@@ -324,7 +323,11 @@
   "Port: {0}": "Aansluiting: {0}",
   "No signal": "Geen signaal",
   "Input can't be opened": "Ingang kan niet worden geopend",
-  "Input disconnected": "Ingang losgekoppeld"
+  "Input disconnected": "Ingang losgekoppeld",
+  "Rename": "Hernoemen",
+  "Show the port next to the name": "Aansluiting naast de naam tonen",
+  "☰ or hold OK: rename, move, hide or add to home screen": "☰ of OK ingedrukt houden: hernoemen, verplaatsen, verbergen of aan startscherm toevoegen",
+  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "Eenmalig via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow"
  },
  "wordclock": {
   "prefix": "het is ",

@@ -10,7 +10,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.pm.PackageInfoCompat
+import android.os.SystemClock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -86,7 +88,20 @@ object Updater {
         return System.currentTimeMillis() - p.getLong(KEY_CHECKED, 0L) > CHECK_INTERVAL_MS
     }
 
-    suspend fun check(context: Context): UpdateInfo? {
+    // Läuft zu Ende, auch wenn die Seitenleiste vorher geschlossen wird; sonst bliebe der Zustand auf „Suche …“ hängen
+    suspend fun check(context: Context): UpdateInfo? = withContext(NonCancellable) { checkNow(context) }
+
+    suspend fun install(context: Context) = withContext(NonCancellable) { installNow(context) }
+
+    private var installingSince = 0L
+
+    // Wurde die Installer-Abfrage ohne Antwort verlassen (z. B. mit Home), kommt keine Rückmeldung: wieder anbieten
+    fun releaseStale() {
+        val s = state
+        if (s is UpdateState.Installing && SystemClock.elapsedRealtime() - installingSince > 60_000L) state = UpdateState.Available(s.info)
+    }
+
+    private suspend fun checkNow(context: Context): UpdateInfo? {
         if (busy) return available
         val previous = available
         state = UpdateState.Checking
@@ -113,7 +128,7 @@ object Updater {
         return null
     }
 
-    suspend fun install(context: Context) {
+    private suspend fun installNow(context: Context) {
         val info = available ?: return
         if (state is UpdateState.Downloading || state is UpdateState.Installing) return
         state = UpdateState.Downloading(info, 0f)
@@ -129,6 +144,7 @@ object Updater {
             return
         }
         state = UpdateState.Installing(info)
+        installingSince = SystemClock.elapsedRealtime()
         val ok = withContext(Dispatchers.IO) { runCatching { commit(app, file) }.isSuccess }
         if (!ok) state = UpdateState.Failed(tr("Installation fehlgeschlagen", "Installation failed"), info)
     }
@@ -222,6 +238,15 @@ object Updater {
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             .apply { setAppPackageName(context.packageName) }
         val id = installer.createSession(params)
+        try {
+            write(context, installer, id, file)
+        } catch (e: Exception) {
+            runCatching { installer.abandonSession(id) }
+            throw e
+        }
+    }
+
+    private fun write(context: Context, installer: PackageInstaller, id: Int, file: File) {
         installer.openSession(id).use { session ->
             session.openWrite("base.apk", 0, file.length()).use { out ->
                 file.inputStream().use { it.copyTo(out) }

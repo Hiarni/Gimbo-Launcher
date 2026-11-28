@@ -12,6 +12,14 @@
 
 </div>
 
+## 1.18.0
+
+- Rename apps in the app overview: hold OK › Rename; the name also applies to "Recently used" and new tiles
+- HDMI inputs can show just your own name, without "HDMI 2" next to it (Set up inputs › Show the port next to the name)
+- Updates no longer get stuck on "Checking …" or "Downloading …" when the side panel is closed early
+- Backup on Fire OS 8 more reliable, optionally restorable even after reinstalling (see README)
+- Smaller fixes: Back on an HDMI input, images from large Kodi libraries loaded more economically, Home button hint on Fire OS 8
+
 ## 1.17.0
 
 - New for Fire TV televisions: pick HDMI inputs right in the launcher, rename or hide them and add them as tiles to the home screen

@@ -116,7 +116,7 @@ object HomeOverlay {
                     showHomeSetup = false,
                     onConfigChange = {},
                     onLaunch = { tile -> launchOnce(app, tile.label) { AppLauncher.launch(app, tile) } },
-                    onOpenFireTvSettings = { launchOnce(app, tr("Einstellungen", "Settings")) { AppLauncher.openSettings(app) } },
+                    onOpenFireTvSettings = { launchOnce(app, Shortcuts.label(Shortcuts.SETTINGS) ?: tr("Einstellungen", "Settings")) { AppLauncher.openSettings(app) } },
                     onOpenHomeSetup = {},
                     editable = false,
                     refreshKey = shown.intValue,

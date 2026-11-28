@@ -128,6 +128,8 @@ data class LauncherConfig(
     val hdmiNames: Map<String, String> = emptyMap(),
     val hdmiHidden: Set<String> = emptySet(),
     val hdmiButton: Boolean = true,
+    val hdmiShowPort: Boolean = true,
+    val appNames: Map<String, String> = emptyMap(),
 ) {
     fun rowOn(source: Source): Boolean = source !in rowOff
 
@@ -140,6 +142,21 @@ data class LauncherConfig(
         if (from < 0 || from == to) return this
         list.add(to, list.removeAt(from))
         return copy(rowOrder = list)
+    }
+
+    // Eigener Name für eine App oder einen eigenen Eintrag (HDMI, Einstellungen). Gleich dem Original (oder leer) setzt zurück.
+    // Kacheln, die noch den bisher gezeigten Namen tragen, bekommen den neuen.
+    fun renamed(pkg: String, name: String, original: String, shown: String): LauncherConfig {
+        val clean = name.trim()
+        val custom = clean.isNotEmpty() && clean != original
+        val now = if (custom) clean else original
+        val tiles = tiles.map { if (it.packageName == pkg && it.label == shown) it.copy(label = now) else it }
+        val hdmi = Shortcuts.hdmiId(pkg)
+        return if (hdmi != null) {
+            copy(hdmiNames = if (custom) hdmiNames + (hdmi to clean) else hdmiNames - hdmi, tiles = tiles)
+        } else {
+            copy(appNames = if (custom) appNames + (pkg to clean) else appNames - pkg, tiles = tiles)
+        }
     }
 }
 
@@ -178,12 +195,19 @@ object TileStore {
 
     fun load(context: Context): LauncherConfig {
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CONFIG, null)
-            ?: return defaults(context).also { I18n.apply(it.language) }
-        return runCatching { parse(json) }.getOrElse { defaults(context) }.also { I18n.apply(it.language) }
+            ?: return defaults(context).also(::applyRuntime)
+        return runCatching { parse(json) }.getOrElse { defaults(context) }.also(::applyRuntime)
+    }
+
+    // Sprache und eigene Namen gelten app-weit, auch für Teile ohne Zugriff auf die Einstellungen
+    fun applyRuntime(config: LauncherConfig) {
+        I18n.apply(config.language)
+        AppNames.names = config.appNames
+        HdmiInputs.configure(config.hdmiNames, config.hdmiHidden, config.hdmiShowPort)
     }
 
     fun save(context: Context, config: LauncherConfig) {
-        I18n.apply(config.language)
+        applyRuntime(config)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_CONFIG, toJson(config))
             .apply()
@@ -239,6 +263,8 @@ object TileStore {
             .put("hdmiNames", JSONObject(config.hdmiNames))
             .put("hdmiHidden", JSONArray(config.hdmiHidden.toList()))
             .put("hdmiButton", config.hdmiButton)
+            .put("hdmiShowPort", config.hdmiShowPort)
+            .put("appNames", JSONObject(config.appNames))
             .put("tiles", tiles)
         return root.toString()
     }
@@ -251,6 +277,9 @@ object TileStore {
             ?: 1.0
         return value.toFloat().coerceIn(range.start, range.endInclusive)
     }
+
+    private fun names(o: JSONObject?): Map<String, String> =
+        o?.keys()?.asSequence()?.mapNotNull { k -> o.optString(k).trim().takeIf(String::isNotBlank)?.let { k to it } }?.toMap().orEmpty()
 
     private fun parse(json: String): LauncherConfig {
         val root = JSONObject(json)
@@ -300,13 +329,13 @@ object TileStore {
             language = runCatching { AppLanguage.valueOf(root.getString("language")) }.getOrDefault(AppLanguage.System),
             autoUpdate = root.optBoolean("autoUpdate", true),
             homeToFirst = root.optBoolean("homeToFirst", false),
-            hdmiNames = root.optJSONObject("hdmiNames")?.let { o ->
-                o.keys().asSequence().mapNotNull { k -> o.optString(k).takeIf(String::isNotBlank)?.let { k to it } }.toMap()
-            } ?: emptyMap(),
+            hdmiNames = names(root.optJSONObject("hdmiNames")),
             hdmiHidden = root.optJSONArray("hdmiHidden")?.let { a ->
                 (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) }.toSet()
             } ?: emptySet(),
             hdmiButton = root.optBoolean("hdmiButton", true),
+            hdmiShowPort = root.optBoolean("hdmiShowPort", true),
+            appNames = names(root.optJSONObject("appNames")),
             panelStyle = runCatching { PanelStyle.valueOf(root.getString("panelStyle")) }.getOrElse {
                 if (root.optBoolean("panels", true)) PanelStyle.Glas else PanelStyle.Aus
             },
@@ -361,7 +390,15 @@ object TileStore {
 }
 
 // Installierte Apps und Bilder
-data class InstalledApp(val packageName: String, val label: String)
+// label: wie angezeigt (eigener Name, falls vergeben), original: Name der App bzw. des Eingangs
+data class InstalledApp(val packageName: String, val label: String, val original: String = label)
+
+// Eigene Namen aus der App-Übersicht
+object AppNames {
+    @Volatile var names: Map<String, String> = emptyMap()
+
+    fun of(pkg: String, original: String): String = names[pkg]?.takeIf { it.isNotBlank() } ?: original
+}
 
 object ImageCache {
     private val cache = object : LruCache<String, Bitmap>(
@@ -416,7 +453,8 @@ object InstalledApps {
             pm.queryIntentActivities(query, 0).forEach { info ->
                 val pkg = info.activityInfo.packageName
                 if (pkg != context.packageName && pkg !in seen && pkg !in AppLauncher.SettingsPackages) {
-                    seen[pkg] = InstalledApp(pkg, info.loadLabel(pm).toString())
+                    val label = info.loadLabel(pm).toString()
+                    seen[pkg] = InstalledApp(pkg, AppNames.of(pkg, label), label)
                 }
             }
         }
@@ -436,8 +474,10 @@ object InstalledApps {
 
     fun isInstalled(pm: PackageManager, pkg: String): Boolean = Shortcuts.isShortcut(pkg) || AppResolver.launchIntent(pm, pkg) != null
 
-    fun label(pm: PackageManager, pkg: String): String? = if (Shortcuts.isShortcut(pkg)) Shortcuts.label(pkg) else runCatching {
-        pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+    // custom = false: Name der App selbst, ohne eigenen Namen aus der App-Übersicht
+    fun label(pm: PackageManager, pkg: String, custom: Boolean = true): String? = if (Shortcuts.isShortcut(pkg)) Shortcuts.label(pkg) else runCatching {
+        val own = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+        if (custom) AppNames.of(pkg, own) else own
     }.getOrNull()
 
     fun iconKey(pkg: String) = "icon:$pkg"
@@ -546,12 +586,15 @@ object TileImages {
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(src, crop, Rect(0, 0, width, height), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
         val dir = File(context.filesDir, "tiles").apply { mkdirs() }
-        dir.listFiles { f -> f.name.startsWith("$tileId-") }?.forEach { it.delete() }
         val file = File(dir, "$tileId-${System.currentTimeMillis()}.jpg")
-        return runCatching {
-            file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-            file.absolutePath
-        }.getOrNull()
+        val ok = runCatching { file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 90, it) } }.getOrDefault(false)
+        if (!ok) {
+            file.delete()
+            return null
+        }
+        // Ältere Bilder dieser Kachel erst löschen, wenn das neue sicher gespeichert ist
+        dir.listFiles { f -> f.name.startsWith("$tileId-") && f != file }?.forEach { it.delete() }
+        return file.absolutePath
     }
 
     fun key(path: String) = "file:$path"

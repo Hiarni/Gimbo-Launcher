@@ -303,7 +303,6 @@
   "◀ ▶  move   ·   OK  done": "◀ ▶  mover   ·   OK  concluir",
   "◀ ▶ adjusts · applies instantly": "◀ ▶ ajusta · aplica de imediato",
   "◀ ▶ ▲ ▼  move   ·   OK  done": "◀ ▶ ▲ ▼  mover   ·   OK  concluir",
-  "☰ or hold OK: move, hide or add to home screen": "☰ ou segure OK: mover, ocultar ou adicionar à tela inicial",
   "Powered on": "Ligado",
   "Standby": "Em espera",
   "No device": "Sem dispositivo",
@@ -324,7 +323,11 @@
   "Port: {0}": "Porta: {0}",
   "No signal": "Sem sinal",
   "Input can't be opened": "Não é possível abrir a entrada",
-  "Input disconnected": "Entrada desligada"
+  "Input disconnected": "Entrada desligada",
+  "Rename": "Renomear",
+  "Show the port next to the name": "Mostrar a porta ao lado do nome",
+  "☰ or hold OK: rename, move, hide or add to home screen": "☰ ou segure OK: renomear, mover, ocultar ou adicionar à tela inicial",
+  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "Uma vez via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow"
  },
  "wordclock": {
   "prefix": "",

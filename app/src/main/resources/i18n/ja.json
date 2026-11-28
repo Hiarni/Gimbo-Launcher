@@ -303,7 +303,6 @@
   "◀ ▶  move   ·   OK  done": "◀ ▶  移動   ·   OK  完了",
   "◀ ▶ adjusts · applies instantly": "◀ ▶で調整 · すぐに反映",
   "◀ ▶ ▲ ▼  move   ·   OK  done": "◀ ▶ ▲ ▼  移動   ·   OK  完了",
-  "☰ or hold OK: move, hide or add to home screen": "☰またはOK長押し：移動・非表示・ホーム画面に追加",
   "Powered on": "電源オン",
   "Standby": "スタンバイ",
   "No device": "機器なし",
@@ -324,7 +323,11 @@
   "Port: {0}": "端子: {0}",
   "No signal": "信号なし",
   "Input can't be opened": "入力を開けません",
-  "Input disconnected": "入力が切断されました"
+  "Input disconnected": "入力が切断されました",
+  "Rename": "名前を変更",
+  "Show the port next to the name": "名前の横に端子を表示",
+  "☰ or hold OK: rename, move, hide or add to home screen": "☰またはOK長押し：名前の変更・移動・非表示・ホーム画面に追加",
+  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "ADBで一度だけ実行：adb shell appops set {0} SYSTEM_ALERT_WINDOW allow"
  },
  "wordclock": {
   "prefix": "",

@@ -477,7 +477,7 @@ fun InputsSheet(onOpen: (HdmiInput) -> Unit, onSettings: () -> Unit) {
 @Composable
 fun InputSettingsSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onEdit: (HdmiInput) -> Unit) {
     val context = LocalContext.current
-    val inputs by produceState(HdmiInputs.lastKnown(), config.hdmiNames, config.hdmiHidden) {
+    val inputs by produceState(HdmiInputs.lastKnown(), config.hdmiNames, config.hdmiHidden, config.hdmiShowPort) {
         value = withContext(Dispatchers.IO) { HdmiInputs.list(context) }
     }
     SideSheet(title = tr("Eingänge einstellen", "Set up inputs")) {
@@ -491,6 +491,7 @@ fun InputSettingsSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Uni
         }
         SheetSection(tr("Anzeige", "Display"))
         ToggleRow(tr("HDMI-Knopf oben rechts", "HDMI button at the top right"), config.hdmiButton) { onChange(config.copy(hdmiButton = it)) }
+        ToggleRow(tr("Anschluss beim Namen zeigen", "Show the port next to the name"), config.hdmiShowPort) { onChange(config.copy(hdmiShowPort = it)) }
         Hint(
             tr(
                 "Eigene Namen gelten nur im Launcher. Gerätenamen wie „PlayStation 5“ meldet das Gerät selbst über HDMI-CEC.",
@@ -504,28 +505,22 @@ fun InputSettingsSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Uni
 @Composable
 fun InputEditSheet(id: String, config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onAddTile: (HdmiInput) -> Unit) {
     val context = LocalContext.current
-    val input by produceState(HdmiInputs.lastKnown().firstOrNull { it.id == id }, config.hdmiNames, config.hdmiHidden) {
+    val input by produceState(HdmiInputs.lastKnown().firstOrNull { it.id == id }, config.hdmiNames, config.hdmiHidden, config.hdmiShowPort) {
         value = withContext(Dispatchers.IO) { HdmiInputs.list(context).firstOrNull { it.id == id } }
     }
     val current = input ?: return
     var added by remember { mutableStateOf(false) }
-    val original = current.deviceName ?: current.portLabel
+    val key = dev.hiarni.gimbo.launcher.Shortcuts.hdmiKey(id)
+    val scope = rememberCoroutineScope()
+    val nameRequester = remember { FocusRequester() }
     SideSheet(title = current.fullTitle) {
-        NameRow(tr("Name", "Name"), value = current.title) { text ->
-            val name = text.trim()
-            val custom = name.isNotEmpty() && name != original
-            val names = if (custom) config.hdmiNames + (id to name) else config.hdmiNames - id
-            val newTitle = if (custom) name else original
-            // Kacheln dieses Eingangs mit dem alten Namen bekommen den neuen
-            val key = dev.hiarni.gimbo.launcher.Shortcuts.hdmiKey(id)
-            val tiles = config.tiles.map { if (it.packageName == key && it.label == current.title) it.copy(label = newTitle) else it }
-            onChange(config.copy(hdmiNames = names, tiles = tiles))
+        NameRow(tr("Name", "Name"), value = current.title, requester = nameRequester) { text ->
+            onChange(config.renamed(key, text, current.original, current.title))
         }
         if (id in config.hdmiNames) {
-            SheetRow(tr("Namen zurücksetzen", "Reset name"), value = original) {
-                val key = dev.hiarni.gimbo.launcher.Shortcuts.hdmiKey(id)
-                val tiles = config.tiles.map { if (it.packageName == key && it.label == current.title) it.copy(label = original) else it }
-                onChange(config.copy(hdmiNames = config.hdmiNames - id, tiles = tiles))
+            SheetRow(tr("Namen zurücksetzen", "Reset name"), value = current.original) {
+                onChange(config.renamed(key, current.original, current.original, current.title))
+                scope.launch { withFrameNanos { }; runCatching { nameRequester.requestFocus() } }
             }
         }
         ToggleRow(tr("In der Liste zeigen", "Show in the list"), id !in config.hdmiHidden) { show ->
@@ -635,9 +630,13 @@ fun AllAppsSheet(
     onHiddenChange: (List<String>) -> Unit = {},
     onLaunch: (InstalledApp) -> Unit,
     onAddTile: (InstalledApp) -> Unit,
+    onRename: (InstalledApp, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val saveOrder by rememberUpdatedState(onOrderChange)
+    val saveName by rememberUpdatedState(onRename)
+    val scope = rememberCoroutineScope()
+    val nameRequester = remember { FocusRequester() }
     val saveHidden by rememberUpdatedState(onHiddenChange)
     var hiddenSet by remember { mutableStateOf(hidden.toSet()) }
     var showHidden by remember { mutableStateOf(false) }
@@ -687,6 +686,24 @@ fun AllAppsSheet(
         saveHidden(hiddenSet.toList())
     }
 
+    // Neuer Name sofort in der Liste, gespeichert wird über die Einstellungen
+    fun rename(app: InstalledApp, text: String) {
+        val clean = text.trim()
+        val shown = if (clean.isEmpty() || clean == app.original) app.original else clean
+        if (shown == app.label) return
+        saveName(app, clean)
+        val renamed = app.copy(label = shown)
+        val list = apps?.map { if (it.packageName == app.packageName) renamed else it }
+        // Ohne eigene Reihenfolge bleibt die Liste alphabetisch (eigene Einträge vorne)
+        apps = if (list != null && order.isEmpty()) {
+            val (own, rest) = list.partition { dev.hiarni.gimbo.launcher.Shortcuts.isShortcut(it.packageName) }
+            own + rest.sortedBy { it.label.lowercase() }
+        } else {
+            list
+        }
+        if (menuFor?.packageName == app.packageName) menuFor = renamed
+    }
+
     fun move(delta: Int) {
         val list = apps?.filter { it.packageName !in hiddenSet } ?: return
         val pkg = moving ?: return
@@ -709,7 +726,7 @@ fun AllAppsSheet(
         subtitle = when {
             menu != null -> null
             moving != null -> tr("◀ ▶ ▲ ▼  verschieben   ·   OK  fertig", "◀ ▶ ▲ ▼  move   ·   OK  done")
-            canEdit -> tr("☰ oder OK lang halten: verschieben, ausblenden oder zur Startseite", "☰ or hold OK: move, hide or add to home screen")
+            canEdit -> tr("☰ oder OK lang halten: umbenennen, verschieben, ausblenden oder zur Startseite", "☰ or hold OK: rename, move, hide or add to home screen")
             else -> null
         },
         width = 800.dp,
@@ -731,6 +748,14 @@ fun AllAppsSheet(
                 focusPkg = menu.packageName
                 focusTick++
                 onLaunch(menu)
+            }
+            NameRow(tr("Umbenennen", "Rename"), value = menu.label, requester = nameRequester) { rename(menu, it) }
+            if (menu.label != menu.original) {
+                SheetRow(tr("Namen zurücksetzen", "Reset name"), value = menu.original) {
+                    rename(menu, menu.original)
+                    // Die Zeile verschwindet: Fokus zurück auf „Umbenennen“
+                    scope.launch { withFrameNanos { }; runCatching { nameRequester.requestFocus() } }
+                }
             }
             if (!isHidden) {
                 SheetRow(title = tr("Verschieben", "Move"), value = tr("Reihenfolge in Alle Apps", "Order in All apps")) {

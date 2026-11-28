@@ -41,17 +41,25 @@ object Backup {
         )
     }.getOrNull()
 
+    @Suppress("DEPRECATION")
+    private fun downloadFile() = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FILE_NAME)
+
+    // Direkter Dateizugriff: bis Android 9, oder mit „Alle Dateien“-Freigabe (per ADB, siehe README)
+    private fun fileAccess() = Build.VERSION.SDK_INT < 29 || (Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager())
+
+    // Auch „Gimbo-Launcher-Sicherung (1).json“: so benennt Android die Datei, wenn eine gleichnamige einer früheren Installation gehört
+    private const val NAME_LIKE = "Gimbo-Launcher-Sicherung%.json"
+
     private fun write(context: Context, text: String): Boolean {
-        if (Build.VERSION.SDK_INT < 29) {
-            @Suppress("DEPRECATION")
-            val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-            dir.mkdirs()
-            File(dir, FILE_NAME).writeText(text)
+        if (fileAccess()) {
+            val file = downloadFile()
+            file.parentFile?.mkdirs()
+            file.writeText(text)
             return true
         }
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
-        resolver.delete(collection, "${MediaStore.MediaColumns.DISPLAY_NAME}=?", arrayOf(FILE_NAME))
+        resolver.delete(collection, "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?", arrayOf(NAME_LIKE))
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME)
             put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
@@ -63,19 +71,17 @@ object Backup {
     }
 
     private fun read(context: Context): String? {
-        if (Build.VERSION.SDK_INT < 29) {
-            @Suppress("DEPRECATION")
-            val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FILE_NAME)
-            return if (file.exists()) file.readText() else null
-        }
+        // Direkt lesen klappt auch ohne Freigabe, wenn die Datei dieser Installation gehört oder Fire OS es erlaubt
+        runCatching { downloadFile().takeIf { it.exists() }?.readText() }.getOrNull()?.let { return it }
+        if (Build.VERSION.SDK_INT < 29) return null
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
         resolver.query(
             collection,
             arrayOf(MediaStore.MediaColumns._ID),
-            "${MediaStore.MediaColumns.DISPLAY_NAME}=?",
-            arrayOf(FILE_NAME),
-            null,
+            "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?",
+            arrayOf(NAME_LIKE),
+            "${MediaStore.MediaColumns.DATE_MODIFIED} DESC",
         )?.use { c ->
             if (!c.moveToFirst()) return null
             val uri = android.content.ContentUris.withAppendedId(collection, c.getLong(0))

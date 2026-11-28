@@ -39,6 +39,13 @@ confirmation, then the launcher restarts. Manually: Gear › Info › Updates. S
 
 > Fire TV with Fire OS only. Devices running Vega OS cannot install APKs.
 
+**Optional, for backups on Fire OS 8:** After a reinstall the app is otherwise no longer allowed to read an older backup
+in the Download folder. With this permission restoring still works:
+
+```sh
+adb shell appops set dev.hiarni.gimbo.launcher MANAGE_EXTERNAL_STORAGE allow
+```
+
 **Optional, for more speed:** The launcher ships with a startup profile, so after every installation Fire OS compiles
 it ahead of time by itself once the Fire TV is in standby. The first command does this right away. The other three
 halve the system animations of the whole Fire TV (use `1` instead of `0.5` to restore the default).
@@ -57,8 +64,8 @@ adb shell settings put global animator_duration_scale 0.5
 | **Tiles** | Any app, with name, color and style per tile (Gimbo, Banner, Icon, Glass, own image) |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
 | **Everything at a glance** | Clock, weather and tiles always fit on one screen and scale smoothly |
-| **All apps** | Every installed app, custom order, hide apps |
-| **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles |
+| **All apps** | Every installed app, custom order, rename and hide apps |
+| **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles, optionally without the port name |
 | **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently used" with apps like Netflix or Disney+; sortable and individually switchable |
 | **Ambient mode** | After a while without input, only clock and weather remain |
 | **Backup** | All settings including your own images as a file in the Download folder |
@@ -105,7 +112,7 @@ is running in the background; otherwise the launcher shows the last known state.
 On televisions with built-in Fire TV an HDMI button appears at the top right. It lists the inputs with the name the
 device reports via HDMI-CEC (such as "PlayStation 5") and shows whether it is switched on. One click shows the input,
 Back returns to the launcher. Under *Set up inputs* you can rename, hide or add inputs as tiles to the home screen; the
-button itself can be switched off there too. The Fire TV Stick has no inputs, so nothing changes there.
+button can be switched off there too, and the port ("HDMI 2") next to the name can be hidden so only your own name shows. The Fire TV Stick has no inputs, so nothing changes there.
 
 ## Languages
 

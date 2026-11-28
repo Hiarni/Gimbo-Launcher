@@ -37,9 +37,12 @@ data class HdmiInput(
     val state: Int,
     val deviceName: String? = name,
     val hidden: Boolean = false,
+    val showPort: Boolean = true,
 ) {
     val title: String get() = name ?: portLabel
-    val fullTitle: String get() = if (name != null) "$name  ·  $portLabel" else portLabel
+    // Name ohne eigenen Namen: was das Gerät meldet, sonst der Anschluss
+    val original: String get() = deviceName ?: portLabel
+    val fullTitle: String get() = if (name != null && showPort) "$name  ·  $portLabel" else title
     val stateLabel: String
         get() = when (state) {
             TvInputManager.INPUT_STATE_CONNECTED -> tr("Eingeschaltet", "Powered on")
@@ -53,7 +56,22 @@ object HdmiInputs {
 
     // Eigene Namen und ausgeblendete Eingänge aus den Launcher-Einstellungen
     @Volatile var names: Map<String, String> = emptyMap()
+        private set
     @Volatile var hiddenIds: Set<String> = emptySet()
+        private set
+    @Volatile var showPort: Boolean = true
+        private set
+
+    // Neue Einstellungen übernehmen; die zuletzt gelesene Liste bekommt sie sofort, nicht erst beim nächsten Abfragen
+    fun configure(names: Map<String, String>, hiddenIds: Set<String>, showPort: Boolean) {
+        if (names == this.names && hiddenIds == this.hiddenIds && showPort == this.showPort) return
+        this.names = names
+        this.hiddenIds = hiddenIds
+        this.showPort = showPort
+        cached = cached.map { it.copy(name = nameFor(it.id, it.deviceName), hidden = it.id in hiddenIds, showPort = showPort) }
+    }
+
+    private fun nameFor(id: String, deviceName: String?) = names[id]?.takeIf { it.isNotBlank() } ?: deviceName
 
     fun list(context: Context): List<HdmiInput> {
         val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return emptyList()
@@ -68,7 +86,7 @@ object HdmiInputs {
             val port = Regex("""\d+""").find(portLabel)?.value?.toIntOrNull() ?: 99
             val state = runCatching { manager.getInputState(info.id) }.getOrDefault(TvInputManager.INPUT_STATE_DISCONNECTED)
             val deviceName = custom ?: device
-            HdmiInput(info.id, port, portLabel, names[info.id]?.takeIf { it.isNotBlank() } ?: deviceName, state, deviceName, info.id in hiddenIds)
+            HdmiInput(info.id, port, portLabel, nameFor(info.id, deviceName), state, deviceName, info.id in hiddenIds, showPort)
         }.sortedWith(compareBy({ it.port }, { it.id }))
         cached = result
         return result
@@ -90,14 +108,16 @@ object Shortcuts {
 
     fun isShortcut(pkg: String) = pkg.startsWith(PREFIX)
     fun hdmiKey(id: String) = HDMI + id
-    private fun hdmiId(pkg: String) = if (pkg.startsWith(HDMI)) pkg.removePrefix(HDMI) else null
+    fun hdmiId(pkg: String) = if (pkg.startsWith(HDMI)) pkg.removePrefix(HDMI) else null
+
+    private fun settingsLabel() = tr("Einstellungen", "Settings")
 
     fun list(context: Context): List<InstalledApp> =
-        listOf(InstalledApp(SETTINGS, tr("Einstellungen", "Settings"))) +
-            HdmiInputs.list(context).filterNot { it.hidden }.map { InstalledApp(hdmiKey(it.id), it.title) }
+        listOf(InstalledApp(SETTINGS, AppNames.of(SETTINGS, settingsLabel()), settingsLabel())) +
+            HdmiInputs.list(context).filterNot { it.hidden }.map { InstalledApp(hdmiKey(it.id), it.title, it.original) }
 
     fun label(pkg: String): String? = when {
-        pkg == SETTINGS -> tr("Einstellungen", "Settings")
+        pkg == SETTINGS -> AppNames.of(SETTINGS, settingsLabel())
         else -> hdmiId(pkg)?.let { id -> HdmiInputs.lastKnown().firstOrNull { it.id == id }?.title ?: "HDMI" }
     }
 
@@ -178,6 +198,8 @@ class HdmiActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Direkt gestartet (Prozess war beendet): eigene Namen und Sprache erst laden
+        if (HdmiInputs.lastKnown().isEmpty()) TileStore.load(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         tv = TvView(this).apply { setBackgroundColor(Color.BLACK) }
         info = TextView(this).apply {
@@ -239,7 +261,7 @@ class HdmiActivity : Activity() {
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            finish()
+            event.startTracking()
             return true
         }
         // Übrige Tasten an das HDMI-Gerät weitergeben (HDMI-CEC, sofern unterstützt)
@@ -247,7 +269,11 @@ class HdmiActivity : Activity() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK) return true
+        // Erst beim Loslassen schließen, sonst landet das Loslassen im Launcher und schließt dort die Liste
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.isTracking && !event.isCanceled) finish()
+            return true
+        }
         return tv.dispatchKeyEvent(event) || super.onKeyUp(keyCode, event)
     }
 

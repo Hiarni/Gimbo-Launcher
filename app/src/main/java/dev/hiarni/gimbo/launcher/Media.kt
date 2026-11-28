@@ -108,8 +108,14 @@ object MediaImages {
                 if (c.responseCode != 200) {
                     null
                 } else {
-                    val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-                    c.inputStream.use { BitmapFactory.decodeStream(it, null, opts) }
+                    // Manche Server (z. B. Kodi) liefern das Originalbild: auf höchstens etwa 960 px Breite verkleinert dekodieren
+                    val bytes = c.inputStream.use { it.readBytes() }
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    var fit = 1
+                    while (bounds.outWidth / (fit * 2) >= 960) fit *= 2
+                    val opts = BitmapFactory.Options().apply { inSampleSize = maxOf(sample, fit) }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
                 }
             } finally {
                 c.disconnect()
@@ -158,7 +164,11 @@ object Shelves {
 
     fun rows(context: Context, config: LauncherConfig, all: Map<Source, List<MediaItem>> = items): List<MediaRow> =
         config.rowOrder.filter { config.rowOn(it) && connected(context, it) }
-            .mapNotNull { s -> all[s]?.takeIf { it.isNotEmpty() }?.let { MediaRow(s, it) } }
+            .mapNotNull { s -> all[s]?.takeIf { it.isNotEmpty() }?.let { MediaRow(s, if (s == Source.Recent) named(it, config) else it) } }
+
+    // Zuletzt genutzte Apps mit den eigenen Namen aus der App-Übersicht
+    private fun named(items: List<MediaItem>, config: LauncherConfig): List<MediaItem> =
+        if (config.appNames.isEmpty()) items else items.map { item -> config.appNames[item.id]?.let { item.copy(title = it) } ?: item }
 
     fun changed() {
         revision++

@@ -491,10 +491,12 @@ fun NameRow(
     startEditing: Boolean = false,
     initialText: String = value,
     secret: Boolean = false,
+    requester: FocusRequester? = null,
     onChange: (String) -> Unit,
 ) {
     var editing by remember { mutableStateOf(startEditing) }
-    val rowRequester = remember { FocusRequester() }
+    val ownRequester = remember { FocusRequester() }
+    val rowRequester = requester ?: ownRequester
     var refocus by remember { mutableStateOf(false) }
     DisposableEffect(editing) {
         if (editing) {

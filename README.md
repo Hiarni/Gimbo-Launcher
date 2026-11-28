@@ -39,6 +39,13 @@ erhalten. Alternativ geht weiterhin `adb install -r` mit anschließendem `am for
 
 > Nur für Fire TV mit Fire OS. Geräte mit Vega OS können keine APKs installieren.
 
+**Optional, für die Sicherung unter Fire OS 8:** Nach einer Neuinstallation darf die App eine ältere Sicherung im
+Download-Ordner sonst nicht mehr lesen. Mit dieser Freigabe klappt das Wiederherstellen trotzdem:
+
+```sh
+adb shell appops set dev.hiarni.gimbo.launcher MANAGE_EXTERNAL_STORAGE allow
+```
+
 **Optional, für mehr Tempo:** Der Launcher bringt ein Startprofil mit, Fire OS kompiliert ihn damit nach jeder
 Installation von selbst vorab, sobald der Fire TV im Standby ist. Der erste Befehl erledigt das sofort. Die drei weiteren
 halbieren die System-Animationen des ganzen Fire TV (mit `1` statt `0.5` wieder Standard).
@@ -57,8 +64,8 @@ adb shell settings put global animator_duration_scale 0.5
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Gimbo, Banner, Icon, Glas, eigenes Bild) |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite und sind stufenlos skalierbar |
-| **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, Apps ausblenden |
-| **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |
+| **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, Apps umbenennen und ausblenden |
+| **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen, auf Wunsch ohne Anschlussnamen |
 | **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+; sortierbar und einzeln abschaltbar |
 | **Ruhemodus** | Nach einer Weile ohne Eingabe nur noch Uhr und Wetter |
 | **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner |
@@ -105,7 +112,8 @@ solange Kodi im Hintergrund läuft, sonst zeigt der Launcher den zuletzt bekannt
 Auf Fernsehern mit eingebautem Fire TV erscheint oben rechts ein HDMI-Knopf. Er listet die Eingänge mit dem Namen,
 den das Gerät über HDMI-CEC meldet (etwa „PlayStation 5“), und zeigt, ob es eingeschaltet ist. Ein Klick zeigt den
 Eingang, Zurück führt wieder zum Launcher. Unter *Eingänge einstellen* lassen sich Eingänge umbenennen, ausblenden und
-als Kachel auf die Startseite legen; der Knopf selbst lässt sich dort auch abschalten. Auf dem Fire TV Stick gibt es
+als Kachel auf die Startseite legen; dort lassen sich auch der Knopf abschalten und der Anschluss („HDMI 2“) neben dem
+Namen ausblenden, sodass nur der eigene Name dasteht. Auf dem Fire TV Stick gibt es
 keine Eingänge, dort bleibt alles wie gewohnt.
 
 ## Sprachen
