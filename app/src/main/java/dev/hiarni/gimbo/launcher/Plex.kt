@@ -59,9 +59,10 @@ object Plex {
         runCatching { JSONObject(body).optString("authToken").takeIf { it.isNotBlank() && it != "null" } }.getOrNull()
     }
 
-    suspend fun servers(context: Context, token: String): List<PlexServer> = withContext(Dispatchers.IO) {
+    // null: plex.tv nicht erreichbar oder Antwort unbrauchbar; leere Liste: plex.tv kennt wirklich keinen Server
+    suspend fun servers(context: Context, token: String): List<PlexServer>? = withContext(Dispatchers.IO) {
         val (code, body) = request(context, "GET", "https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1", token)
-        if (code != 200 || body == null) return@withContext emptyList()
+        if (code != 200 || body == null) return@withContext null
         runCatching {
             val a = JSONArray(body)
             (0 until a.length()).map { a.getJSONObject(it) }
@@ -75,7 +76,7 @@ object Plex {
                     PlexServer(o.optString("name", "Plex"), o.optString("clientIdentifier"), o.optString("accessToken", token), list)
                 }
                 .filter { it.connections.isNotEmpty() }
-        }.getOrDefault(emptyList())
+        }.getOrNull()
     }
 
     suspend fun connect(context: Context, token: String, server: PlexServer): Boolean = withContext(Dispatchers.IO) {
@@ -100,9 +101,11 @@ object Plex {
         var result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", token)
         if (result.first == -1 || result.first == 401) {
             // Server unter anderer Adresse oder neuer Server-Token: über plex.tv nachschlagen (lokale Verbindungen zuerst)
-            val other = servers(context, account.token).firstOrNull { it.machineId == account.machineId }
-            if (other == null && result.first == 401) {
-                // Auch plex.tv kennt den Server nicht mehr (Konto abgemeldet oder Zugriff entzogen)
+            val known = servers(context, account.token)
+            val other = known?.firstOrNull { it.machineId == account.machineId }
+            if (known != null && other == null && result.first == 401) {
+                // plex.tv antwortet und kennt den Server nicht mehr (Konto abgemeldet oder Zugriff entzogen);
+                // ist plex.tv nur kurz weg, bleibt das Konto verbunden und der nächste Abruf versucht es erneut
                 signOut(context)
                 return@withContext emptyList()
             }

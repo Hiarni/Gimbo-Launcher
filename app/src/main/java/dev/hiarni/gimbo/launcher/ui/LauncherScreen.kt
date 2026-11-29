@@ -63,6 +63,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -384,21 +385,27 @@ fun LauncherScreen(
             }
         }
     }
+    // Ist der Ruhemodus blockiert (Menü offen, z. B. die Plex-Anmeldung, oder Kachel wird verschoben), darf Fire OS
+    // nach der Wartezeit selbst übernehmen, statt dass der Bildschirm ewig mit demselben Bild anbleibt
+    var idleBlocked by remember { mutableStateOf(false) }
     LaunchedEffect(config.ambientMinutes, editable) {
         if (!editable || config.ambientMinutes <= 0) {
             ambient = false
+            idleBlocked = false
             return@LaunchedEffect
         }
         while (true) {
             delay(5_000)
-            val idle = SystemClock.uptimeMillis() - lastInput
-            if (!ambient && sheets.isEmpty() && movingId == null && idle > config.ambientMinutes * 60_000L) ambient = true
+            val over = SystemClock.uptimeMillis() - lastInput > config.ambientMinutes * 60_000L
+            val blocked = sheets.isNotEmpty() || movingId != null
+            if (!ambient && !blocked && over) ambient = true
+            idleBlocked = over && blocked && !ambient
         }
     }
     val keepOn by rememberUpdatedState(onKeepScreenOn)
-    LaunchedEffect(ambient, config.ambientMinutes, config.ambientScreenOff, editable) {
+    LaunchedEffect(ambient, idleBlocked, config.ambientMinutes, config.ambientScreenOff, editable) {
         if (!editable) return@LaunchedEffect
-        if (config.ambientMinutes <= 0) {
+        if (config.ambientMinutes <= 0 || idleBlocked) {
             keepOn(false)
             return@LaunchedEffect
         }
@@ -409,7 +416,9 @@ fun LauncherScreen(
             keepOn(false)
         }
     }
-    val ambientAlpha by animateFloatAsState(if (ambient) 1f else 0f, tween(1200), label = "ambient")
+    val ambientFade = animateFloatAsState(if (ambient) 1f else 0f, tween(1200), label = "ambient")
+    val ambientShown by remember { derivedStateOf { ambientFade.value > 0f } }
+    val ambientFull by remember { derivedStateOf { ambientFade.value >= 1f } }
 
     val homeFocusable = sheets.isEmpty() && movingId == null
 
@@ -443,7 +452,6 @@ fun LauncherScreen(
                 Motion.lastInput = lastInput
                 if (ambient || swallowWake) {
                     if (e.type == KeyEventType.KeyDown) {
-                        if (ambient) focusTick++
                         ambient = false
                         swallowWake = true
                     } else if (e.type == KeyEventType.KeyUp) {
@@ -451,7 +459,7 @@ fun LauncherScreen(
                     }
                     return@onPreviewKeyEvent true
                 }
-                if (!contentHasFocus && sheets.isEmpty() && e.key in NavKeys) {
+                if (!contentHasFocus && sheets.isEmpty() && e.key in NavKeys && (editable || config.tiles.isNotEmpty())) {
                     if (e.type == KeyEventType.KeyDown) focusTick++
                     return@onPreviewKeyEvent true
                 }
@@ -482,7 +490,7 @@ fun LauncherScreen(
                 }
             },
     ) {
-        if (ambientAlpha < 1f) {
+        if (!ambientFull) {
             BackdropLayer(config, focusedTile, weather)
             if (config.jellyfinBackdrop) MediaBackdrop(focusedItem.takeIf { shelfHasFocus && sheets.isEmpty() })
             FocusGlow(glowTarget, glowVisible)
@@ -510,7 +518,11 @@ fun LauncherScreen(
                 val pickerOpen = sheets.lastOrNull().let { it == Sheet.ClockStyles || it == Sheet.WeatherStyles || it == Sheet.Sizes }
                 val pickerShift by animateFloatAsState(if (pickerOpen) 1f else 0f, tween(450, easing = FastOutSlowInEasing), label = "pickerShift")
                 BoxWithConstraints(
-                    Modifier.fillMaxSize().graphicsLayer { translationX = -pickerShift * (StylePickerWidth / 2).toPx() },
+                    Modifier.fillMaxSize().graphicsLayer {
+                        translationX = -pickerShift * (StylePickerWidth / 2).toPx()
+                        // Startseite unter dem deckenden Ruhemodus nicht zeichnen (spart auf schwachen Sticks GPU-Zeit)
+                        alpha = if (ambientFade.value >= 1f) 0f else 1f
+                    },
                 ) {
                     HomeLayout(
                         wantTileScale = config.tileScale,
@@ -729,7 +741,7 @@ fun LauncherScreen(
                     }
                 }
 
-                if (ambientAlpha > 0f) AmbientLayer(config, weather, accent, ambientAlpha, rows)
+                if (ambientShown) AmbientLayer(config, weather, accent, { ambientFade.value }, rows)
             }
         }
     }
@@ -1202,6 +1214,8 @@ private fun rememberBackdropImage(path: String?, blur: Boolean): ImageBitmap? {
     val key = path?.let { "$it|$blur" }
     val image by produceState(BackdropImageCache.image.takeIf { key != null && BackdropImageCache.key == key }, key) {
         if (key == null) {
+            BackdropImageCache.key = null
+            BackdropImageCache.image = null
             value = null
             return@produceState
         }

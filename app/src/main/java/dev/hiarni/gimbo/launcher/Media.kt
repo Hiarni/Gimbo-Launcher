@@ -77,8 +77,10 @@ object MediaImages {
     var generation by mutableIntStateOf(0)
         private set
 
-    fun retryFailed() {
-        failed.clear()
+    // clear = true: auch die gemerkten 404-Adressen neu versuchen (nach Netz- oder Serverausfall);
+    // sonst nur leere Karten erneut laden lassen
+    fun retryFailed(clear: Boolean = true) {
+        if (clear) failed.clear()
         android.os.Handler(android.os.Looper.getMainLooper()).post { generation++ }
     }
 
@@ -128,7 +130,7 @@ object MediaImages {
             val c = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 6_000
                 readTimeout = 10_000
-                synchronized(headers) { headers.entries.firstOrNull { url.startsWith(it.key) }?.value }
+                synchronized(headers) { headers.entries.firstOrNull { url == it.key || url.startsWith(it.key + "/") }?.value }
                     ?.let { setRequestProperty("Authorization", it) }
             }
             try {
@@ -217,6 +219,7 @@ object Shelves {
     }
 
     private val refreshing = kotlinx.coroutines.sync.Mutex()
+    private val down = java.util.concurrent.ConcurrentHashMap.newKeySet<Source>()
 
     suspend fun refresh(context: Context, config: LauncherConfig) = refreshing.withLock { refreshNow(context, config) }
 
@@ -228,8 +231,10 @@ object Shelves {
                 val fresh = withTimeoutOrNull(25_000) { runCatching { fetch(app, s) }.getOrNull() }
                 if (fresh != null) {
                     set(app, s, fresh)
-                    // Server antwortet wieder: Bilder, die beim Ausfall fehlten, neu versuchen
-                    if (s != Source.Recent) MediaImages.retryFailed()
+                    // Server antwortet (wieder): leere Karten neu laden; nach einem Ausfall auch gemerkte Fehladressen
+                    if (s != Source.Recent) MediaImages.retryFailed(clear = down.remove(s))
+                } else if (s != Source.Recent) {
+                    down.add(s)
                 }
                 if (!connected(app, s)) {
                     set(app, s, emptyList())

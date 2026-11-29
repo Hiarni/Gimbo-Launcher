@@ -123,7 +123,7 @@ fun EditTileSheet(
 
         SheetSection(tr("App", "App"))
         SheetRow(tr("App", "App"), value = appLabel, autoFocus = true, onClick = onPickApp)
-        NameRow("Name", tile.label) { onChange(tile.copy(label = it)) }
+        NameRow(tr("Name", "Name"), tile.label) { onChange(tile.copy(label = it)) }
 
         SheetSection(tr("Darstellung", "Appearance"))
         ChoiceRow(styles.map { it.label }, styles.indexOf(tile.style).coerceAtLeast(0)) { i ->
@@ -279,7 +279,7 @@ fun AmbientSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onT
             val levels = listOf(100, 75, 45)
             ChoiceRow(
                 listOf(tr("Hell", "Bright"), tr("Mittel", "Medium"), tr("Dunkel", "Dark")),
-                levels.indexOf(config.ambientBrightness).coerceAtLeast(1),
+                levels.indexOf(config.ambientBrightness).let { if (it < 0) 1 else it },
             ) { onChange(config.copy(ambientBrightness = levels[it])) }
             ToggleRow(tr("Nachts dunkler (22–6 Uhr)", "Darker at night (10 pm–6 am)"), config.ambientNightDim) { onChange(config.copy(ambientNightDim = it)) }
             SheetSection(tr("Anzeige", "Display"))
@@ -900,7 +900,9 @@ fun AllAppsSheet(
             SheetRow(title = tr("Zur Startseite hinzufügen", "Add to home screen"), value = tr("als Kachel", "as tile")) { onAddTile(menu) }
             if (order.isNotEmpty()) {
                 SheetRow(title = tr("Alphabetisch sortieren", "Sort alphabetically"), value = tr("eigene Reihenfolge verwerfen", "discard custom order")) {
-                    apps = all.sortedBy { it.label.lowercase() }
+                    // wie die Standardliste: eigene Einträge (Einstellungen, HDMI) vorne, dann alphabetisch
+                    val (own, rest) = all.partition { dev.hiarni.gimbo.launcher.Shortcuts.isShortcut(it.packageName) }
+                    apps = own + rest.sortedBy { it.label.lowercase() }
                     saveOrder(emptyList())
                     focusPkg = menu.packageName
                     menuFor = null

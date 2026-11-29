@@ -313,7 +313,7 @@ internal object Daytime {
     }
 
     private fun minutes(iso: String?): Float? {
-        val time = iso?.substringAfter('T', "")?.takeIf { it.length >= 5 } ?: return null
+        val time = iso?.let { if ('T' in it) it.substringAfter('T') else it }?.takeIf { it.length >= 5 } ?: return null
         val h = time.substring(0, 2).toIntOrNull() ?: return null
         val m = time.substring(3, 5).toIntOrNull() ?: return null
         return h * 60f + m
@@ -323,7 +323,7 @@ internal object Daytime {
         var rise = minutes(weather?.sunrise) ?: 7 * 60f
         var set = minutes(weather?.sunset) ?: 18 * 60f
         // Polartag/-nacht oder kaputte Werte: feste Zeiten
-        if (set - rise < 180f || rise < 120f || set > 1380f) {
+        if (set - rise < 240f || rise < 120f || set > 1380f) {
             rise = 7 * 60f
             set = 18 * 60f
         }

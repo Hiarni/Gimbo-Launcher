@@ -420,7 +420,7 @@ private fun Regenradar(w: Weather, colored: Boolean) = Column(horizontalAlignmen
         else -> tr("Kein Regen in Sicht", "No rain in sight")
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (w.kind.wet || w.rainFrom != null) WeatherKind.Rain else w.kind, 40.dp, colored, w.isDay)
+        Icon(if (!w.kind.wet && w.rainFrom != null) WeatherKind.Rain else w.kind, 40.dp, colored, w.isDay)
         Spacer(Modifier.width(12.dp))
         Column {
             T(title, ws(22.sp, FontWeight.Medium).copy(textAlign = TextAlign.Start))

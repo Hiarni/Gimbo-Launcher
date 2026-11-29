@@ -12,6 +12,33 @@
 
 </div>
 
+## 1.21.2
+
+- Thorough bug check of the whole launcher: ambient mode, time-of-day background, Plex, Kodi and backup work more reliably, ambient mode needs much less power on weak sticks
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-13.svg" alt="13 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Ambient_mode-14B8A6?style=flat-square" alt="Ambient mode"></picture> | If a menu stays open (e.g. the Plex sign-in) or a tile is being moved, the screen no longer stays on forever |
+| <picture><img src="https://img.shields.io/badge/Ambient_mode-14B8A6?style=flat-square" alt="Ambient mode"></picture> | The clock keeps gliding smoothly when the picture title changes instead of jumping |
+| <picture><img src="https://img.shields.io/badge/Ambient_mode-14B8A6?style=flat-square" alt="Ambient mode"></picture> | Weather older than 6 hours is hidden |
+| <picture><img src="https://img.shields.io/badge/Ambient_mode-14B8A6?style=flat-square" alt="Ambient mode"></picture> | Waking up keeps the focus where it was (e.g. in continue watching); the home screen is no longer drawn underneath |
+| <picture><img src="https://img.shields.io/badge/Background-EC4899?style=flat-square" alt="Background"></picture> | "Time of day" follows the real sunrise and sunset instead of a fixed 7 am and 6 pm |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | No more sign-out when plex.tv is only briefly unreachable |
+| <picture><img src="https://img.shields.io/badge/Kodi-3B82F6?style=flat-square" alt="Kodi"></picture> | Credentials only go to Kodi, not to other services on the same device; signing out really removes them |
+| <picture><img src="https://img.shields.io/badge/Kodi-3B82F6?style=flat-square" alt="Kodi"></picture> | The connection reliably recognises Kodi, addresses with "http://" or a port are accepted |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | Thumbnails that don't exist are no longer requested again every 5 minutes |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | If storage is full, the old backup stays intact; on Fire OS 8 the file keeps its name |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | Quick Connect offers a new code after a failure instead of waiting forever |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | "Bright" in ambient mode shows as selected, "Name" in the tile menu is translated, "Sort alphabetically" keeps Settings and HDMI first |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | The rain style shows the snow icon when it snows, the Home overlay works even without tiles |
+
+</details>
+
 ## 1.21.1
 
 - Ambient mode as a real screensaver: clock, weather and picture title glide slowly across the whole screen all the time, the slideshow gently zooms and pans, so nothing stays in one place for long

@@ -447,7 +447,12 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
             delay(2_000)
             if (client.quickConnectApproved(address, qc.secret)) {
                 if (client.quickConnectFinish(context, address, serverName, qc.secret) != null) onConnected()
-                else error = tr("Anmeldung fehlgeschlagen. Bitte noch einmal versuchen.", "Sign-in failed. Please try again.")
+                else {
+                    error = tr("Anmeldung fehlgeschlagen. Bitte noch einmal versuchen.", "Sign-in failed. Please try again.")
+                    // verbrauchten Code nicht weiter als „wartet“ zeigen, sondern einen neuen anbieten
+                    code = null
+                    expired = true
+                }
                 return@LaunchedEffect
             }
         }
@@ -612,10 +617,12 @@ fun PlexSetupSheet(onConnected: () -> Unit) {
             val t = Plex.pinToken(context, p) ?: continue
             token = t
             busy = true
-            val list = Plex.servers(context, t)
+            val found = Plex.servers(context, t)
             busy = false
+            val list = found.orEmpty()
             servers = list
             when {
+                found == null -> error = tr("Keine Verbindung zu plex.tv", "Can't reach plex.tv")
                 list.isEmpty() -> error = tr("Kein Plex-Server in diesem Konto gefunden.", "No Plex server found in this account.")
                 list.size == 1 -> choose(list.first())
             }
@@ -673,7 +680,8 @@ fun KodiSetupSheet(onConnected: () -> Unit) {
         NameRow(tr("Passwort", "Password"), value = password, initialText = password, secret = true) { password = it }
         SheetRow(if (busy) tr("Einen Moment …", "One moment …") else tr("Verbinden", "Connect"), autoFocus = true) {
             if (busy) return@SheetRow
-            val account = KodiAccount(host, port.toIntOrNull() ?: 8080, user, password)
+            val (h, p) = Kodi.parseHost(host)
+            val account = KodiAccount(h, p ?: port.toIntOrNull() ?: 8080, user, password)
             scope.launch {
                 busy = true
                 error = null

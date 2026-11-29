@@ -52,10 +52,21 @@ object Backup {
 
     private fun write(context: Context, text: String): Boolean {
         if (fileAccess()) {
+            // Erst vollständig in eine Nebendatei schreiben: Ist der Speicher voll, bleibt die alte Sicherung heil
             val file = downloadFile()
             file.parentFile?.mkdirs()
-            file.writeText(text)
-            return true
+            val tmp = File(file.parentFile, "$FILE_NAME.tmp")
+            return runCatching {
+                tmp.writeText(text)
+                if (!tmp.renameTo(file)) {
+                    file.delete()
+                    check(tmp.renameTo(file))
+                }
+                true
+            }.getOrElse {
+                tmp.delete()
+                false
+            }
         }
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
@@ -81,6 +92,8 @@ object Backup {
                 arrayOf(NAME_LIKE, newId.toString()),
             )
         }
+        // Hieß die neue Datei wegen der alten „… (1).json“, jetzt wieder den festen Namen geben (wie in der Meldung)
+        runCatching { resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME) }, null, null) }
         return true
     }
 

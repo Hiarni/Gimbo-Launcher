@@ -70,7 +70,7 @@ internal fun AmbientLayer(
     config: dev.hiarni.gimbo.launcher.LauncherConfig,
     weather: Weather?,
     accent: Color,
-    alpha: Float,
+    alpha: () -> Float,
     rows: List<dev.hiarni.gimbo.launcher.MediaRow> = emptyList(),
 ) {
     val wander = config.ambientWander
@@ -94,6 +94,8 @@ internal fun AmbientLayer(
         }
     }
     val night = config.ambientNightDim && (hour >= 22 || hour < 6)
+    @Suppress("NAME_SHADOWING")
+    val weather = remember(weather, hour) { weather?.takeIf { System.currentTimeMillis() - it.fetchedAt < 6 * 3_600_000L } }
     val brightness = (if (night) minOf(config.ambientBrightness, 35) else config.ambientBrightness) / 100f
     // Diashow aus den Weiterschauen-Titeln: alle 20 s ein neues Bild
     val slides = remember(rows, config.ambientBackground) {
@@ -114,12 +116,27 @@ internal fun AmbientLayer(
     androidx.compose.foundation.layout.BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { this.alpha = alpha() }
             .background(Color.Black),
     ) {
         val areaW = constraints.maxWidth.toFloat()
         val areaH = constraints.maxHeight.toFloat()
         var group by remember { mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
+        val marginPx = with(androidx.compose.ui.platform.LocalDensity.current) { 36.dp.toPx() }
+        val reachX = remember { Animatable(-1f) }
+        val reachY = remember { Animatable(-1f) }
+        LaunchedEffect(group, areaW, areaH) {
+            if (group == androidx.compose.ui.unit.IntSize.Zero) return@LaunchedEffect
+            val rx = ((areaW - group.width) / 2f - marginPx).coerceAtLeast(0f)
+            val ry = ((areaH - group.height) / 2f - marginPx).coerceAtLeast(0f)
+            if (reachX.value < 0f) {
+                reachX.snapTo(rx)
+                reachY.snapTo(ry)
+            } else {
+                launch { reachX.animateTo(rx, tween(4_000)) }
+                reachY.animateTo(ry, tween(4_000))
+            }
+        }
         when (config.ambientBackground) {
             dev.hiarni.gimbo.launcher.AmbientBackground.Schwarz -> Unit
             dev.hiarni.gimbo.launcher.AmbientBackground.Hintergrund -> Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = 0.55f * brightness }) {
@@ -132,13 +149,10 @@ internal fun AmbientLayer(
                 .align(Alignment.Center)
                 .onSizeChanged { group = it }
                 .graphicsLayer {
-                    if (wander && group != androidx.compose.ui.unit.IntSize.Zero) {
-                        val margin = 36.dp.toPx()
-                        val rx = ((areaW - group.width) / 2f - margin).coerceAtLeast(0f)
-                        val ry = ((areaH - group.height) / 2f - margin).coerceAtLeast(0f)
+                    if (wander && reachX.value >= 0f) {
                         val t = time.longValue / 1000f
-                        translationX = rx * drift(t, 197f, 283f, phase[0], phase[1])
-                        translationY = ry * drift(t, 139f, 229f, phase[2], phase[3])
+                        translationX = reachX.value * drift(t, 197f, 283f, phase[0], phase[1])
+                        translationY = reachY.value * drift(t, 139f, 229f, phase[2], phase[3])
                     }
                     this.alpha = 0.9f * brightness + 0.1f
                 },

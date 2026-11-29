@@ -48,7 +48,22 @@ object Kodi {
     }
 
     fun signOut(context: Context) {
+        MediaImages.authorize(draft(context).base, null)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("connected", false).apply()
+    }
+
+    // „http://192.168.1.5:8080/“ oder „192.168.1.5:8080“ → Host und ggf. Port getrennt; IPv6 in Klammern
+    fun parseHost(input: String): Pair<String, Int?> {
+        var h = input.trim().substringAfter("://").substringBefore('/').trim()
+        if (h.isEmpty()) return "127.0.0.1" to null
+        if (h.startsWith("[")) {
+            val end = h.indexOf(']')
+            if (end > 0) return h.substring(0, end + 1) to h.substring(end + 1).removePrefix(":").toIntOrNull()
+        }
+        if (h.count { it == ':' } > 1) return "[$h]" to null
+        val port = h.substringAfter(':', "").toIntOrNull()
+        h = h.substringBefore(':')
+        return h to port
     }
 
     fun installed(context: Context): String? = packages.firstOrNull { InstalledApps.isInstalled(context.packageManager, it) }
@@ -57,11 +72,13 @@ object Kodi {
         val (code, body) = rpc(account, "JSONRPC.Ping", JSONObject())
         when {
             code == 200 && body?.optString("result") == "pong" -> 200
+            code == 200 -> -2
             else -> code
         }
     }
 
     fun save(context: Context, account: KodiAccount) {
+        MediaImages.authorize(draft(context).base, null)
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("host", account.host)
             .putInt("port", account.port)

@@ -12,6 +12,33 @@
 
 </div>
 
+## 1.21.2
+
+- Gründliche Fehlerprüfung des ganzen Launchers: Ruhemodus, Tageszeit-Hintergrund, Plex, Kodi und Sicherung arbeiten zuverlässiger, der Ruhemodus braucht auf schwachen Sticks deutlich weniger Leistung
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-13.svg" alt="13 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Ruhemodus-14B8A6?style=flat-square" alt="Ruhemodus"></picture> | Bleibt ein Menü offen (z. B. die Plex-Anmeldung) oder wird eine Kachel verschoben, bleibt der Bildschirm nicht mehr endlos an |
+| <picture><img src="https://img.shields.io/badge/Ruhemodus-14B8A6?style=flat-square" alt="Ruhemodus"></picture> | Die Uhr gleitet beim Wechsel des Bildtitels weich weiter, statt zu springen |
+| <picture><img src="https://img.shields.io/badge/Ruhemodus-14B8A6?style=flat-square" alt="Ruhemodus"></picture> | Wetter, das älter als 6 Stunden ist, wird ausgeblendet |
+| <picture><img src="https://img.shields.io/badge/Ruhemodus-14B8A6?style=flat-square" alt="Ruhemodus"></picture> | Aufwachen lässt den Fokus, wo er war (z. B. in Weiterschauen); die Startseite wird darunter nicht mehr mitgezeichnet |
+| <picture><img src="https://img.shields.io/badge/Hintergrund-EC4899?style=flat-square" alt="Hintergrund"></picture> | „Tageszeit“ folgt den echten Sonnenzeiten statt fest 7 und 18 Uhr |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | Kein Abmelden mehr, wenn plex.tv nur kurz nicht erreichbar ist |
+| <picture><img src="https://img.shields.io/badge/Kodi-3B82F6?style=flat-square" alt="Kodi"></picture> | Zugangsdaten gehen nur noch an Kodi, nicht an andere Dienste auf demselben Gerät; Abmelden nimmt sie wirklich zurück |
+| <picture><img src="https://img.shields.io/badge/Kodi-3B82F6?style=flat-square" alt="Kodi"></picture> | Die Verbindung erkennt Kodi sicher, Adressen mit „http://“ oder Port werden angenommen |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Vorschaubilder, die es nicht gibt, werden nicht mehr alle 5 Minuten neu angefragt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Ist der Speicher voll, bleibt die alte Sicherung heil; unter Fire OS 8 behält die Datei ihren Namen |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | Quick Connect bietet nach einem Fehler einen neuen Code an, statt endlos zu warten |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | „Hell“ im Ruhemodus wird als gewählt angezeigt, „Name“ im Kachel-Menü ist übersetzt, „Alphabetisch sortieren“ lässt Einstellungen und HDMI vorne |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Der Regen-Stil zeigt bei Schnee das Schnee-Symbol, die Home-Einblendung ist auch ohne Kacheln bedienbar |
+
+</details>
+
 ## 1.21.1
 
 - Ruhemodus als echter Bildschirmschoner: Uhr, Wetter und Bildtitel gleiten ständig langsam über den ganzen Bildschirm, die Diashow zoomt und schwenkt sanft, so bleibt nichts lange an derselben Stelle
