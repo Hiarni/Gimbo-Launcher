@@ -8,56 +8,110 @@
 
 **Ruhige Startseite für Fire TV: Uhr, Wetter und deine Apps als Kacheln.**
 
-[Download](../../releases/latest) · [Einrichten](#einrichten) · [Funktionen](#funktionen) · [Hintergründe](#hintergründe) · [Sprachen](#sprachen) · [Änderungen](CHANGELOG.md)
+Für Fire TV Stick, Cube und Fire-TV-Fernseher ab Fire OS 5 · kostenlos · ohne Werbung, Konto und Tracking
+
+[Download](../../releases/latest) · [Einrichten](#einrichten) · [Funktionen](#funktionen) · [Kompatibilität](#kompatibilität) · [Sprachen](#sprachen) · [Änderungen](CHANGELOG.md)
 
 </div>
 
 ![Startseite](docs/start.png)
 
+<table>
+<tr>
+<td width="50%"><img src="docs/start-reihen.png" alt="Startseite mit Weiterschauen-Reihen"></td>
+<td width="50%"><img src="docs/stile.png" alt="Uhr- und Wetter-Stil wählen"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/hintergruende.png" alt="Hintergrund wählen"></td>
+<td width="50%"><img src="docs/ruhemodus.png" alt="Ruhemodus mit Diashow"></td>
+</tr>
+</table>
+
 ## Einrichten
 
-Unter [Releases](../../releases/latest) die Datei `Gimbo-Launcher-vX.Y.Z.apk` laden und einmalig per ADB installieren
-(am Fire TV *Entwickleroptionen › ADB-Debugging* einschalten):
+Fire OS lässt fremde Launcher nur mit einer einmaligen Freigabe per ADB zu. Das erledigt das Einrichtungsskript in einem
+Schritt: verbinden, neueste Version laden und installieren, alle Freigaben passend zur Fire-OS-Version setzen, vorab
+kompilieren, starten und prüfen.
+
+1. Am Fire TV: *Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging* einschalten. Die IP-Adresse steht
+   unter *Mein Fire TV › Info › Netzwerk*.
+2. Am PC das Skript starten (fehlt ADB, lädt das Skript es auf Wunsch selbst):
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.ps1 -OutFile gimbo-setup.ps1
+powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP-des-Fire-TV>
+```
+
+**Mac / Linux**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP-des-Fire-TV>
+```
+
+3. Am Fernseher einmal *USB-Debugging zulassen* bestätigen (Haken bei *Immer zulassen*). Fertig: Die Home-Taste öffnet
+   jetzt den Gimbo Launcher.
+
+Ob alles passt, zeigt Gimbo unter *Zahnrad › System › Einrichtung prüfen*. Das Skript lässt sich jederzeit erneut
+starten, etwa nach einem Fire-OS-Update. Zusätze: `-Fast` bzw. `--fast` halbiert die System-Animationen, `-Apk` bzw.
+`--apk` installiert eine eigene APK-Datei.
+
+<details>
+<summary><b>Lieber von Hand per ADB</b></summary>
+
+<br>
+
+Unter [Releases](../../releases/latest) die Datei `Gimbo-Launcher-vX.Y.Z.apk` laden, dann:
 
 ```sh
 adb connect <IP-des-Fire-TV>
 adb install -r Gimbo-Launcher-vX.Y.Z.apk
 adb shell pm grant dev.hiarni.gimbo.launcher android.permission.READ_LOGS
 adb shell appops set dev.hiarni.gimbo.launcher SYSTEM_ALERT_WINDOW allow
-adb shell appops set dev.hiarni.gimbo.launcher REQUEST_INSTALL_PACKAGES allow
 adb shell appops set dev.hiarni.gimbo.launcher GET_USAGE_STATS allow
+adb shell appops set dev.hiarni.gimbo.launcher REQUEST_INSTALL_PACKAGES allow
 adb shell am force-stop dev.hiarni.gimbo.launcher
 ```
 
-Danach öffnet die Home-Taste den Gimbo Launcher. Fire OS erlaubt keinen fremden Launcher, deshalb erkennt die App
-den Start der Amazon-Startseite und legt sich sofort darüber. Nach Home lässt Fire OS fremde Apps erst nach
-5 Sekunden nach vorne; bis dahin zeigt Gimbo eine Einblendung, die sich genauso bedienen lässt. Was man dort wählt,
-öffnet sich und bleibt vorne.
+| Befehl | Wofür | Fire OS |
+|---|---|---|
+| `pm grant … READ_LOGS` | Home-Taste erkennen | alle |
+| `appops set … SYSTEM_ALERT_WINDOW allow` | Einblendung direkt nach Home | ab 6 (auf 5 automatisch) |
+| `appops set … GET_USAGE_STATS allow` | Reihe „Zuletzt genutzt“ | alle |
+| `appops set … REQUEST_INSTALL_PACKAGES allow` | Updates aus der App | ab 7; auf 5 und 6 stattdessen `settings put secure install_non_market_apps 1` |
+| `appops set … MANAGE_EXTERNAL_STORAGE allow` | Sicherung auch nach einer Neuinstallation wiederherstellen | 8, optional |
+| `cmd package compile -m speed -f dev.hiarni.gimbo.launcher` | sofort vorab kompilieren (sonst macht Fire OS das im Standby) | ab 6, optional |
+| `settings put global window_animation_scale 0.5` (ebenso `transition_…`, `animator_duration_scale`) | System-Animationen halbieren, mit `1` wieder Standard | alle, optional |
 
-**Updates** holt sich der Launcher selbst: Er sucht alle paar Stunden und direkt nach jedem Update bei GitHub nach einer neuen Version, oben rechts
-erscheint dann „Update“. Ein Klick zeigt die Neuerungen, lädt und installiert sie; Fire OS fragt einmal zur
-Bestätigung, danach startet der Launcher neu. Von Hand: Zahnrad › Info › Updates. Einstellungen und Kacheln bleiben
-erhalten. Alternativ geht weiterhin `adb install -r` mit anschließendem `am force-stop`.
+</details>
 
-> Nur für Fire TV mit Fire OS. Geräte mit Vega OS können keine APKs installieren.
+### Gut zu wissen
 
-**Optional, für die Sicherung unter Fire OS 8:** Nach einer Neuinstallation darf die App eine ältere Sicherung im
-Download-Ordner sonst nicht mehr lesen. Mit dieser Freigabe klappt das Wiederherstellen trotzdem:
+- **So funktioniert Home:** Fire OS erlaubt keinen fremden Launcher. Gimbo erkennt den Start der Amazon-Startseite und
+  legt sich sofort darüber. Die Amazon-Startseite muss deshalb installiert bleiben.
+- **Die ersten 5 Sekunden:** Nach Home lässt Fire OS fremde Apps erst nach 5 Sekunden nach vorne. Bis dahin zeigt Gimbo
+  eine Einblendung, die sich genauso bedienen lässt; was man dort wählt, öffnet sich und bleibt vorne.
+- **Updates** holt sich Gimbo selbst von GitHub, oben rechts erscheint dann „Update“. Fire OS fragt einmal zur
+  Bestätigung, Einstellungen und Kacheln bleiben erhalten. Von Hand: *Zahnrad › Info › Updates*.
+- **Fire-TV-Einstellungen** öffnen über *Zahnrad › Fire-TV-Einstellungen* oder die Kachel „Einstellungen“ in Alle Apps,
+  auch per Alexa.
+- **Uhrzeit falsch?** Gimbo nimmt Zeit und Zeitzone von Fire OS: *Einstellungen › Präferenzen › Zeitzone*.
 
-```sh
-adb shell appops set dev.hiarni.gimbo.launcher MANAGE_EXTERNAL_STORAGE allow
-```
+<details>
+<summary><b>Fragen und Probleme</b></summary>
 
-**Optional, für mehr Tempo:** Der Launcher bringt ein Startprofil mit, Fire OS kompiliert ihn damit nach jeder
-Installation von selbst vorab, sobald der Fire TV im Standby ist. Der erste Befehl erledigt das sofort. Die drei weiteren
-halbieren die System-Animationen des ganzen Fire TV (mit `1` statt `0.5` wieder Standard).
+<br>
 
-```sh
-adb shell cmd package compile -m speed -f dev.hiarni.gimbo.launcher
-adb shell settings put global window_animation_scale 0.5
-adb shell settings put global transition_animation_scale 0.5
-adb shell settings put global animator_duration_scale 0.5
-```
+| Was passiert | Lösung |
+|---|---|
+| Home öffnet weiter die Amazon-Startseite | *Einrichtung prüfen* in Gimbo ansehen und das Einrichtungsskript erneut starten. |
+| Nach Home kommt erst kurz die Amazon-Startseite | Die Einblendung fehlt: Skript erneut starten oder `appops set … SYSTEM_ALERT_WINDOW allow`. |
+| Nach einem Fire-OS-Update geht Home nicht mehr | Fire OS setzt Freigaben manchmal zurück: Skript erneut starten. |
+| „Zuletzt genutzt“ bleibt leer | Freigabe `GET_USAGE_STATS` fehlt, siehe *Einrichtung prüfen*. |
+| Kein Wetter oder keine Updates | Netzwerk prüfen; unter *Zahnrad › Info › Updates* lässt sich die Suche von Hand anstoßen. |
+
+</details>
 
 ## Funktionen
 
@@ -65,50 +119,88 @@ adb shell settings put global animator_duration_scale 0.5
 |---|---|
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Gimbo, Banner, Icon, Glas, eigenes Bild) |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
-| **Hintergründe** | 13 zur Wahl, darunter Tageszeit nach dem echten Sonnenstand und ein eigenes Bild, mit Vorschau beim Aussuchen, siehe [Hintergründe](#hintergründe) |
+| **Hintergründe** | 13 zur Wahl, darunter Tageszeit nach dem echten Sonnenstand und ein eigenes Bild, mit Vorschau beim Aussuchen |
+| **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
+| **Ruhemodus** | Gimbos Bildschirmschoner: Uhr und Wetter auf Schwarz, dem Hintergrund oder einer Diashow aus Weiterschauen |
+| **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, umbenennen, ausblenden und deinstallieren |
+| **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite und sind stufenlos skalierbar |
-| **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, Apps umbenennen, ausblenden und deinstallieren |
-| **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen, auf Wunsch ohne Anschlussnamen |
-| **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+; sortierbar und einzeln abschaltbar |
-| **Ruhemodus** | Nach einer Weile ohne Eingabe nur noch Uhr und Wetter |
 | **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner |
-| **Updates** | Neue Versionen direkt aus der App, automatisch gesucht oder von Hand |
-| **10 Sprachen** | Alle Texte, Datum und Wortuhr in der gewählten Sprache, siehe [Sprachen](#sprachen) |
+| **Updates & Einrichtung** | Neue Versionen direkt aus der App, *Einrichtung prüfen* zeigt fehlende Freigaben samt Befehl |
+| **10 Sprachen** | Alle Texte, Datum und Wortuhr in der gewählten Sprache |
 
-Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel, das Zahnrad die Einstellungen.
+Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App, das Zahnrad die Einstellungen.
+
+<details>
+<summary><b>Alle 15 Uhr-Stile</b></summary>
+
+<br>
+
+![Uhr-Stile](docs/uhr-stile.png)
+
+</details>
+
+<details>
+<summary><b>Alle 17 Wetter-Stile</b></summary>
+
+<br>
+
+![Wetter-Stile](docs/wetter-stile.png)
+
+</details>
+
+<details>
+<summary><b>Weitere Bilder: Alle Apps, Kachel bearbeiten, Einstellungen, Einrichtung</b></summary>
+
+<br>
 
 <table>
-<tr>
-<td width="50%"><img src="docs/stile.png" alt="Uhr- und Wetter-Stil wählen"></td>
-<td width="50%"><img src="docs/hintergruende.png" alt="Hintergrund wählen"></td>
-</tr>
 <tr>
 <td width="50%"><img src="docs/alle-apps.png" alt="Alle Apps"></td>
 <td width="50%"><img src="docs/bearbeiten.png" alt="Kachel bearbeiten"></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/einstellungen.png" alt="Einstellungen"></td>
-<td width="50%"><img src="docs/start-reihen.png" alt="Startseite mit Weiterschauen-Reihen"></td>
+<td width="50%"><img src="docs/einrichtung.png" alt="Einrichtung prüfen"></td>
 </tr>
 </table>
 
-## Hintergründe
+</details>
+
+### Hintergründe
 
 ![Hintergründe](docs/hintergruende-galerie.png)
 
-Unter Zahnrad › Hintergrund. Beim Durchgehen zeigt der Launcher jeden Hintergrund sofort, OK übernimmt, Zurück
+Unter *Zahnrad › Hintergrund*. Beim Durchgehen zeigt der Launcher jeden Hintergrund sofort, OK übernimmt, Zurück
 verwirft. **Tageszeit** folgt dem echten Sonnenstand am Wetter-Ort: Nacht mit Sternen, Morgendämmerung,
 Sonnenaufgang, blauer Himmel, Sonnenuntergang und Abenddämmerung gehen weich ineinander über. **Folgt der Kachel**
 nimmt die Farben der gewählten Kachel, **Schlicht** bleibt ruhig, dazu ein **eigenes Bild** (auf Wunsch
 weichgezeichnet). Die Farbflächen treiben langsam und halten still, solange man die Fernbedienung benutzt.
 
-## Weiterschauen
+### Ruhemodus
+
+Nach einer Weile ohne Tastendruck wird Gimbo zum Bildschirmschoner (*Zahnrad › Ruhemodus*):
+
+- **Hintergrund:** Schwarz, der gewählte Hintergrund gedimmt oder eine Diashow aus den Bildern deiner Weiterschauen-Titel
+- **Helligkeit** hell, mittel oder dunkel, auf Wunsch **nachts dunkler** (22–6 Uhr)
+- **Wetter** ein- oder ausblenden, **Uhr wandert** als Einbrennschutz
+- **Bildschirm aus nach** 30 Minuten, 1 oder 2 Stunden oder nie; *Jetzt ansehen* zeigt ihn sofort
+
+<details>
+<summary><b>Einstellungen des Ruhemodus</b></summary>
+
+<br>
+
+![Ruhemodus-Einstellungen](docs/ruhemodus-seite.png)
+
+</details>
+
+### Weiterschauen
 
 ![Weiterschauen](docs/weiterschauen.png)
 
-Jede Quelle bekommt eine eigene Reihe unter den Kacheln, mit „Weiterschauen“ und klein daneben der Quelle. Ab zwei Reihen gleitet die
-Startseite beim Hinunterscrollen nach oben, Uhr und Wetter werden klein, und die Reihen lassen sich von oben nach unten
-durchblättern. Einrichten unter Zahnrad › Weiterschauen; dort lassen sich die Reihen auch umsortieren und abschalten.
+Jede Quelle bekommt eine eigene Reihe unter den Kacheln. Ab zwei Reihen gleitet die Startseite beim Hinunterscrollen
+nach oben, Uhr und Wetter werden klein. Einrichten, umsortieren und abschalten unter *Zahnrad › Weiterschauen*.
 
 | Quelle | Einrichtung | Öffnet |
 |---|---|---|
@@ -116,33 +208,52 @@ durchblättern. Einrichten unter Zahnrad › Weiterschauen; dort lassen sich die
 | **Plex** | Code auf [plex.tv/link](https://plex.tv/link) eingeben, der Server wird automatisch gewählt | die Plex-App |
 | **Emby** | Server wird im Heimnetz gefunden, Anmeldung mit Benutzer und Passwort | die Emby-App |
 | **Kodi** | In Kodi *Einstellungen › Dienste › Steuerung › Fernsteuerung über HTTP* erlauben, dann Adresse und Port eintragen (meist `127.0.0.1:8080`) | Kodi und setzt die Wiedergabe fort |
-| **Zuletzt genutzt** | Nichts weiter, die Freigabe ist in den Einrichtungsbefehlen oben enthalten | die App, zum Beispiel Netflix, Disney+ oder Prime Video |
+| **Zuletzt genutzt** | Nichts weiter, die Freigabe setzt das Einrichtungsskript | die App, zum Beispiel Netflix, Disney+ oder Prime Video |
 
-Netflix, Disney+ und Prime Video bieten keine offene Schnittstelle für ihr „Weiterschauen“. „Zuletzt genutzt“ zeigt
-deshalb die Apps selbst; ein Klick öffnet sie mit ihrer eigenen Weiterschauen-Liste. Die Kodi-Liste aktualisiert sich,
-solange Kodi im Hintergrund läuft, sonst zeigt der Launcher den zuletzt bekannten Stand.
+Netflix, Disney+ und Prime Video bieten keine offene Schnittstelle für ihr „Weiterschauen“; „Zuletzt genutzt“ zeigt
+deshalb die Apps selbst. Die Kodi-Liste aktualisiert sich, solange Kodi im Hintergrund läuft.
 
-## HDMI-Eingänge
+### HDMI-Eingänge
+
+<details>
+<summary><b>Bild: Eingänge wählen</b></summary>
+
+<br>
 
 ![HDMI-Eingänge](docs/eingaenge.png)
 
+</details>
+
 Auf Fernsehern mit eingebautem Fire TV erscheint oben rechts ein HDMI-Knopf. Er listet die Eingänge mit dem Namen,
 den das Gerät über HDMI-CEC meldet (etwa „PlayStation 5“), und zeigt, ob es eingeschaltet ist. Ein Klick zeigt den
-Eingang, Zurück führt wieder zum Launcher. Unter *Eingänge einstellen* lassen sich Eingänge umbenennen, ausblenden und
-als Kachel auf die Startseite legen; dort lassen sich auch der Knopf abschalten und der Anschluss („HDMI 2“) neben dem
-Namen ausblenden, sodass nur der eigene Name dasteht. Auf dem Fire TV Stick gibt es
-keine Eingänge, dort bleibt alles wie gewohnt.
+Eingang, Zurück führt wieder zum Launcher. Unter *Eingänge einstellen* lassen sich Eingänge umbenennen, ausblenden, als
+Kachel ablegen und der Anschluss („HDMI 2“) neben dem Namen ausblenden. Auf dem Fire TV Stick gibt es keine Eingänge.
 
-## Fernseher mit Android TV und Fire TV Stick
+### Fernseher mit Android TV und Fire TV Stick
 
 Hängt der Stick an einem Fernseher mit Android TV (etwa Medion, Philips, TCL) und ist die Fire-TV-Fernbedienung am
-Fernseher gekoppelt, öffnet Home sonst das Menü des Fernsehers. Die **Gimbo Home-Brücke** (`Gimbo-TV-Home-Bridge.apk`, liegt
-jedem [Release](../../releases/latest) bei) läuft auf dem Fernseher und schickt Home übers WLAN an den Gimbo Launcher auf
-dem Stick, solange dessen HDMI-Eingang läuft. **Zweimal schnell Home** öffnet die Startseite des Fernsehers, auf allen
-anderen Eingängen bleibt Home wie gewohnt. Andere Geräte mit Gimbo merken davon nichts.
+Fernseher gekoppelt, öffnet Home sonst das Menü des Fernsehers. Die **Gimbo Home-Brücke** läuft auf dem Fernseher und
+schickt Home übers WLAN an Gimbo auf dem Stick, solange dessen HDMI-Eingang läuft. **Zweimal schnell Home** öffnet die
+Startseite des Fernsehers, auf allen anderen Eingängen bleibt Home wie gewohnt.
 
-Einmalig per ADB am **Fernseher** (dort *Entwickleroptionen › USB-Debugging* einschalten, die IP steht in den
-Netzwerk-Einstellungen des Fernsehers):
+Einrichten mit demselben Skript, nur mit der IP des **Fernsehers** (dort *USB-Debugging* einschalten):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP-des-Fernsehers> -Bridge
+```
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP-des-Fernsehers> --bridge
+```
+
+Danach am Fernseher den Eingang des Sticks und den gefundenen Stick wählen und mit „Home an den Stick schicken“ testen.
+
+<details>
+<summary><b>Von Hand per ADB</b></summary>
+
+<br>
+
+`Gimbo-TV-Home-Bridge.apk` liegt jedem [Release](../../releases/latest) bei.
 
 ```sh
 adb connect <IP-des-Fernsehers>
@@ -152,31 +263,43 @@ adb shell settings put secure enabled_accessibility_services dev.hiarni.gimbo.br
 adb shell settings put secure accessibility_enabled 1
 ```
 
-Danach am Fernseher die App *Gimbo Home-Brücke* öffnen, den Eingang des Sticks und den gefundenen Stick wählen und mit
-„Home an den Stick schicken“ testen. Auf dem Stick genügt der Gimbo Launcher ab 1.19.0 mit eingerichteter Home-Taste.
+Viele Android-TV-Fernseher schalten im Standby Bluetooth ab. Eine dort gekoppelte Fire-TV-Fernbedienung kann den
+Fernseher dann nicht einschalten; das geht weiter mit der Fernbedienung des Fernsehers oder per HDMI-CEC vom Stick.
 
-> Hinweis: Viele Android-TV-Fernseher schalten im Standby Bluetooth ab. Eine dort gekoppelte Fire-TV-Fernbedienung kann
-> den Fernseher dann nicht einschalten; das geht weiter mit der Fernbedienung des Fernsehers oder per HDMI-CEC vom Stick.
+</details>
+
+## Kompatibilität
+
+| System | Android | Geräte (Beispiele) | Stand |
+|---|---|---|---|
+| **Fire OS 8** | 11 | neuere Fire TV Sticks und Fire-TV-Fernseher | getestet (Xiaomi-Fernseher) |
+| **Fire OS 7** | 9 | Fire TV Stick (3. Gen.), Stick Lite, Cube (2. Gen.), viele Fernseher | unterstützt |
+| **Fire OS 6** | 7.1 | Fire TV Stick 4K (1. Gen.), Cube (1. Gen.), ältere Fernseher | getestet (Stick 4K) |
+| **Fire OS 5** | 5.1 | ältere Fire TV Sticks und Boxen | unterstützt |
+| Vega OS | – | einige Geräte ab 2025 | nicht möglich, keine APKs |
+
+Auf älteren Geräten fehlen manche heutigen Wurzelzertifikate; Gimbo bringt sie selbst mit, damit Wetter und Updates
+auch dort laufen. Die Home-Brücke läuft auf Android-TV-Fernsehern ab Android 5.1.
 
 ## Sprachen
 
 Deutsch · English · Français · Español · Italiano · Português · Nederlands · Polski · Русский · 日本語
 
-Umschalten unter Zahnrad › System › Sprache. Mit „System“ folgt der Launcher der Sprache des Fire TV; ist sie nicht
+Umschalten unter *Zahnrad › System › Sprache*. Mit „System“ folgt der Launcher der Sprache des Fire TV; ist sie nicht
 dabei, erscheint Englisch. Die Übersetzungen liegen als JSON-Dateien in
-[`app/src/main/resources/i18n`](app/src/main/resources/i18n), Verbesserungen sind willkommen. Fehlt dort ein Text,
-zeigt die App die englische Fassung.
+[`app/src/main/resources/i18n`](app/src/main/resources/i18n), Verbesserungen sind willkommen.
 
 ## Datenschutz
 
 Kein Konto, keine Werbung, kein Tracking. Daten verlassen den Fire TV nur für:
 
 - **Wetter:** Die Koordinaten des gewählten Orts gehen an [Open-Meteo](https://open-meteo.com/), bei der Ortssuche der eingegebene Name und die App-Sprache.
-- **Weiterschauen:** Verbindungen nur zu den eigenen Servern (Jellyfin, Emby, Kodi). Bei Plex zusätzlich zu plex.tv
+- **Weiterschauen:** Verbindungen nur zu den eigenen Servern (Jellyfin, Emby, Kodi), bei Plex zusätzlich zu plex.tv
   für Anmeldung und Serverliste. Lokal gespeichert werden nur Zugangsschlüssel und die zuletzt geladene Liste.
   Die Nutzungsstatistik für „Zuletzt genutzt“ wird nur auf dem Fire TV gelesen.
-- **Updates:** Abfrage der neuesten Version bei GitHub und Download des APK von dort. Abschaltbar unter Zahnrad ›
-  Info › Automatisch nach Updates suchen.
+- **Updates:** Abfrage der neuesten Version bei GitHub und Download des APK von dort. Abschaltbar unter *Zahnrad ›
+  Info › Automatisch nach Updates suchen*.
+- **Home-Brücke:** Nur Nachrichten im eigenen Heimnetz zwischen Fernseher und Stick.
 
 Das Systemprotokoll (`READ_LOGS`) wird nur gelesen, um den Start der Amazon-Startseite zu erkennen, und weder
 gespeichert noch übertragen. Sicherungen bleiben als Datei im Download-Ordner.
@@ -187,7 +310,7 @@ gespeichert noch übertragen. Sicherungen bleiben als Datei im Download-Ordner.
 ./gradlew assembleRelease
 ```
 
-Jeder Push auf `main` baut die APK und veröffentlicht sie als Release.
+Jeder Push auf `main` baut die APKs und veröffentlicht sie als Release.
 
 ## Lizenz
 
