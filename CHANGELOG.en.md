@@ -22,6 +22,8 @@
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
 
+<br>
+
 | Area | What is better now |
 |:--|:--|
 | <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Home pressed twice while the overlay is open: it stays until the launcher is really there |
