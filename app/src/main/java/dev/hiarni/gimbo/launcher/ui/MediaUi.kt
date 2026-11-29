@@ -233,9 +233,17 @@ private fun ShelfCard(
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    val thumb by produceState(item.thumbUrl?.let(MediaImages::peek)?.asImageBitmap(), item.thumbUrl) {
+    // Fehlt das Bild (z. B. Server kurz weg), lädt die Karte es neu, sobald Netz oder Server wieder da sind
+    val loadedFor = remember { arrayOfNulls<String>(1) }
+    val thumb by produceState(item.thumbUrl?.let(MediaImages::peek)?.asImageBitmap(), item.thumbUrl, MediaImages.generation) {
         val url = item.thumbUrl
-        value = url?.let { MediaImages.peek(it) ?: MediaImages.image(context, it, maxWidth = 520) }?.asImageBitmap()
+        val bmp = url?.let { MediaImages.peek(it) ?: MediaImages.image(context, it, maxWidth = 520) }
+        if (bmp != null) {
+            if (value?.asAndroidBitmap() !== bmp) value = bmp.asImageBitmap()
+            loadedFor[0] = url
+        } else if (loadedFor[0] != url) {
+            value = null
+        }
     }
     var focused by remember { mutableStateOf(false) }
     val p by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "card")
@@ -302,7 +310,7 @@ fun MediaBackdrop(item: MediaItem?) {
     val url = item?.takeIf { it.source != Source.Recent }?.let { it.backdropUrl ?: it.thumbUrl }
     // Das bisherige Bild bleibt stehen, bis das neue da ist (sonst blitzt kurz der Hintergrund auf); beim schnellen
     // Durchscrollen lädt erst die Karte, auf der man kurz stehen bleibt
-    val image by produceState(url?.let(MediaImages::peekBackdrop)?.asImageBitmap(), url) {
+    val image by produceState(url?.let(MediaImages::peekBackdrop)?.asImageBitmap(), url, MediaImages.generation) {
         if (url == null) return@produceState
         MediaImages.peekBackdrop(url)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap(); return@produceState }
         kotlinx.coroutines.delay(200)

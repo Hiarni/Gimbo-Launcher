@@ -71,7 +71,16 @@ object MediaImages {
 
     // Fehlgeschlagene Adressen (404, Server weg) nicht bei jedem Neuaufbau der Karte erneut anfragen
     private val failed = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private const val RETRY_MS = 15 * 60_000L
+    private const val RETRY_MS = 10 * 60_000L
+
+    // Steigt, wenn Netz oder Server wieder da sind: leere Karten laden ihr Bild dann erneut
+    var generation by mutableIntStateOf(0)
+        private set
+
+    fun retryFailed() {
+        failed.clear()
+        android.os.Handler(android.os.Looper.getMainLooper()).post { generation++ }
+    }
 
     private fun recentlyFailed(url: String): Boolean {
         val at = failed[url] ?: return false
@@ -123,8 +132,10 @@ object MediaImages {
                     ?.let { setRequestProperty("Authorization", it) }
             }
             try {
-                if (c.responseCode != 200) {
-                    failed[url] = android.os.SystemClock.elapsedRealtime()
+                val code = c.responseCode
+                if (code != 200) {
+                    // Nur „gibt es nicht“ merken; Serverfehler oder Umleitungen bei einem Ausfall nicht
+                    if (code == 404 || code == 410) failed[url] = android.os.SystemClock.elapsedRealtime()
                     null
                 } else {
                     // Manche Server (z. B. Kodi) liefern das Originalbild: nur so groß dekodieren, wie es gezeigt wird
@@ -215,7 +226,11 @@ object Shelves {
         wanted.map { s ->
             async {
                 val fresh = withTimeoutOrNull(25_000) { runCatching { fetch(app, s) }.getOrNull() }
-                if (fresh != null) set(app, s, fresh)
+                if (fresh != null) {
+                    set(app, s, fresh)
+                    // Server antwortet wieder: Bilder, die beim Ausfall fehlten, neu versuchen
+                    if (s != Source.Recent) MediaImages.retryFailed()
+                }
                 if (!connected(app, s)) {
                     set(app, s, emptyList())
                     changed()

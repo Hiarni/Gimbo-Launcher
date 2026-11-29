@@ -54,7 +54,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) { runOnUiThread { online = true } }
+        override fun onAvailable(network: Network) {
+            runOnUiThread {
+                val wasOffline = !online
+                online = true
+                MediaImages.retryFailed()
+                if (wasOffline) {
+                    lastShelfRefresh = SystemClock.elapsedRealtime()
+                    lifecycleScope.launch { refreshShelves() }
+                }
+            }
+        }
         override fun onLost(network: Network) { runOnUiThread { online = isOnline() } }
     }
 

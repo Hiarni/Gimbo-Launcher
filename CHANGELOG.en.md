@@ -12,6 +12,22 @@
 
 </div>
 
+## 1.20.1
+
+- Bug fixes for the clock and continue watching
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-2.svg" alt="2 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Clock-F59E0B?style=flat-square" alt="Clock"></picture> | The clock picks up a changed time zone right away, not only after a restart |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | Thumbnails reload by themselves after the connection to the server drops |
+
+</details>
+
 ## 1.20.0
 
 - New backgrounds: Ocean, Lavender, Desert, Midnight and Neon, the existing ones richer and livelier

@@ -12,6 +12,22 @@
 
 </div>
 
+## 1.20.1
+
+- Fehlerbehebungen für Uhr und Weiterschauen
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-2.svg" alt="2 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Uhr-F59E0B?style=flat-square" alt="Uhr"></picture> | Eine geänderte Zeitzone übernimmt die Uhr sofort, nicht erst nach einem Neustart |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Vorschaubilder laden nach einem Verbindungsabbruch zum Server von selbst nach |
+
+</details>
+
 ## 1.20.0
 
 - Neue Hintergründe: Ozean, Lavendel, Wüste, Mitternacht und Neon, die bisherigen kräftiger und lebendiger

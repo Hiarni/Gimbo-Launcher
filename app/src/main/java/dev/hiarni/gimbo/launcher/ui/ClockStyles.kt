@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -97,15 +98,33 @@ internal class ClockInfo(val now: Long, is24: Boolean) {
 @Composable
 internal fun rememberClockInfo(): ClockInfo {
     val context = LocalContext.current
-    val now by produceState(System.currentTimeMillis()) {
+    // Ändert sich Zeitzone, Uhrzeit oder Datum im System, alles neu rechnen (die Formatierer merken sich die Zeitzone)
+    var zone by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        val app = context.applicationContext
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: android.content.Context, intent: android.content.Intent) {
+                java.util.TimeZone.setDefault(null)
+                zone++
+            }
+        }
+        val filter = android.content.IntentFilter().apply {
+            addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(android.content.Intent.ACTION_TIME_CHANGED)
+            addAction(android.content.Intent.ACTION_DATE_CHANGED)
+        }
+        runCatching { androidx.core.content.ContextCompat.registerReceiver(app, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED) }
+        onDispose { runCatching { app.unregisterReceiver(receiver) } }
+    }
+    val now by produceState(System.currentTimeMillis(), zone) {
         while (true) {
             val ms = System.currentTimeMillis()
             value = ms
             delay(60_000L - ms % 60_000L + 25L)
         }
     }
-    val is24 = remember { DateFormat.is24HourFormat(context) }
-    return remember(now / 60_000L, is24, I18n.code) { ClockInfo(now, is24) }
+    val is24 = remember(zone) { DateFormat.is24HourFormat(context) }
+    return remember(now / 60_000L, is24, I18n.code, zone) { ClockInfo(now, is24) }
 }
 
 // Hilfsfunktionen
