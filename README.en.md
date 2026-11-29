@@ -181,7 +181,7 @@ After a while without a key press, Gimbo becomes a screensaver (*Gear › Ambien
 
 - **Background:** black, your chosen background dimmed, or a slideshow of the images of your continue watching titles
 - **Brightness** bright, medium or dark, optionally **darker at night** (10 pm–6 am)
-- Show or hide the **weather**, **clock moves** as burn-in protection
+- Show or hide the **weather**, **clock moves** as burn-in protection: clock, weather and picture title glide slowly across the screen, the slideshow gently zooms and pans
 - **Screen off after** 30 minutes, 1 or 2 hours or never; *Try it now* shows it right away
 
 <details>

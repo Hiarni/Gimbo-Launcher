@@ -183,7 +183,7 @@ Nach einer Weile ohne Tastendruck wird Gimbo zum Bildschirmschoner (*Zahnrad ›
 
 - **Hintergrund:** Schwarz, der gewählte Hintergrund gedimmt oder eine Diashow aus den Bildern deiner Weiterschauen-Titel
 - **Helligkeit** hell, mittel oder dunkel, auf Wunsch **nachts dunkler** (22–6 Uhr)
-- **Wetter** ein- oder ausblenden, **Uhr wandert** als Einbrennschutz
+- **Wetter** ein- oder ausblenden, **Uhr wandert** als Einbrennschutz: Uhr, Wetter und Bildtitel gleiten ständig langsam über den Bildschirm, die Diashow zoomt und schwenkt sanft
 - **Bildschirm aus nach** 30 Minuten, 1 oder 2 Stunden oder nie; *Jetzt ansehen* zeigt ihn sofort
 
 <details>

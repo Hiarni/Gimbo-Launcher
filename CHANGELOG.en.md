@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.21.1
+
+- Ambient mode as a real screensaver: clock, weather and picture title glide slowly across the whole screen all the time, the slideshow gently zooms and pans, so nothing stays in one place for long
+
 ## 1.21.0
 
 - Ambient mode with its own settings: background (black, chosen background or a slideshow from continue watching), brightness, darker at night, weather, burn-in protection and when the screen turns off, plus "Try it now"

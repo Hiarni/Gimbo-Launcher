@@ -12,6 +12,10 @@
 
 </div>
 
+## 1.21.1
+
+- Ruhemodus als echter Bildschirmschoner: Uhr, Wetter und Bildtitel gleiten ständig langsam über den ganzen Bildschirm, die Diashow zoomt und schwenkt sanft, so bleibt nichts lange an derselben Stelle
+
 ## 1.21.0
 
 - Ruhemodus mit eigenen Einstellungen: Hintergrund (Schwarz, gewählter Hintergrund oder Diashow aus Weiterschauen), Helligkeit, nachts dunkler, Wetter, Einbrennschutz und wann sich der Bildschirm abschaltet, dazu „Jetzt ansehen“
