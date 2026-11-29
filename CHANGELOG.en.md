@@ -20,7 +20,7 @@
 - Smoother navigation: the background holds still while you move around, continue watching images load smaller and smarter
 
 <details>
-<summary><img src="https://img.shields.io/badge/Bug_fixes-12-2EA44F?style=for-the-badge&labelColor=1A7F37" alt="Bug fixes: 12"> &nbsp;<sub>▸ expand</sub></summary>
+<summary><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fixes-en-12.svg" alt="12 bug fixes – Show list"></summary>
 
 | Area | What is better now |
 |:--|:--|

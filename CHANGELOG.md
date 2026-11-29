@@ -20,7 +20,7 @@
 - Flüssigere Bedienung: der Hintergrund hält beim Navigieren still, Bilder für Weiterschauen laden kleiner und gezielter
 
 <details>
-<summary><img src="https://img.shields.io/badge/Fehlerbehebungen-12-2EA44F?style=for-the-badge&labelColor=1A7F37" alt="Fehlerbehebungen: 12"> &nbsp;<sub>▸ aufklappen</sub></summary>
+<summary><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fixes-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></summary>
 
 | Bereich | Was jetzt besser ist |
 |:--|:--|
