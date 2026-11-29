@@ -20,20 +20,22 @@
 - Smoother navigation: the background holds still while you move around, continue watching images load smaller and smarter
 
 <details>
-<summary>Bug fixes</summary>
+<summary><img src="https://img.shields.io/badge/Bug_fixes-12-2EA44F?style=for-the-badge&labelColor=1A7F37" alt="Bug fixes: 12"> &nbsp;<sub>▸ expand</sub></summary>
 
-- Home pressed twice while the overlay is open: the overlay stays until the launcher is really there
-- A start in the background no longer keeps the launcher from appearing after Home
-- Fire OS 8 without the overlay permission: the launcher no longer closes itself, the setup hint appears instead
-- Home during the clock style, weather style or background preview discards the preview instead of saving it
-- After a failed update check the launcher no longer checks again on every Home
-- A cancelled update no longer brings the launcher to the front unexpectedly later
-- Backup: the old file is only deleted once the new one is fully written
-- Plex no longer signs out after a single rejected request but fetches new access
-- Continue watching: no flickering title background, overlapping refreshes no longer overwrite newer data
-- Your own background image is no longer reloaded after ambient mode and no longer flashes
-- App banners in "Recently used" update after app updates
-- Outdated weather no longer leaves an empty gap, HDMI inputs on very old Fire TV televisions without a crash
+| Area | What is better now |
+|:--|:--|
+| <img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"> | Home pressed twice while the overlay is open: it stays until the launcher is really there |
+| <img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"> | A start in the background no longer keeps the launcher from appearing after Home |
+| <img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"> | Fire OS 8 without the overlay permission: instead of closing itself, the launcher shows the setup hint |
+| <img src="https://img.shields.io/badge/Preview-EC4899?style=flat-square" alt="Preview"> | Home during the clock, weather or background preview discards it instead of saving it |
+| <img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"> | No new check on every Home after a failed one |
+| <img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"> | A cancelled update no longer brings the launcher to the front unexpectedly later |
+| <img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"> | The old file is only removed once the new one is fully written |
+| <img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"> | No more sign-out after a single rejected request, it fetches new access instead |
+| <img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"> | No flickering title background, overlapping refreshes no longer overwrite newer data |
+| <img src="https://img.shields.io/badge/Background-D946EF?style=flat-square" alt="Background"> | Your own image no longer reloads after ambient mode and no longer flashes |
+| <img src="https://img.shields.io/badge/Recently_used-0EA5E9?style=flat-square" alt="Recently used"> | App banners update after app updates |
+| <img src="https://img.shields.io/badge/Small_fixes-64748B?style=flat-square" alt="Small fixes"> | Outdated weather no longer leaves a gap, HDMI inputs on very old Fire TV televisions without a crash |
 
 </details>
 

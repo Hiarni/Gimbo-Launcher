@@ -20,20 +20,22 @@
 - Flüssigere Bedienung: der Hintergrund hält beim Navigieren still, Bilder für Weiterschauen laden kleiner und gezielter
 
 <details>
-<summary>Fehlerbehebungen</summary>
+<summary><img src="https://img.shields.io/badge/Fehlerbehebungen-12-2EA44F?style=for-the-badge&labelColor=1A7F37" alt="Fehlerbehebungen: 12"> &nbsp;<sub>▸ aufklappen</sub></summary>
 
-- Zweimal Home bei offener Einblendung: die Einblendung bleibt, bis der Launcher wirklich da ist
-- Ein Start im Hintergrund verhindert nicht mehr, dass nach Home der Launcher kommt
-- Fire OS 8 ohne Overlay-Freigabe: der Launcher schließt sich nicht mehr selbst, stattdessen erscheint der Einrichtungshinweis
-- Home während der Vorschau von Uhr-, Wetter-Stil oder Hintergrund verwirft die Vorschau, statt sie zu speichern
-- Nach einer fehlgeschlagenen Update-Suche wird nicht mehr bei jedem Home erneut gesucht
-- Ein abgebrochenes Update holt den Launcher später nicht mehr unerwartet nach vorne
-- Sicherung: die alte Datei wird erst gelöscht, wenn die neue fertig geschrieben ist
-- Plex meldet bei einer einzelnen abgelehnten Anfrage nicht mehr ab, sondern holt sich neuen Zugang
-- Weiterschauen: kein Flackern des Titel-Hintergrunds, sich überschneidende Abrufe überschreiben keinen neueren Stand
-- Eigenes Hintergrundbild wird nach dem Ruhemodus nicht neu geladen und blitzt nicht mehr auf
-- App-Banner in „Zuletzt genutzt“ aktualisiert sich nach App-Updates
-- Veraltetes Wetter lässt keinen leeren Platz mehr frei, HDMI-Eingänge auf sehr alten Fire-TV-Fernsehern ohne Absturz
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"> | Zweimal Home bei offener Einblendung: Sie bleibt, bis der Launcher wirklich da ist |
+| <img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"> | Ein Start im Hintergrund hält den Launcher nach Home nicht mehr auf |
+| <img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"> | Fire OS 8 ohne Overlay-Freigabe: Statt sich zu schließen, zeigt der Launcher den Einrichtungshinweis |
+| <img src="https://img.shields.io/badge/Vorschau-EC4899?style=flat-square" alt="Vorschau"> | Home während der Vorschau von Uhr, Wetter oder Hintergrund verwirft sie, statt sie zu speichern |
+| <img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"> | Nach einer fehlgeschlagenen Suche nicht mehr bei jedem Home erneut fragen |
+| <img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"> | Ein abgebrochenes Update holt den Launcher später nicht mehr unerwartet nach vorne |
+| <img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"> | Die alte Datei verschwindet erst, wenn die neue fertig geschrieben ist |
+| <img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"> | Kein Abmelden mehr bei einer einzelnen abgelehnten Anfrage, stattdessen neuer Zugang |
+| <img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"> | Kein Flackern des Titel-Hintergrunds, gleichzeitige Abrufe überschreiben keinen neueren Stand |
+| <img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"> | Eigenes Bild lädt nach dem Ruhemodus nicht neu und blitzt nicht mehr auf |
+| <img src="https://img.shields.io/badge/Zuletzt_genutzt-0EA5E9?style=flat-square" alt="Zuletzt genutzt"> | App-Banner aktualisieren sich nach App-Updates |
+| <img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"> | Veraltetes Wetter lässt keine Lücke mehr, HDMI-Eingänge auf sehr alten Fire-TV-Fernsehern ohne Absturz |
 
 </details>
 
