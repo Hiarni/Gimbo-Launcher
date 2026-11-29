@@ -12,6 +12,31 @@
 
 </div>
 
+## 1.20.0
+
+- Neue Hintergründe: Ozean, Lavendel, Wüste, Mitternacht und Neon, die bisherigen kräftiger und lebendiger
+- Tageszeit folgt jetzt dem echten Sonnenstand, von der Sternennacht über Sonnenaufgang und blauen Himmel bis zum Abendrot
+- Hintergrund-Auswahl mit Vorschaubildern: beim Durchgehen sofort zu sehen, OK übernimmt, Zurück verwirft
+- Flüssigere Bedienung: der Hintergrund hält beim Navigieren still, Bilder für Weiterschauen laden kleiner und gezielter
+
+<details>
+<summary>Fehlerbehebungen</summary>
+
+- Zweimal Home bei offener Einblendung: die Einblendung bleibt, bis der Launcher wirklich da ist
+- Ein Start im Hintergrund verhindert nicht mehr, dass nach Home der Launcher kommt
+- Fire OS 8 ohne Overlay-Freigabe: der Launcher schließt sich nicht mehr selbst, stattdessen erscheint der Einrichtungshinweis
+- Home während der Vorschau von Uhr-, Wetter-Stil oder Hintergrund verwirft die Vorschau, statt sie zu speichern
+- Nach einer fehlgeschlagenen Update-Suche wird nicht mehr bei jedem Home erneut gesucht
+- Ein abgebrochenes Update holt den Launcher später nicht mehr unerwartet nach vorne
+- Sicherung: die alte Datei wird erst gelöscht, wenn die neue fertig geschrieben ist
+- Plex meldet bei einer einzelnen abgelehnten Anfrage nicht mehr ab, sondern holt sich neuen Zugang
+- Weiterschauen: kein Flackern des Titel-Hintergrunds, sich überschneidende Abrufe überschreiben keinen neueren Stand
+- Eigenes Hintergrundbild wird nach dem Ruhemodus nicht neu geladen und blitzt nicht mehr auf
+- App-Banner in „Zuletzt genutzt“ aktualisiert sich nach App-Updates
+- Veraltetes Wetter lässt keinen leeren Platz mehr frei, HDMI-Eingänge auf sehr alten Fire-TV-Fernsehern ohne Absturz
+
+</details>
+
 ## 1.19.0
 
 - Nach Home springt der Launcher nicht mehr zurück, wenn man in der Einblendung schon eine App, die Einstellungen oder Alle Apps gewählt hat

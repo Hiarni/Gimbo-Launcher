@@ -12,6 +12,31 @@
 
 </div>
 
+## 1.20.0
+
+- New backgrounds: Ocean, Lavender, Desert, Midnight and Neon, the existing ones richer and livelier
+- Time of day now follows the real position of the sun, from a starry night through sunrise and blue sky to afterglow
+- Background picker with preview images: shown right away while browsing, OK applies, Back discards
+- Smoother navigation: the background holds still while you move around, continue watching images load smaller and smarter
+
+<details>
+<summary>Bug fixes</summary>
+
+- Home pressed twice while the overlay is open: the overlay stays until the launcher is really there
+- A start in the background no longer keeps the launcher from appearing after Home
+- Fire OS 8 without the overlay permission: the launcher no longer closes itself, the setup hint appears instead
+- Home during the clock style, weather style or background preview discards the preview instead of saving it
+- After a failed update check the launcher no longer checks again on every Home
+- A cancelled update no longer brings the launcher to the front unexpectedly later
+- Backup: the old file is only deleted once the new one is fully written
+- Plex no longer signs out after a single rejected request but fetches new access
+- Continue watching: no flickering title background, overlapping refreshes no longer overwrite newer data
+- Your own background image is no longer reloaded after ambient mode and no longer flashes
+- App banners in "Recently used" update after app updates
+- Outdated weather no longer leaves an empty gap, HDMI inputs on very old Fire TV televisions without a crash
+
+</details>
+
 ## 1.19.0
 
 - After Home the launcher no longer jumps back when you have already picked an app, the settings or All apps in the overlay

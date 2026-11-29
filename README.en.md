@@ -8,7 +8,7 @@
 
 **A calm home screen for Fire TV: clock, weather and your apps as tiles.**
 
-[Download](../../releases/latest) · [Setup](#setup) · [Features](#features) · [Languages](#languages) · [Changelog](CHANGELOG.en.md)
+[Download](../../releases/latest) · [Setup](#setup) · [Features](#features) · [Backgrounds](#backgrounds) · [Languages](#languages) · [Changelog](CHANGELOG.en.md)
 
 </div>
 
@@ -65,6 +65,7 @@ adb shell settings put global animator_duration_scale 0.5
 |---|---|
 | **Tiles** | Any app, with name, color and style per tile (Gimbo, Banner, Icon, Glass, own image) |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
+| **Backgrounds** | 13 to choose from, including Time of day following the real position of the sun and your own image, previewed while choosing, see [Backgrounds](#backgrounds) |
 | **Everything at a glance** | Clock, weather and tiles always fit on one screen and scale smoothly |
 | **All apps** | Every installed app, custom order, rename, hide and uninstall apps |
 | **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles, optionally without the port name |
@@ -79,13 +80,27 @@ Controls: **☰** or **long-press OK** opens a tile's menu, the gear opens the s
 <table>
 <tr>
 <td width="50%"><img src="docs/en/stile.png" alt="Choose clock and weather style"></td>
-<td width="50%"><img src="docs/en/alle-apps.png" alt="All apps"></td>
+<td width="50%"><img src="docs/en/hintergruende.png" alt="Choose background"></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/en/alle-apps.png" alt="All apps"></td>
 <td width="50%"><img src="docs/en/bearbeiten.png" alt="Edit tile"></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/en/einstellungen.png" alt="Settings"></td>
+<td width="50%"><img src="docs/en/start-reihen.png" alt="Home screen with continue watching rows"></td>
 </tr>
 </table>
+
+## Backgrounds
+
+![Backgrounds](docs/en/hintergruende-galerie.png)
+
+Under gear › Background. While browsing, the launcher shows each background right away, OK applies, Back discards.
+**Time of day** follows the real position of the sun at the weather location: night with stars, dawn, sunrise, blue
+sky, sunset and dusk blend smoothly into each other. **Follows tile** takes the colors of the selected tile, **Plain**
+stays calm, plus **your own image** (optionally blurred). The color fields drift slowly and hold still while you use
+the remote.
 
 ## Continue watching
 

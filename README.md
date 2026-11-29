@@ -8,7 +8,7 @@
 
 **Ruhige Startseite für Fire TV: Uhr, Wetter und deine Apps als Kacheln.**
 
-[Download](../../releases/latest) · [Einrichten](#einrichten) · [Funktionen](#funktionen) · [Sprachen](#sprachen) · [Änderungen](CHANGELOG.md)
+[Download](../../releases/latest) · [Einrichten](#einrichten) · [Funktionen](#funktionen) · [Hintergründe](#hintergründe) · [Sprachen](#sprachen) · [Änderungen](CHANGELOG.md)
 
 </div>
 
@@ -65,6 +65,7 @@ adb shell settings put global animator_duration_scale 0.5
 |---|---|
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Gimbo, Banner, Icon, Glas, eigenes Bild) |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
+| **Hintergründe** | 13 zur Wahl, darunter Tageszeit nach dem echten Sonnenstand und ein eigenes Bild, mit Vorschau beim Aussuchen, siehe [Hintergründe](#hintergründe) |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite und sind stufenlos skalierbar |
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, Apps umbenennen, ausblenden und deinstallieren |
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen, auf Wunsch ohne Anschlussnamen |
@@ -79,13 +80,27 @@ Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel, das Zahnrad 
 <table>
 <tr>
 <td width="50%"><img src="docs/stile.png" alt="Uhr- und Wetter-Stil wählen"></td>
-<td width="50%"><img src="docs/alle-apps.png" alt="Alle Apps"></td>
+<td width="50%"><img src="docs/hintergruende.png" alt="Hintergrund wählen"></td>
 </tr>
 <tr>
+<td width="50%"><img src="docs/alle-apps.png" alt="Alle Apps"></td>
 <td width="50%"><img src="docs/bearbeiten.png" alt="Kachel bearbeiten"></td>
+</tr>
+<tr>
 <td width="50%"><img src="docs/einstellungen.png" alt="Einstellungen"></td>
+<td width="50%"><img src="docs/start-reihen.png" alt="Startseite mit Weiterschauen-Reihen"></td>
 </tr>
 </table>
+
+## Hintergründe
+
+![Hintergründe](docs/hintergruende-galerie.png)
+
+Unter Zahnrad › Hintergrund. Beim Durchgehen zeigt der Launcher jeden Hintergrund sofort, OK übernimmt, Zurück
+verwirft. **Tageszeit** folgt dem echten Sonnenstand am Wetter-Ort: Nacht mit Sternen, Morgendämmerung,
+Sonnenaufgang, blauer Himmel, Sonnenuntergang und Abenddämmerung gehen weich ineinander über. **Folgt der Kachel**
+nimmt die Farben der gewählten Kachel, **Schlicht** bleibt ruhig, dazu ein **eigenes Bild** (auf Wunsch
+weichgezeichnet). Die Farbflächen treiben langsam und halten still, solange man die Fernbedienung benutzt.
 
 ## Weiterschauen
 
