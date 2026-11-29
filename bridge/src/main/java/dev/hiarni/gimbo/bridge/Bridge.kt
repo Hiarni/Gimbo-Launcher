@@ -48,16 +48,18 @@ object Bridge {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("target_ip", ip).apply()
 
     fun canReadLogs(context: Context) =
-        context.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED
+        context.packageManager.checkPermission(Manifest.permission.READ_LOGS, context.packageName) == PackageManager.PERMISSION_GRANTED
 
     // HDMI-Anschlüsse des Fernsehers; ein per HDMI-CEC erkanntes Gerät hängt als Unter-Eingang daran und bringt seinen Namen mit
     fun inputs(context: Context): List<Input> {
+        // Eigene Namen (loadCustomLabel) gibt es erst ab Android 7
         val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return emptyList()
         val all = runCatching { manager.tvInputList }.getOrNull().orEmpty().filter { it.type == TvInputInfo.TYPE_HDMI }
         return all.filter { it.parentId == null }.map { info ->
             val label = info.loadLabel(context)?.toString()?.takeIf { it.isNotBlank() } ?: "HDMI"
             val child = all.firstOrNull { it.parentId == info.id }
-            val device = child?.let { it.loadCustomLabel(context) ?: it.loadLabel(context) }?.toString()?.takeIf { it.isNotBlank() && it != label }
+            val custom = if (android.os.Build.VERSION.SDK_INT >= 24) child?.loadCustomLabel(context) else null
+            val device = child?.let { custom ?: it.loadLabel(context) }?.toString()?.takeIf { it.isNotBlank() && it != label }
             Input(info.id, label, device)
         }.sortedBy { Regex("""\d+""").find(it.label)?.value?.toIntOrNull() ?: 99 }
     }

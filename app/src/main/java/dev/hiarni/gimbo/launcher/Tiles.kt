@@ -75,6 +75,13 @@ enum class Backdrop(private val de: String, private val en: String, val a: Long 
     val label: String get() = tr(de, en)
 }
 
+// Hintergrund im Ruhemodus
+enum class AmbientBackground(private val de: String, private val en: String) {
+    Schwarz("Schwarz", "Black"), Hintergrund("Hintergrund", "Background"), Medien("Weiterschauen", "Continue watching");
+
+    val label: String get() = tr(de, en)
+}
+
 enum class PanelStyle(private val de: String, private val en: String) {
     Glas("Glas", "Glass"), Transparent("Transparent", "Transparent"), Aus("Aus", "Off");
 
@@ -118,6 +125,12 @@ data class LauncherConfig(
     val fahrenheit: Boolean = false,
     val sounds: Boolean = true,
     val ambientMinutes: Int = 10,
+    val ambientBackground: AmbientBackground = AmbientBackground.Schwarz,
+    val ambientWeather: Boolean = true,
+    val ambientBrightness: Int = 75,
+    val ambientNightDim: Boolean = false,
+    val ambientWander: Boolean = true,
+    val ambientScreenOff: Int = 30,
     val rowOrder: List<Source> = Source.DefaultOrder,
     val rowOff: Set<Source> = emptySet(),
     val jellyfinBackdrop: Boolean = true,
@@ -252,6 +265,12 @@ object TileStore {
             )
             .put("sounds", config.sounds)
             .put("ambientMinutes", config.ambientMinutes)
+            .put("ambientBackground", config.ambientBackground.name)
+            .put("ambientWeather", config.ambientWeather)
+            .put("ambientBrightness", config.ambientBrightness)
+            .put("ambientNightDim", config.ambientNightDim)
+            .put("ambientWander", config.ambientWander)
+            .put("ambientScreenOff", config.ambientScreenOff)
             .put("jellyfinEnabled", config.rowOn(Source.Jellyfin))
             .put("rowOrder", JSONArray(config.rowOrder.map { it.name }))
             .put("rowOff", JSONArray(config.rowOff.map { it.name }))
@@ -320,6 +339,12 @@ object TileStore {
             fahrenheit = root.optBoolean("fahrenheit", false),
             sounds = root.optBoolean("sounds", true),
             ambientMinutes = root.optInt("ambientMinutes", 10),
+            ambientBackground = runCatching { AmbientBackground.valueOf(root.getString("ambientBackground")) }.getOrDefault(AmbientBackground.Schwarz),
+            ambientWeather = root.optBoolean("ambientWeather", true),
+            ambientBrightness = root.optInt("ambientBrightness", 75),
+            ambientNightDim = root.optBoolean("ambientNightDim", false),
+            ambientWander = root.optBoolean("ambientWander", true),
+            ambientScreenOff = root.optInt("ambientScreenOff", 30),
             rowOrder = root.optJSONArray("rowOrder")?.let { a ->
                 val known = (0 until a.length()).mapNotNull { runCatching { Source.valueOf(a.getString(it)) }.getOrNull() }.distinct()
                 known + Source.DefaultOrder.filter { it !in known }

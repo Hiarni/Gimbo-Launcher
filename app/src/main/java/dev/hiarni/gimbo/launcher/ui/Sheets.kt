@@ -252,6 +252,85 @@ fun ImagePickerSheet(
     }
 }
 
+// Ruhemodus: Bildschirmschoner von Gimbo
+@Composable
+fun AmbientSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onTryNow: () -> Unit) {
+    SideSheet(
+        title = tr("Ruhemodus", "Ambient mode"),
+        subtitle = tr("Gimbos Bildschirmschoner, wenn eine Weile keine Taste gedrückt wird", "Gimbo's screensaver after a while without a key press"),
+    ) {
+        SheetSection(tr("Starten nach", "Start after"))
+        val starts = listOf(0, 5, 10, 30)
+        ChoiceRow(
+            listOf(tr("Aus", "Off"), tr("5 Min", "5 min"), tr("10 Min", "10 min"), tr("30 Min", "30 min")),
+            starts.indexOf(config.ambientMinutes).coerceAtLeast(0),
+            autoFocus = true,
+        ) { onChange(config.copy(ambientMinutes = starts[it])) }
+        if (config.ambientMinutes > 0) {
+            SheetSection(tr("Hintergrund", "Background"))
+            val backgrounds = dev.hiarni.gimbo.launcher.AmbientBackground.entries
+            ChoiceRow(backgrounds.map { it.label }, backgrounds.indexOf(config.ambientBackground)) {
+                onChange(config.copy(ambientBackground = backgrounds[it]))
+            }
+            if (config.ambientBackground == dev.hiarni.gimbo.launcher.AmbientBackground.Medien) {
+                Hint(tr("Zeigt nacheinander die Bilder deiner Weiterschauen-Titel", "Shows the images of your continue watching titles one after another"))
+            }
+            SheetSection(tr("Helligkeit", "Brightness"))
+            val levels = listOf(100, 75, 45)
+            ChoiceRow(
+                listOf(tr("Hell", "Bright"), tr("Mittel", "Medium"), tr("Dunkel", "Dark")),
+                levels.indexOf(config.ambientBrightness).coerceAtLeast(1),
+            ) { onChange(config.copy(ambientBrightness = levels[it])) }
+            ToggleRow(tr("Nachts dunkler (22–6 Uhr)", "Darker at night (10 pm–6 am)"), config.ambientNightDim) { onChange(config.copy(ambientNightDim = it)) }
+            SheetSection(tr("Anzeige", "Display"))
+            ToggleRow(tr("Wetter zeigen", "Show weather"), config.ambientWeather) { onChange(config.copy(ambientWeather = it)) }
+            ToggleRow(tr("Uhr wandert (Einbrennschutz)", "Clock moves (burn-in protection)"), config.ambientWander) { onChange(config.copy(ambientWander = it)) }
+            SheetSection(tr("Bildschirm aus nach", "Screen off after"))
+            val offs = listOf(30, 60, 120, 0)
+            ChoiceRow(
+                listOf(tr("30 Min", "30 min"), tr("1 Std", "1 h"), tr("2 Std", "2 h"), tr("Nie", "Never")),
+                offs.indexOf(config.ambientScreenOff).coerceAtLeast(0),
+            ) { onChange(config.copy(ambientScreenOff = offs[it])) }
+            if (config.ambientScreenOff == 0) {
+                Hint(tr("Fire OS schaltet den Bildschirm dann nicht mehr ab; Uhr wandert schützt vor Einbrennen", "Fire OS then never turns the screen off; moving clock protects against burn-in"))
+            }
+            Spacer(Modifier.height(8.dp))
+            SheetRow(tr("Jetzt ansehen", "Try it now"), value = tr("beliebige Taste beendet", "any key ends it"), onClick = onTryNow)
+        }
+    }
+}
+
+// Einrichtung: was per ADB schon freigegeben ist und wie der Rest geht
+@Composable
+fun SetupSheet() {
+    val context = LocalContext.current
+    val items = remember { dev.hiarni.gimbo.launcher.Setup.items(context) }
+    val ip = remember { dev.hiarni.gimbo.launcher.Setup.ipAddress() } ?: "<IP>"
+    SideSheet(
+        title = tr("Einrichtung", "Setup"),
+        subtitle = tr(
+            "Einmalig per ADB vom PC aus, am einfachsten mit dem Einrichtungsskript",
+            "Once via ADB from a computer, easiest with the setup script",
+        ),
+    ) {
+        SheetSection(tr("Stand", "Status"))
+        items.forEachIndexed { i, item ->
+            SheetRow(
+                title = item.title,
+                value = (if (item.ok) "✓  " else "✗  ") + item.hint,
+                autoFocus = i == 0,
+            ) {}
+        }
+        SheetSection(tr("So geht's", "How to"))
+        Hint(tr("1. Am Fire TV: Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging an", "1. On the Fire TV: Settings › My Fire TV › Developer options › ADB debugging on"))
+        Hint(tr("2. Am PC das Einrichtungsskript laden (Seite unten) und starten:", "2. On the computer, get the setup script (page below) and run it:"))
+        Hint("   Windows:  gimbo-setup.ps1 $ip")
+        Hint("   Mac/Linux:  gimbo-setup.sh $ip")
+        Hint(trf("Adresse dieses Fire TV: {0}", "Address of this Fire TV: {0}", ip))
+        Hint("github.com/Hiarni/Gimbo-Launcher")
+    }
+}
+
 @Composable
 private fun Hint(text: String) {
     BasicText(text, style = RowValue.copy(color = Palette.TextDim))
@@ -298,6 +377,8 @@ fun SettingsSheet(
     onImport: () -> Unit,
     onSource: (dev.hiarni.gimbo.launcher.Source) -> Unit,
     onLicenses: () -> Unit,
+    onSetup: () -> Unit = {},
+    onAmbient: () -> Unit = {},
     onPickLanguage: () -> Unit,
     onCheckUpdates: () -> Unit,
     onOpenUpdate: () -> Unit,
@@ -359,11 +440,12 @@ fun SettingsSheet(
         }
 
         SheetSection(tr("Ruhemodus", "Ambient mode"))
-        val ambientSteps = listOf(0, 5, 10, 30)
-        ChoiceRow(
-            listOf(tr("Aus", "Off"), tr("5 Min", "5 min"), tr("10 Min", "10 min"), tr("30 Min", "30 min")),
-            ambientSteps.indexOf(config.ambientMinutes).coerceAtLeast(0),
-        ) { onChange(config.copy(ambientMinutes = ambientSteps[it])) }
+        SheetRow(
+            tr("Ruhemodus", "Ambient mode"),
+            value = if (config.ambientMinutes <= 0) tr("Aus", "Off")
+            else trf("nach {0} Min · {1}", "after {0} min · {1}", config.ambientMinutes, config.ambientBackground.label),
+            onClick = onAmbient,
+        )
 
         SheetSection(tr("System", "System"))
         SheetRow(tr("Sprache", "Language"), value = config.language.label, onClick = onPickLanguage)
@@ -372,6 +454,11 @@ fun SettingsSheet(
         SheetRow(tr("Einstellungen sichern", "Back up settings"), value = tr("Download-Ordner", "Download folder"), onClick = onExport)
         SheetRow(tr("Sicherung wiederherstellen", "Restore backup"), onClick = onImport)
         SheetRow(tr("Fire-TV-Einstellungen", "Fire TV settings"), onClick = onFireTvSettings)
+        SheetRow(
+            tr("Einrichtung prüfen", "Check setup"),
+            value = if (remember { dev.hiarni.gimbo.launcher.Setup.complete(context) }) tr("Vollständig", "Complete") else tr("Unvollständig", "Incomplete"),
+            onClick = onSetup,
+        )
 
         SheetSection(tr("Info", "Info"))
         SheetRow(tr("Version", "Version"), value = version) {}

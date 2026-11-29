@@ -12,6 +12,27 @@
 
 </div>
 
+## 1.21.0
+
+- Ambient mode with its own settings: background (black, chosen background or a slideshow from continue watching), brightness, darker at night, weather, burn-in protection and when the screen turns off, plus "Try it now"
+- One-step setup: a script for Windows and Mac/Linux installs Gimbo with all permissions, "Check setup" shows in the launcher what is still missing
+- Runs on every Fire OS version from Fire OS 5, on sticks, Cube and Fire TV televisions; weather and updates work on older devices too
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-5.svg" alt="5 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | The "Set up Home button" hint also appears on Fire OS 6 and 7 when the overlay is missing |
+| <picture><img src="https://img.shields.io/badge/Network-3B82F6?style=flat-square" alt="Network"></picture> | Fire OS 5 and 6 notice when the network comes up after switching on (no stuck offline badge) |
+| <picture><img src="https://img.shields.io/badge/HDMI-EF4444?style=flat-square" alt="HDMI"></picture> | Inputs on older Fire TV televisions too, without a crash on custom input names |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-8B5CF6?style=flat-square" alt="Home bridge"></picture> | No more crash when opening on Android TV televisions up to Android 6 |
+| <picture><img src="https://img.shields.io/badge/Connections-10B981?style=flat-square" alt="Connections"></picture> | Gimbo brings missing root certificates (e.g. Let's Encrypt) along, verification stays as strict as before |
+
+</details>
+
 ## 1.20.1
 
 - Bug fixes for the clock and continue watching

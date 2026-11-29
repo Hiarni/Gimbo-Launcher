@@ -162,6 +162,8 @@ private sealed interface Sheet {
     data object WeatherPlace : Sheet
     data object AllApps : Sheet
     data object ClockStyles : Sheet
+    data object Setup : Sheet
+    data object Ambient : Sheet
     data object Backdrops : Sheet
     data object WeatherStyles : Sheet
     data object Sizes : Sheet
@@ -394,15 +396,16 @@ fun LauncherScreen(
         }
     }
     val keepOn by rememberUpdatedState(onKeepScreenOn)
-    LaunchedEffect(ambient, config.ambientMinutes, editable) {
+    LaunchedEffect(ambient, config.ambientMinutes, config.ambientScreenOff, editable) {
         if (!editable) return@LaunchedEffect
         if (config.ambientMinutes <= 0) {
             keepOn(false)
             return@LaunchedEffect
         }
         keepOn(true)
-        if (ambient) {
-            delay(30 * 60_000L)
+        // Danach darf Fire OS den Bildschirm abschalten; "Nie" hält ihn an
+        if (ambient && config.ambientScreenOff > 0) {
+            delay(config.ambientScreenOff * 60_000L)
             keepOn(false)
         }
     }
@@ -635,7 +638,9 @@ fun LauncherScreen(
                         Spacer(Modifier.width(14.dp))
                     }
                     if (showHomeSetup) {
-                        Pill(tr("Home-Taste einrichten", "Set up Home button"), homeFocusable, onOpenHomeSetup)
+                        Pill(tr("Home-Taste einrichten", "Set up Home button"), homeFocusable) {
+                            if (editable) push(Sheet.Setup) else onOpenHomeSetup()
+                        }
                         Spacer(Modifier.width(10.dp))
                     }
                     if (hasInputs) {
@@ -679,6 +684,10 @@ fun LauncherScreen(
                             onPush = ::push,
                             onPop = ::pop,
                             onCloseAll = ::closeAll,
+                            onAmbientNow = {
+                                closeAll()
+                                ambient = true
+                            },
                             onRemove = ::remove,
                             onStartMove = { id -> closeAll(); focusedId = id; restoreId[0] = null; movingId = id; focusTick++ },
                             onCreated = { tile ->
@@ -720,7 +729,7 @@ fun LauncherScreen(
                     }
                 }
 
-                if (ambientAlpha > 0f) AmbientLayer(config, weather, accent, ambientAlpha)
+                if (ambientAlpha > 0f) AmbientLayer(config, weather, accent, ambientAlpha, rows)
             }
         }
     }
@@ -747,6 +756,7 @@ private fun SheetHost(
     onImport: () -> Unit,
     onSourceConnected: (Source) -> Unit,
     onSourceSignOut: (Source) -> Unit,
+    onAmbientNow: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -770,6 +780,8 @@ private fun SheetHost(
             onImport = onImport,
             onSource = { onPush(Sheet.SourceInfo(it)) },
             onLicenses = { onPush(Sheet.Licenses) },
+            onSetup = { onPush(Sheet.Setup) },
+            onAmbient = { onPush(Sheet.Ambient) },
             onPickLanguage = { onPush(Sheet.Languages) },
             onCheckUpdates = { scope.launch { if (Updater.check(context) != null) onPush(Sheet.Update) } },
             onOpenUpdate = { onPush(Sheet.Update) },
@@ -797,6 +809,8 @@ private fun SheetHost(
             Source.Recent -> LaunchedEffect(Unit) { onPop() }
         }
         Sheet.Licenses -> LicensesSheet()
+        Sheet.Setup -> SetupSheet()
+        Sheet.Ambient -> AmbientSheet(config, onConfigChange, onTryNow = onAmbientNow)
         Sheet.Inputs -> InputsSheet(
             onOpen = { HdmiInputs.open(context, it.id) },
             onSettings = { onPush(Sheet.InputSettings) },
@@ -1139,7 +1153,7 @@ internal object Motion {
 
 // Hintergrund
 @Composable
-private fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?) {
+internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?) {
     // Eine einzige Szene für alle Arten: Wechsel (auch in der Vorschau der Auswahl) blenden weich über
     val backdrop = config.backdrop
     val art = focused?.let { BuiltIn.artKey(it.packageName) }

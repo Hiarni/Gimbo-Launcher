@@ -66,6 +66,7 @@
 
     <!-- App -->
     <application
+        android:name=".GimboApp"
         android:allowBackup="false"
         android:banner="@mipmap/banner"
         android:icon="@mipmap/ic_launcher"

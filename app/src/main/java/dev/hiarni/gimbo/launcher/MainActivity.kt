@@ -122,8 +122,14 @@ class MainActivity : ComponentActivity() {
         Shelves.restore(this)
         Updater.restore(this)
         refresh()
-        if (Build.VERSION.SDK_INT >= 24) {
-            runCatching { connectivity().registerDefaultNetworkCallback(networkCallback) }
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 24) {
+                connectivity().registerDefaultNetworkCallback(networkCallback)
+            } else {
+                val request = android.net.NetworkRequest.Builder()
+                    .addCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+                connectivity().registerNetworkCallback(request, networkCallback)
+            }
         }
         weather = WeatherRepository.cached(this, config.weatherPlace, config.fahrenheit)
         lifecycleScope.launch {
@@ -194,7 +200,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(packageReceiver) }
-        if (Build.VERSION.SDK_INT >= 24) runCatching { connectivity().unregisterNetworkCallback(networkCallback) }
+        runCatching { connectivity().unregisterNetworkCallback(networkCallback) }
         super.onDestroy()
     }
 
@@ -231,7 +237,8 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh() {
         // Ab Android 10 (Fire OS 8) darf der Dienst den Launcher nur mit dem Overlay-Recht nach vorne holen
-        homeSetupMissing = !HomeWatchService.canReadLogs(this) || (Build.VERSION.SDK_INT >= 29 && !HomeOverlay.canShow(this)) ||
+        // Ohne Einblendung steht nach Home ein paar Sekunden die Amazon-Startseite da (ab Fire OS 6); ab Fire OS 8 kommt Gimbo ohne sie gar nicht
+        homeSetupMissing = !HomeWatchService.canReadLogs(this) || !HomeOverlay.canShow(this) ||
             HomeWatchService.logBlind
         HomeWatchService.start(this)
         Updater.releaseStale()

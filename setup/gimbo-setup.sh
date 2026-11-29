@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Gimbo Launcher – Einrichtung per ADB in einem Schritt (macOS/Linux, auch Git Bash)
+# Gimbo Launcher – one-step setup via ADB (macOS/Linux, Git Bash too)
+#
+#   bash gimbo-setup.sh <IP des Fire TV>               Gimbo einrichten oder aktualisieren
+#   bash gimbo-setup.sh <IP> --fast                    dazu System-Animationen halbieren
+#   bash gimbo-setup.sh <IP> --apk pfad/zur.apk        eigene APK statt der neuesten von GitHub
+#   bash gimbo-setup.sh <IP des Fernsehers> --bridge   Home-Brücke auf einem Android-TV-Fernseher
+#
+# Direkt aus dem Netz: curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP>
+set -u
+REPO=Hiarni/Gimbo-Launcher
+PKG=dev.hiarni.gimbo.launcher
+BRIDGE=dev.hiarni.gimbo.bridge
+IP=""; APK=""; MODE=launcher; FAST=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --apk) APK="$2"; shift ;;
+    --bridge) MODE=bridge ;;
+    --fast) FAST=1 ;;
+    *) IP="$1" ;;
+  esac
+  shift
+done
+ok()   { printf '  \033[32m[OK]\033[0m %s\n' "$*"; }
+warn() { printf '  \033[33m[!]\033[0m  %s\n' "$*"; }
+fail() { printf '  \033[31m[X]\033[0m  %s\n' "$*"; exit 1; }
+
+ADB=$(command -v adb || true)
+[ -z "$ADB" ] && [ -x "$HOME/platform-tools/adb" ] && ADB="$HOME/platform-tools/adb"
+if [ -z "$ADB" ]; then
+  echo "ADB wurde nicht gefunden. / ADB not found."
+  read -r -p "Offizielle Platform-Tools von Google nach ~/platform-tools laden (ca. 7 MB)? [j/N] " a < /dev/tty
+  case "$a" in [jJyY]*) ;; *) fail "Ohne ADB geht es nicht: https://developer.android.com/tools/releases/platform-tools" ;; esac
+  case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) os=windows ;; esac
+  curl -fsSL "https://dl.google.com/android/repository/platform-tools-latest-$os.zip" -o /tmp/pt.zip && unzip -qo /tmp/pt.zip -d "$HOME" && rm /tmp/pt.zip
+  ADB="$HOME/platform-tools/adb"
+fi
+TMPD=$(mktemp -d 2>/dev/null || echo /tmp)
+
+[ -z "$IP" ] && read -r -p "IP-Adresse des Geräts / device IP: " IP < /dev/tty
+case "$IP" in *:*) T="$IP" ;; *) T="$IP:5555" ;; esac
+A()  { "$ADB" -s "$T" "$@" 2>&1 | tr -d '\r'; }
+sh_() { A shell "$1"; }
+
+echo
+echo "Verbinde mit $T ... (am Fernseher ggf. 'USB-Debugging zulassen' bestätigen)"
+"$ADB" connect "$T" >/dev/null 2>&1
+for i in $(seq 1 30); do
+  st=$("$ADB" -s "$T" get-state 2>&1 | tr -d '\r')
+  [ "$st" = device ] && break
+  [ "$i" = 1 ] && echo "$st" | grep -q unauthorized && warn 'Bitte am Fernseher "Zulassen" wählen (Haken bei "Immer zulassen").'
+  sleep 2; "$ADB" connect "$T" >/dev/null 2>&1
+done
+[ "$("$ADB" -s "$T" get-state 2>&1 | tr -d '\r')" = device ] || fail "Keine Verbindung. ADB-Debugging am Gerät eingeschaltet? (Mein Fire TV > Entwickleroptionen)"
+SDK=$(sh_ 'getprop ro.build.version.sdk')
+MODEL=$(sh_ 'getprop ro.product.model')
+FIREOS=$(sh_ 'getprop ro.build.version.name'); [ -z "$FIREOS" ] && FIREOS="Android $(sh_ 'getprop ro.build.version.release')"
+ok "$MODEL · $FIREOS · API $SDK"
+[ "$SDK" -lt 22 ] && fail "Zu alt: Gimbo braucht mindestens Fire OS 5 (Android 5.1)."
+
+release_apk() {
+  local json url name
+  json=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest") || fail "GitHub nicht erreichbar"
+  url=$(printf '%s' "$json" | grep -o "\"browser_download_url\": *\"[^\"]*/$1[^\"]*\.apk\"" | head -1 | sed 's/.*: *"//; s/"$//')
+  [ -z "$url" ] && fail "Keine $1-APK im neuesten Release gefunden."
+  name=$(basename "$url")
+  echo "Lade $name ..." >&2
+  curl -fsSL "$url" -o "$TMPD/$name" || fail "Download fehlgeschlagen"
+  printf '%s' "$TMPD/$name"
+}
+
+if [ "$MODE" = bridge ]; then
+  [ -z "$APK" ] && APK=$(release_apk Gimbo-TV-Home-Bridge)
+  echo "Installiere die Home-Brücke ..."
+  A install -r "$APK" | grep -q Success || fail "Installation fehlgeschlagen"
+  ok "Installiert"
+  sh_ "pm grant $BRIDGE android.permission.READ_LOGS" >/dev/null
+  SVC="$BRIDGE/$BRIDGE.BridgeService"
+  CUR=$(sh_ 'settings get secure enabled_accessibility_services')
+  if [ -z "$CUR" ] || [ "$CUR" = null ]; then NEW="$SVC"; elif echo "$CUR" | grep -qF "$SVC"; then NEW="$CUR"; else NEW="$CUR:$SVC"; fi
+  sh_ "settings put secure enabled_accessibility_services $NEW" >/dev/null
+  sh_ "settings put secure accessibility_enabled 1" >/dev/null
+  if sh_ "dumpsys package $BRIDGE" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $BRIDGE" | grep -q 'android.permission.READ_LOGS'; then ok "Eingangserkennung (Protokoll lesen)"; else warn "Eingangserkennung nicht freigegeben"; fi
+  sh_ 'settings get secure enabled_accessibility_services' | grep -qF "$SVC" && ok "Bedienungshilfe aktiv" || warn "Bedienungshilfe nicht aktiv"
+  sh_ "am start -n $BRIDGE/.SettingsActivity" >/dev/null
+  echo; echo "Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang des Sticks und den Stick wählen, dann testen."
+  exit 0
+fi
+
+[ -z "$APK" ] && APK=$(release_apk Gimbo-Launcher)
+echo "Installiere Gimbo ..."
+A install -r "$APK" | grep -q Success || fail "Installation fehlgeschlagen"
+ok "Installiert"
+
+echo "Setze Freigaben ..."
+sh_ "pm grant $PKG android.permission.READ_LOGS" >/dev/null                          # Home-Taste erkennen
+[ "$SDK" -ge 23 ] && sh_ "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null       # Einblendung über der Amazon-Startseite
+sh_ "appops set $PKG GET_USAGE_STATS allow" >/dev/null 2>&1                          # "Zuletzt genutzt" (fehlt "appops" auf sehr alten Geräten, bleibt die Reihe leer)
+if [ "$SDK" -ge 26 ]; then sh_ "appops set $PKG REQUEST_INSTALL_PACKAGES allow" >/dev/null   # Updates aus der App
+else sh_ "settings put secure install_non_market_apps 1" >/dev/null; fi                       # dasselbe bis Fire OS 6
+[ "$SDK" -ge 30 ] && sh_ "appops set $PKG MANAGE_EXTERNAL_STORAGE allow" >/dev/null   # Sicherung nach Neuinstallation (Fire OS 8)
+
+if [ "$SDK" -ge 24 ]; then
+  echo "Kompiliere vorab (schnellerer Start, dauert etwas) ..."
+  sh_ "cmd package compile -m speed -f $PKG" >/dev/null
+fi
+if [ "$FAST" = 1 ]; then
+  for k in window_animation_scale transition_animation_scale animator_duration_scale; do sh_ "settings put global $k 0.5" >/dev/null; done
+  ok "System-Animationen halbiert (zurück: gleiche Befehle mit 1)"
+fi
+sh_ "am force-stop $PKG" >/dev/null
+sh_ "am start -n $PKG/.MainActivity" >/dev/null
+
+echo; echo "Prüfung:"
+ok "Gimbo $(sh_ "dumpsys package $PKG" | grep -m1 versionName | sed 's/.*versionName=//')"
+has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $1" | sed -n '/grantedPermissions:/,/^ *[a-zA-Z]*:$/p' | grep -q 'android.permission.READ_LOGS'; }
+has_logs "$PKG" && ok "Home-Taste (Protokoll lesen)" || warn "Home-Taste: Freigabe fehlt"
+op() { sh_ "appops get $PKG $1" | grep -q allow && ok "$2" || warn "$2: $(sh_ "appops get $PKG $1")"; }
+[ "$SDK" -ge 23 ] && op SYSTEM_ALERT_WINDOW "Einblendung nach Home"
+if sh_ "appops help" 2>&1 | grep -qi 'usage\|appops'; then op GET_USAGE_STATS "Zuletzt genutzt"; else warn "Zuletzt genutzt: auf diesem Fire OS nicht freigebbar"; fi
+[ "$SDK" -ge 26 ] && op REQUEST_INSTALL_PACKAGES "Updates aus der App"
+[ "$SDK" -ge 30 ] && op MANAGE_EXTERNAL_STORAGE "Sicherung nach Neuinstallation"
+echo; echo "Fertig: Die Home-Taste öffnet jetzt den Gimbo Launcher. Updates holt er sich künftig selbst."

@@ -75,16 +75,17 @@ object HdmiInputs {
     private fun nameFor(id: String, deviceName: String?) = names[id]?.takeIf { it.isNotBlank() } ?: deviceName
 
     fun list(context: Context): List<HdmiInput> {
-        if (Build.VERSION.SDK_INT < 23) return emptyList()
         val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return emptyList()
         val hdmi = runCatching { manager.tvInputList }.getOrNull().orEmpty()
             .filter { it.type == TvInputInfo.TYPE_HDMI && it.isPassthroughInput }
-        val result = hdmi.filter { it.parentId == null && !runCatching { it.isHidden(context) }.getOrDefault(false) }.map { info ->
+        // isHidden und eigene Namen gibt es erst ab Android 7 (Fire OS 6)
+        val modern = Build.VERSION.SDK_INT >= 24
+        val result = hdmi.filter { it.parentId == null && !(modern && runCatching { it.isHidden(context) }.getOrDefault(false)) }.map { info ->
             // Ein per HDMI-CEC erkanntes Gerät hängt als Unter-Eingang am Anschluss und bringt seinen Namen mit
             val child = hdmi.firstOrNull { it.parentId == info.id }
             val portLabel = info.loadLabel(context)?.toString()?.takeIf { it.isNotBlank() } ?: "HDMI"
-            val custom = info.loadCustomLabel(context)?.toString()?.takeIf { it.isNotBlank() && it != portLabel }
-            val device = child?.let { it.loadCustomLabel(context) ?: it.loadLabel(context) }?.toString()?.takeIf { it.isNotBlank() && it != portLabel }
+            val custom = if (modern) info.loadCustomLabel(context)?.toString()?.takeIf { it.isNotBlank() && it != portLabel } else null
+            val device = child?.let { (if (modern) it.loadCustomLabel(context) else null) ?: it.loadLabel(context) }?.toString()?.takeIf { it.isNotBlank() && it != portLabel }
             val port = Regex("""\d+""").find(portLabel)?.value?.toIntOrNull() ?: 99
             val state = runCatching { manager.getInputState(info.id) }.getOrDefault(TvInputManager.INPUT_STATE_DISCONNECTED)
             val deviceName = custom ?: device

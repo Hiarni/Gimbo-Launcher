@@ -12,6 +12,27 @@
 
 </div>
 
+## 1.21.0
+
+- Ruhemodus mit eigenen Einstellungen: Hintergrund (Schwarz, gewählter Hintergrund oder Diashow aus Weiterschauen), Helligkeit, nachts dunkler, Wetter, Einbrennschutz und wann sich der Bildschirm abschaltet, dazu „Jetzt ansehen“
+- Einrichtung in einem Schritt: Ein Skript für Windows und Mac/Linux installiert Gimbo samt allen Freigaben, „Einrichtung prüfen“ zeigt im Launcher, was noch fehlt
+- Läuft auf allen Fire-OS-Versionen ab Fire OS 5, auf Stick, Cube und Fire-TV-Fernsehern; Wetter und Updates klappen auch auf älteren Geräten
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-5.svg" alt="5 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Der Hinweis „Home-Taste einrichten“ erscheint auch auf Fire OS 6 und 7, wenn die Einblendung fehlt |
+| <picture><img src="https://img.shields.io/badge/Netz-3B82F6?style=flat-square" alt="Netz"></picture> | Fire OS 5 und 6 merken, wenn das Netz nach dem Einschalten kommt (keine hängende Offline-Anzeige mehr) |
+| <picture><img src="https://img.shields.io/badge/HDMI-EF4444?style=flat-square" alt="HDMI"></picture> | Eingänge auch auf älteren Fire-TV-Fernsehern, ohne Absturz bei eigenen Eingangsnamen |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-8B5CF6?style=flat-square" alt="Home-Brücke"></picture> | Auf Android-TV-Fernsehern bis Android 6 kein Absturz mehr beim Öffnen |
+| <picture><img src="https://img.shields.io/badge/Verbindungen-10B981?style=flat-square" alt="Verbindungen"></picture> | Fehlende Wurzelzertifikate (z. B. Let's Encrypt) bringt Gimbo mit, die Prüfung bleibt so streng wie bisher |
+
+</details>
+
 ## 1.20.1
 
 - Fehlerbehebungen für Uhr und Weiterschauen
