@@ -1,0 +1,150 @@
+package dev.hiarni.gimbo.bridge
+
+import android.Manifest
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.tv.TvContract
+import android.media.tv.TvInputInfo
+import android.media.tv.TvInputManager
+import android.os.Build
+import android.os.SystemClock
+import android.util.Log
+import org.json.JSONObject
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.NetworkInterface
+import java.net.SocketTimeoutException
+import java.util.UUID
+import java.util.concurrent.Executors
+
+// Einstellungen, Eingänge und Netz. Gegenstück in Gimbo: RemoteHome (gleicher Port, gleiches Format).
+object Bridge {
+    const val PORT = 47815
+    private const val TAG = "GimboBridge"
+    private const val PREFS = "bridge"
+
+    data class Config(val inputId: String?, val targetId: String?, val targetName: String?, val targetIp: String?)
+    data class Device(val id: String, val name: String, val model: String, val ip: String)
+    data class Input(val id: String, val label: String, val device: String?)
+
+    private val sender = Executors.newSingleThreadExecutor()
+
+    fun config(context: Context): Config {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return Config(p.getString("input", null), p.getString("target", null), p.getString("target_name", null), p.getString("target_ip", null))
+    }
+
+    fun setInput(context: Context, id: String) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("input", id).apply()
+
+    fun setTarget(context: Context, device: Device) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString("target", device.id).putString("target_name", device.name).putString("target_ip", device.ip).apply()
+
+    private fun setTargetIp(context: Context, ip: String) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("target_ip", ip).apply()
+
+    fun canReadLogs(context: Context) =
+        context.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED
+
+    // HDMI-Anschlüsse des Fernsehers; ein per HDMI-CEC erkanntes Gerät hängt als Unter-Eingang daran und bringt seinen Namen mit
+    fun inputs(context: Context): List<Input> {
+        val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return emptyList()
+        val all = runCatching { manager.tvInputList }.getOrNull().orEmpty().filter { it.type == TvInputInfo.TYPE_HDMI }
+        return all.filter { it.parentId == null }.map { info ->
+            val label = info.loadLabel(context)?.toString()?.takeIf { it.isNotBlank() } ?: "HDMI"
+            val child = all.firstOrNull { it.parentId == info.id }
+            val device = child?.let { it.loadCustomLabel(context) ?: it.loadLabel(context) }?.toString()?.takeIf { it.isNotBlank() && it != label }
+            Input(info.id, label, device)
+        }.sortedBy { Regex("""\d+""").find(it.label)?.value?.toIntOrNull() ?: 99 }
+    }
+
+    // Läuft gerade der gewählte Anschluss? Auch ein Unter-Eingang (CEC-Gerät) daran zählt.
+    fun sameInput(context: Context, current: String, wanted: String): Boolean {
+        if (current == wanted) return true
+        val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return false
+        return runCatching { manager.getTvInputInfo(current)?.parentId == wanted }.getOrDefault(false)
+    }
+
+    // Die Fernseher-App, die HDMI-Eingänge zeigt (beim Medion com.mediatek.wwtv.tvcenter/.nav.TurnkeyUiMainActivity)
+    private val viewers = HashMap<String, ComponentName?>()
+
+    fun viewer(context: Context, inputId: String): ComponentName? = synchronized(viewers) {
+        viewers.getOrPut(inputId) {
+            val intent = Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(inputId))
+            runCatching {
+                @Suppress("DEPRECATION")
+                context.packageManager.resolveActivity(intent, 0)?.activityInfo?.let { ComponentName(it.packageName, it.name) }
+            }.getOrNull()
+        }
+    }
+
+    // Home an den gekoppelten Stick: direkt an die letzte Adresse und zur Sicherheit per Broadcast
+    fun sendHome(context: Context, waitMs: Long = 600, done: ((Boolean) -> Unit)? = null) {
+        val app = context.applicationContext
+        val cfg = config(app)
+        val target = cfg.targetId ?: return done?.invoke(false) ?: Unit
+        sender.execute {
+            val body = JSONObject().put("app", "gimbo").put("t", "home").put("id", target).put("n", UUID.randomUUID().toString())
+            val replies = exchange(body, listOfNotNull(cfg.targetIp), waitMs = waitMs, stopOnFirst = true)
+            val ok = replies.firstOrNull { it.first.optString("t") == "ok" && it.first.optString("id") == target }
+            if (ok != null && ok.second != cfg.targetIp) setTargetIp(app, ok.second)
+            done?.invoke(ok != null)
+        }
+    }
+
+    // Gimbo-Geräte im Netz suchen
+    fun discover(): List<Device> {
+        val body = JSONObject().put("app", "gimbo").put("t", "discover")
+        return exchange(body, emptyList(), waitMs = 1_500, stopOnFirst = false)
+            .filter { it.first.optString("t") == "here" && it.first.optString("id").isNotEmpty() }
+            .map { (o, ip) -> Device(o.optString("id"), o.optString("name").ifBlank { o.optString("model") }, o.optString("model"), ip) }
+            .distinctBy { it.id }
+    }
+
+    private fun exchange(body: JSONObject, direct: List<String>, waitMs: Long, stopOnFirst: Boolean): List<Pair<JSONObject, String>> {
+        val data = body.toString().toByteArray(Charsets.UTF_8)
+        val result = ArrayList<Pair<JSONObject, String>>()
+        runCatching {
+            DatagramSocket().use { s ->
+                s.broadcast = true
+                val targets = direct.mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() } + broadcasts()
+                targets.distinct().forEach { addr -> runCatching { s.send(DatagramPacket(data, data.size, addr, PORT)) } }
+                val end = SystemClock.uptimeMillis() + waitMs
+                val buf = ByteArray(2048)
+                while (true) {
+                    val left = end - SystemClock.uptimeMillis()
+                    if (left <= 0) break
+                    s.soTimeout = left.toInt().coerceAtLeast(1)
+                    val p = DatagramPacket(buf, buf.size)
+                    try {
+                        s.receive(p)
+                    } catch (_: SocketTimeoutException) {
+                        break
+                    }
+                    val o = runCatching { JSONObject(String(p.data, 0, p.length, Charsets.UTF_8)) }.getOrNull() ?: continue
+                    if (o.optString("app") != "gimbo") continue
+                    result += o to (p.address.hostAddress ?: continue)
+                    if (stopOnFirst) break
+                }
+            }
+        }.onFailure { Log.w(TAG, "Netz: ${it.message}") }
+        return result
+    }
+
+    private fun broadcasts(): List<InetAddress> {
+        val list = ArrayList<InetAddress>()
+        runCatching {
+            NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
+                .filter { it.isUp && !it.isLoopback }
+                .forEach { nic -> nic.interfaceAddresses.mapNotNullTo(list) { it.broadcast } }
+        }
+        runCatching { list += InetAddress.getByName("255.255.255.255") }
+        return list
+    }
+
+    val model: String get() = Build.MODEL
+}

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gimbo Home-Brücke</string>
+    <string name="service_description">Schickt die Home-Taste an den Gimbo Launcher auf dem Fire TV Stick, solange sein HDMI-Eingang läuft. Zweimal schnell Home öffnet die Startseite dieses Fernsehers.</string>
+    <string name="intro">Solange der gewählte Eingang läuft, öffnet Home den Gimbo auf dem Fire TV Stick. Zweimal schnell Home öffnet die Startseite dieses Fernsehers. Überall sonst bleibt Home wie gewohnt.</string>
+    <string name="section_status">Status</string>
+    <string name="status_service">Bedienungshilfe</string>
+    <string name="status_logs">Eingangserkennung</string>
+    <string name="on">An</string>
+    <string name="off">Aus</string>
+    <string name="setup_hint">Einmalig per ADB an diesem Fernseher:</string>
+    <string name="section_input">Eingang des Fire TV Sticks</string>
+    <string name="no_inputs">Dieser Fernseher meldet keine HDMI-Eingänge.</string>
+    <string name="section_device">Gimbo auf dem Stick</string>
+    <string name="searching">Suche im Netzwerk …</string>
+    <string name="no_devices">Kein Gimbo gefunden. Auf dem Stick muss der Gimbo Launcher ab 1.19.0 eingerichtet sein (Home-Taste aktiv).</string>
+    <string name="saved_not_found">Gewählt, gerade nicht gefunden</string>
+    <string name="search_again">Erneut suchen</string>
+    <string name="section_test">Test</string>
+    <string name="test_send">Home an den Stick schicken</string>
+    <string name="test_ok">Angekommen</string>
+    <string name="test_failed">Keine Antwort</string>
+    <string name="footer">Feste Adressen im Router sind nicht nötig, die Brücke findet den Stick selbst.</string>
+</resources>

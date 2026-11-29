@@ -30,7 +30,9 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 ```
 
 After that, the Home button opens Gimbo Launcher. Fire OS does not allow third-party launchers, so the app detects
-when the Amazon home screen starts and immediately covers it.
+when the Amazon home screen starts and immediately covers it. After Home, Fire OS only lets third-party apps come to
+the front after 5 seconds; until then Gimbo shows an overlay that works just the same. Whatever you pick there opens
+and stays in front.
 
 **Updates** are fetched by the launcher itself: every few hours and right after each update it looks for a new version on GitHub, and "Update"
 appears at the top right. One click shows what's new, downloads and installs it; Fire OS asks once for
@@ -64,7 +66,7 @@ adb shell settings put global animator_duration_scale 0.5
 | **Tiles** | Any app, with name, color and style per tile (Gimbo, Banner, Icon, Glass, own image) |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
 | **Everything at a glance** | Clock, weather and tiles always fit on one screen and scale smoothly |
-| **All apps** | Every installed app, custom order, rename and hide apps |
+| **All apps** | Every installed app, custom order, rename, hide and uninstall apps |
 | **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles, optionally without the port name |
 | **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently used" with apps like Netflix or Disney+; sortable and individually switchable |
 | **Ambient mode** | After a while without input, only clock and weather remain |
@@ -113,6 +115,30 @@ On televisions with built-in Fire TV an HDMI button appears at the top right. It
 device reports via HDMI-CEC (such as "PlayStation 5") and shows whether it is switched on. One click shows the input,
 Back returns to the launcher. Under *Set up inputs* you can rename, hide or add inputs as tiles to the home screen; the
 button can be switched off there too, and the port ("HDMI 2") next to the name can be hidden so only your own name shows. The Fire TV Stick has no inputs, so nothing changes there.
+
+## Android TV televisions with a Fire TV Stick
+
+If the stick is plugged into an Android TV television (such as Medion, Philips, TCL) and the Fire TV remote is paired
+with the TV, Home otherwise opens the TV's own menu. The **Gimbo Home Bridge** (`Gimbo-TV-Home-Bridge.apk`, attached to
+every [release](../../releases/latest)) runs on the TV and sends Home over Wi-Fi to Gimbo Launcher on the stick while
+its HDMI input is shown. **Press Home twice quickly** for the TV's home screen; on all other inputs Home works as usual.
+Other devices with Gimbo are not affected.
+
+Once via ADB on the **TV** (turn on *Developer options › USB debugging* there, the IP is in the TV's network settings):
+
+```sh
+adb connect <IP-of-the-TV>
+adb install -r Gimbo-TV-Home-Bridge.apk
+adb shell pm grant dev.hiarni.gimbo.bridge android.permission.READ_LOGS
+adb shell settings put secure enabled_accessibility_services dev.hiarni.gimbo.bridge/dev.hiarni.gimbo.bridge.BridgeService
+adb shell settings put secure accessibility_enabled 1
+```
+
+Then open the *Gimbo Home Bridge* app on the TV, pick the stick's input and the stick it found, and test it with
+"Send Home to the stick". On the stick, Gimbo Launcher 1.19.0 or newer with the Home button set up is all it needs.
+
+> Note: many Android TV televisions turn Bluetooth off in standby. A Fire TV remote paired with the TV then can't switch
+> it on; use the TV's own remote or HDMI-CEC from the stick for that.
 
 ## Languages
 

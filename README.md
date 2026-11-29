@@ -30,7 +30,9 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 ```
 
 Danach öffnet die Home-Taste den Gimbo Launcher. Fire OS erlaubt keinen fremden Launcher, deshalb erkennt die App
-den Start der Amazon-Startseite und legt sich sofort darüber.
+den Start der Amazon-Startseite und legt sich sofort darüber. Nach Home lässt Fire OS fremde Apps erst nach
+5 Sekunden nach vorne; bis dahin zeigt Gimbo eine Einblendung, die sich genauso bedienen lässt. Was man dort wählt,
+öffnet sich und bleibt vorne.
 
 **Updates** holt sich der Launcher selbst: Er sucht alle paar Stunden und direkt nach jedem Update bei GitHub nach einer neuen Version, oben rechts
 erscheint dann „Update“. Ein Klick zeigt die Neuerungen, lädt und installiert sie; Fire OS fragt einmal zur
@@ -64,7 +66,7 @@ adb shell settings put global animator_duration_scale 0.5
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Gimbo, Banner, Icon, Glas, eigenes Bild) |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite und sind stufenlos skalierbar |
-| **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, Apps umbenennen und ausblenden |
+| **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, Apps umbenennen, ausblenden und deinstallieren |
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen, auf Wunsch ohne Anschlussnamen |
 | **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+; sortierbar und einzeln abschaltbar |
 | **Ruhemodus** | Nach einer Weile ohne Eingabe nur noch Uhr und Wetter |
@@ -115,6 +117,31 @@ Eingang, Zurück führt wieder zum Launcher. Unter *Eingänge einstellen* lassen
 als Kachel auf die Startseite legen; dort lassen sich auch der Knopf abschalten und der Anschluss („HDMI 2“) neben dem
 Namen ausblenden, sodass nur der eigene Name dasteht. Auf dem Fire TV Stick gibt es
 keine Eingänge, dort bleibt alles wie gewohnt.
+
+## Fernseher mit Android TV und Fire TV Stick
+
+Hängt der Stick an einem Fernseher mit Android TV (etwa Medion, Philips, TCL) und ist die Fire-TV-Fernbedienung am
+Fernseher gekoppelt, öffnet Home sonst das Menü des Fernsehers. Die **Gimbo Home-Brücke** (`Gimbo-TV-Home-Bridge.apk`, liegt
+jedem [Release](../../releases/latest) bei) läuft auf dem Fernseher und schickt Home übers WLAN an den Gimbo Launcher auf
+dem Stick, solange dessen HDMI-Eingang läuft. **Zweimal schnell Home** öffnet die Startseite des Fernsehers, auf allen
+anderen Eingängen bleibt Home wie gewohnt. Andere Geräte mit Gimbo merken davon nichts.
+
+Einmalig per ADB am **Fernseher** (dort *Entwickleroptionen › USB-Debugging* einschalten, die IP steht in den
+Netzwerk-Einstellungen des Fernsehers):
+
+```sh
+adb connect <IP-des-Fernsehers>
+adb install -r Gimbo-TV-Home-Bridge.apk
+adb shell pm grant dev.hiarni.gimbo.bridge android.permission.READ_LOGS
+adb shell settings put secure enabled_accessibility_services dev.hiarni.gimbo.bridge/dev.hiarni.gimbo.bridge.BridgeService
+adb shell settings put secure accessibility_enabled 1
+```
+
+Danach am Fernseher die App *Gimbo Home-Brücke* öffnen, den Eingang des Sticks und den gefundenen Stick wählen und mit
+„Home an den Stick schicken“ testen. Auf dem Stick genügt der Gimbo Launcher ab 1.19.0 mit eingerichteter Home-Taste.
+
+> Hinweis: Viele Android-TV-Fernseher schalten im Standby Bluetooth ab. Eine dort gekoppelte Fire-TV-Fernbedienung kann
+> den Fernseher dann nicht einschalten; das geht weiter mit der Fernbedienung des Fernsehers oder per HDMI-CEC vom Stick.
 
 ## Sprachen
 

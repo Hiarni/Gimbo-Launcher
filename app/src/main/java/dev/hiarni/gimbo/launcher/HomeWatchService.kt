@@ -52,12 +52,14 @@ class HomeWatchService : Service() {
         if (!running) {
             running = true
             thread = Thread(::watchLoop, "gimbo-home-watch").apply { isDaemon = true; start() }
+            RemoteHome.start(this) { main.post(::onRemoteHome) }
         }
         return START_STICKY
     }
 
     override fun onDestroy() {
         running = false
+        RemoteHome.stop()
         process?.destroy()
         thread?.interrupt()
         super.onDestroy()
@@ -135,15 +137,24 @@ class HomeWatchService : Service() {
                 uid in settingsUids -> Unit
                 else -> main.postDelayed(pendingHome, APP_HOME_DELAY_MS)
             }
-        } else if (!line.contains(packageName)) {
-            main.removeCallbacks(pendingHome)
+        } else {
+            if (!line.contains(packageName)) main.removeCallbacks(pendingHome)
+            // Eine App (oder unser HDMI-Bild) startet: Launcher nicht mehr hinterherholen. Interne Starts der
+            // Amazon-Startseite und unser eigener Launcher-Start zählen nicht, sonst bliebe man dort hängen.
+            val cmp = CMP.find(line) ?: return
+            val pkg = cmp.groupValues[1]
+            val ownLauncher = pkg == packageName && cmp.groupValues[2].endsWith(".MainActivity")
+            if (!ownLauncher && pkg != AMAZON_LAUNCHER) {
+                lastForeignStart = SystemClock.uptimeMillis()
+                main.post(::cancelLauncherAfterHome)
+            }
         }
     }
 
     private fun isAmazonHomeStart(line: String): Boolean {
         if (!line.contains("START")) return false
         if (line.contains(packageName)) return false
-        return line.contains("com.amazon.tv.launcher") &&
+        return line.contains(AMAZON_LAUNCHER) &&
             line.contains("act=android.intent.action.MAIN") &&
             line.contains("android.intent.category.HOME")
     }
@@ -153,6 +164,14 @@ class HomeWatchService : Service() {
         if (now < allowAmazonUntil || now - lastTrigger < 400) return
         lastTrigger = now
         HomeOverlay.show(this)
+        launcherAfterHome(this)
+    }
+
+    // Home vom Fernseher (Gimbo Home-Brücke): wie die echte Home-Taste
+    private fun onRemoteHome() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastTrigger < 400) return
+        lastTrigger = now
         openLauncher(this)
     }
 
@@ -174,7 +193,10 @@ class HomeWatchService : Service() {
 
     companion object {
         private val UID = Regex("""from uid (\d+)""")
+        private val CMP = Regex("""cmp=([\w.]+)/([\w.$]+)""")
+        private const val AMAZON_LAUNCHER = "com.amazon.tv.launcher"
         private const val APP_HOME_DELAY_MS = 600L
+        private const val APP_SWITCH_DELAY_MS = 5_150L
         private val SETTINGS_PACKAGES = listOf("com.amazon.tv.settings.v2", "com.amazon.tv.settings", "com.amazon.tv.devicecontrolsettings")
         private const val TAG = "GimboHomeWatch"
         private const val CHANNEL_ID = "home_watch"
@@ -196,6 +218,38 @@ class HomeWatchService : Service() {
                 if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent)
                 else context.startService(intent)
             }
+        }
+
+        private val mainHandler = Handler(Looper.getMainLooper())
+        private var deferredContext: Context? = null
+        private val deferredStart = Runnable { deferredContext?.let(::openLauncher) }
+
+        // Nach der Home-Taste hält Fire OS jeden App-Wechsel aus dem Hintergrund 5 s zurück (auch per ADB an sich
+        // selbst oder per Wecker nicht zu umgehen). Bis dahin zeigt die Einblendung den Launcher. Gimbo meldet seinen
+        // Start erst nach der Sperre an: Wer in der Einblendung schon etwas gewählt hat, bleibt dort, statt vom
+        // wartenden Launcher-Start überholt zu werden.
+        fun launcherAfterHome(context: Context) {
+            val app = context.applicationContext
+            mainHandler.removeCallbacks(deferredStart)
+            deferredContext = app
+            mainHandler.postDelayed(deferredStart, APP_SWITCH_DELAY_MS)
+        }
+
+        // Zeitpunkt des letzten App-Starts laut Systemprotokoll (zur Kontrolle von Starts aus der Einblendung)
+        @Volatile var lastForeignStart = 0L
+
+        // In der Einblendung wurde etwas gewählt, das selbst startet: kein Launcher-Start mehr hinterher
+        fun cancelLauncherAfterHome() {
+            mainHandler.removeCallbacks(deferredStart)
+        }
+
+        // Start aus der Einblendung prüfen: Kam bis kurz nach der Sperre kein App-Start im Protokoll an (App fehlt,
+        // Jellyfin-/Kodi-Eintrag ließ sich nicht öffnen …), doch den Launcher holen statt auf der Amazon-Startseite zu bleiben
+        fun confirmLaunch(context: Context, since: Long, delayMs: Long) {
+            val app = context.applicationContext
+            mainHandler.postDelayed({
+                if (lastForeignStart < since && !MainActivity.visible) openLauncher(app)
+            }, delayMs)
         }
 
         fun openLauncher(context: Context) {

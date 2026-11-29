@@ -326,8 +326,12 @@
   "Input disconnected": "Entrée déconnectée",
   "Rename": "Renommer",
   "Show the port next to the name": "Afficher le port à côté du nom",
-  "☰ or hold OK: rename, move, hide or add to home screen": "☰ ou OK maintenu : renommer, déplacer, masquer ou ajouter à l'accueil",
-  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "Une seule fois via ADB : adb shell appops set {0} SYSTEM_ALERT_WINDOW allow"
+  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "Une seule fois via ADB : adb shell appops set {0} SYSTEM_ALERT_WINDOW allow",
+  "Uninstall": "Désinstaller",
+  "asks to confirm": "demande confirmation",
+  "Uninstalling isn't possible here": "La désinstallation n'est pas possible ici",
+  "Opening {0} …": "Ouverture de {0} …",
+  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰ ou OK maintenu : renommer, déplacer, masquer, ajouter à l'accueil ou désinstaller"
  },
  "wordclock": {
   "prefix": "il est ",

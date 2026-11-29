@@ -462,6 +462,26 @@ object InstalledApps {
         return Shortcuts.list(context) + seen.values.sortedBy { it.label.lowercase() }
     }
 
+    // Selbst installierte Apps lassen sich entfernen, System- und Amazon-Apps nicht
+    fun removable(context: Context, pkg: String): Boolean {
+        if (Shortcuts.isShortcut(pkg) || pkg == context.packageName) return false
+        val info = runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.getOrNull() ?: return false
+        return info.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM == 0
+    }
+
+    fun installed(context: Context, pkg: String): Boolean =
+        runCatching { context.packageManager.getApplicationInfo(pkg, 0) }.isSuccess
+
+    // Öffnet die Nachfrage des Systems; ohne sie die App-Infos, dort gibt es „Deinstallieren“
+    fun uninstall(context: Context, pkg: String) {
+        val uri = Uri.fromParts("package", pkg, null)
+        @Suppress("DEPRECATION")
+        val ask = Intent(Intent.ACTION_UNINSTALL_PACKAGE, uri)
+        if (AppLauncher.tryStart(context, ask)) return
+        if (AppLauncher.tryStart(context, Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))) return
+        android.widget.Toast.makeText(context, tr("Deinstallieren ist hier nicht möglich", "Uninstalling isn't possible here"), android.widget.Toast.LENGTH_LONG).show()
+    }
+
     fun ordered(apps: List<InstalledApp>, order: List<String>): List<InstalledApp> {
         if (order.isEmpty()) return apps
         val rank = HashMap<String, Int>(order.size)

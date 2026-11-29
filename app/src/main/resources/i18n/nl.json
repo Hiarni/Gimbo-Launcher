@@ -326,8 +326,12 @@
   "Input disconnected": "Ingang losgekoppeld",
   "Rename": "Hernoemen",
   "Show the port next to the name": "Aansluiting naast de naam tonen",
-  "☰ or hold OK: rename, move, hide or add to home screen": "☰ of OK ingedrukt houden: hernoemen, verplaatsen, verbergen of aan startscherm toevoegen",
-  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "Eenmalig via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow"
+  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "Eenmalig via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow",
+  "Uninstall": "Verwijderen",
+  "asks to confirm": "vraagt om bevestiging",
+  "Uninstalling isn't possible here": "Verwijderen is hier niet mogelijk",
+  "Opening {0} …": "{0} wordt geopend …",
+  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰ of OK ingedrukt houden: hernoemen, verplaatsen, verbergen, aan startscherm toevoegen of verwijderen"
  },
  "wordclock": {
   "prefix": "het is ",

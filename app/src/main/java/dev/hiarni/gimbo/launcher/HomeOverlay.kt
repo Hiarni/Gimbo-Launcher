@@ -162,6 +162,9 @@ object HomeOverlay {
     private fun launchOnce(app: Context, label: String, start: () -> Unit) {
         if (launching) return
         launching = true
+        val since = SystemClock.uptimeMillis()
+        HomeWatchService.cancelLauncherAfterHome()
+        HomeWatchService.confirmLaunch(app, since, (shownAt + 5_600 - since).coerceAtLeast(1_500L))
         if (shownAt + 5_000 - SystemClock.uptimeMillis() > 700) {
             Toast.makeText(app, trf("{0} startet …", "Starting {0} …", label), Toast.LENGTH_SHORT).show()
         }
@@ -174,8 +177,22 @@ object HomeOverlay {
         launching = true
         HomeRequests.at = SystemClock.uptimeMillis()
         HomeRequests.sheet = sheet
-        if (!MainActivity.visible) HomeWatchService.openLauncher(app)
-        hideSoon(if (MainActivity.visible) 50L else 400L)
+        HomeWatchService.cancelLauncherAfterHome()
+        if (MainActivity.visible) {
+            hideSoon(50L)
+        } else {
+            // Der Launcher kommt erst nach der Sperre nach Home: so lange bleibt die Einblendung stehen (sie
+            // verschwindet, sobald der Launcher da ist), statt kurz die Amazon-Startseite zu zeigen
+            HomeWatchService.openLauncher(app)
+            if (shownAt + 5_000 - SystemClock.uptimeMillis() > 700) {
+                val label = when (sheet) {
+                    HomeSheet.AllApps -> tr("Alle Apps", "All apps")
+                    HomeSheet.Settings -> tr("Einstellungen", "Settings")
+                    HomeSheet.Inputs -> tr("Eingänge", "Inputs")
+                }
+                Toast.makeText(app, trf("{0} öffnet …", "Opening {0} …", label), Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     fun hideAfterLaunch() {

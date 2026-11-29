@@ -326,8 +326,12 @@
   "Input disconnected": "入力が切断されました",
   "Rename": "名前を変更",
   "Show the port next to the name": "名前の横に端子を表示",
-  "☰ or hold OK: rename, move, hide or add to home screen": "☰またはOK長押し：名前の変更・移動・非表示・ホーム画面に追加",
-  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "ADBで一度だけ実行：adb shell appops set {0} SYSTEM_ALERT_WINDOW allow"
+  "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow": "ADBで一度だけ実行：adb shell appops set {0} SYSTEM_ALERT_WINDOW allow",
+  "Uninstall": "アンインストール",
+  "asks to confirm": "確認があります",
+  "Uninstalling isn't possible here": "ここではアンインストールできません",
+  "Opening {0} …": "{0}を開いています…",
+  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰またはOK長押し：名前の変更・移動・非表示・ホーム画面に追加・アンインストール"
  },
  "wordclock": {
   "prefix": "",

@@ -12,6 +12,12 @@
 
 </div>
 
+## 1.19.0
+
+- After Home the launcher no longer jumps back when you have already picked an app, the settings or All apps in the overlay
+- Uninstall apps in All apps: hold OK › Uninstall
+- New: Gimbo Home Bridge for Android TV televisions with a Fire TV Stick, so Home there opens Gimbo on the stick (see README)
+
 ## 1.18.0
 
 - Rename apps in the app overview: hold OK › Rename; the name also applies to "Recently used" and new tiles

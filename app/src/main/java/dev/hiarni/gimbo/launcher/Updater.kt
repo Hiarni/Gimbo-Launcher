@@ -176,8 +176,9 @@ object Updater {
             kotlin.check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
             val root = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             val assets = root.optJSONArray("assets") ?: return null
+            // Im Release liegt auch die Home-Brücke (für den Fernseher): nur die Launcher-APK nehmen
             val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
-                .firstOrNull { it.optString("name").endsWith(".apk") } ?: return null
+                .firstOrNull { it.optString("name").let { n -> n.startsWith("Gimbo-Launcher") && n.endsWith(".apk") } } ?: return null
             return UpdateInfo(
                 version = root.getString("tag_name").removePrefix("v"),
                 url = apk.getString("browser_download_url"),

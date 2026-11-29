@@ -12,6 +12,12 @@
 
 </div>
 
+## 1.19.0
+
+- Nach Home springt der Launcher nicht mehr zurück, wenn man in der Einblendung schon eine App, die Einstellungen oder Alle Apps gewählt hat
+- Apps in Alle Apps deinstallieren: OK lang halten › Deinstallieren
+- Neu: Gimbo Home-Brücke für Android-TV-Fernseher mit Fire TV Stick, damit Home dort den Gimbo auf dem Stick öffnet (siehe README)
+
 ## 1.18.0
 
 - Apps in der App-Übersicht umbenennen: OK lang halten › Umbenennen; der Name gilt auch bei „Zuletzt genutzt“ und neuen Kacheln

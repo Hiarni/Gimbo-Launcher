@@ -681,6 +681,41 @@ fun AllAppsSheet(
         runCatching { requesters[pkg]?.requestFocus() }
     }
 
+    // Nach der Nachfrage des Systems zurück: war die App weg, verschwindet sie aus der Liste
+    var uninstalling by remember { mutableStateOf<String?>(null) }
+    fun removeGone(pkg: String) {
+        val all = apps.orEmpty()
+        // Fokus auf den Nachbarn in der gerade sichtbaren Liste (mit oder ohne ausgeblendete Apps)
+        val shownList = all.filter { it.packageName !in hiddenSet } +
+            (if (showHidden) all.filter { it.packageName in hiddenSet } else emptyList())
+        val i = shownList.indexOfFirst { it.packageName == pkg }
+        focusPkg = (shownList.getOrNull(i + 1) ?: shownList.getOrNull(i - 1))?.packageName
+        apps = all.filterNot { it.packageName == pkg }
+        if (pkg in hiddenSet) {
+            hiddenSet = hiddenSet - pkg
+            saveHidden(hiddenSet.toList())
+        }
+        if (menuFor?.packageName == pkg) menuFor = null
+        focusTick++
+    }
+    val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            val pkg = uninstalling
+            if (event != androidx.lifecycle.Lifecycle.Event.ON_RESUME || pkg == null) return@LifecycleEventObserver
+            uninstalling = null
+            scope.launch {
+                // Manche Geräte entfernen die App erst kurz nach dem Schließen der Nachfrage
+                repeat(4) { attempt ->
+                    if (!InstalledApps.installed(context, pkg)) return@launch removeGone(pkg)
+                    if (attempt < 3) kotlinx.coroutines.delay(700)
+                }
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
     fun setHidden(app: InstalledApp, hide: Boolean) {
         hiddenSet = if (hide) hiddenSet + app.packageName else hiddenSet - app.packageName
         saveHidden(hiddenSet.toList())
@@ -726,7 +761,7 @@ fun AllAppsSheet(
         subtitle = when {
             menu != null -> null
             moving != null -> tr("◀ ▶ ▲ ▼  verschieben   ·   OK  fertig", "◀ ▶ ▲ ▼  move   ·   OK  done")
-            canEdit -> tr("☰ oder OK lang halten: umbenennen, verschieben, ausblenden oder zur Startseite", "☰ or hold OK: rename, move, hide or add to home screen")
+            canEdit -> tr("☰ oder OK lang halten: umbenennen, verschieben, ausblenden, zur Startseite oder deinstallieren", "☰ or hold OK: rename, move, hide, add to home screen or uninstall")
             else -> null
         },
         width = 800.dp,
@@ -787,6 +822,13 @@ fun AllAppsSheet(
                     focusPkg = menu.packageName
                     menuFor = null
                     focusTick++
+                }
+            }
+            val removable = remember(menu.packageName) { InstalledApps.removable(context, menu.packageName) }
+            if (removable) {
+                SheetRow(title = tr("Deinstallieren", "Uninstall"), value = tr("fragt noch einmal nach", "asks to confirm"), danger = true) {
+                    uninstalling = menu.packageName
+                    InstalledApps.uninstall(context, menu.packageName)
                 }
             }
             return@SideSheet

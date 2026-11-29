@@ -303,7 +303,11 @@ fun LauncherScreen(
     var ambient by remember { mutableStateOf(false) }
     var swallowWake by remember { mutableStateOf(false) }
     fun resetForHome() {
-        if (HomeRequests.at > 0 && SystemClock.uptimeMillis() - HomeRequests.at < 2_000) return
+        // Wunsch aus der Einblendung (z. B. Alle Apps): kommt erst mit dem Launcher nach der 5-s-Sperre an
+        if (HomeRequests.at > 0 && SystemClock.uptimeMillis() - HomeRequests.at < 7_000) {
+            HomeRequests.at = 0L
+            return
+        }
         closeAll()
         movingId = null
         TextEditing.active = false
