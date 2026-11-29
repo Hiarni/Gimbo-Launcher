@@ -20,22 +20,22 @@
 - Flüssigere Bedienung: der Hintergrund hält beim Navigieren still, Bilder für Weiterschauen laden kleiner und gezielter
 
 <details>
-<summary><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fixes-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 | Bereich | Was jetzt besser ist |
 |:--|:--|
-| <img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"> | Zweimal Home bei offener Einblendung: Sie bleibt, bis der Launcher wirklich da ist |
-| <img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"> | Ein Start im Hintergrund hält den Launcher nach Home nicht mehr auf |
-| <img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"> | Fire OS 8 ohne Overlay-Freigabe: Statt sich zu schließen, zeigt der Launcher den Einrichtungshinweis |
-| <img src="https://img.shields.io/badge/Vorschau-EC4899?style=flat-square" alt="Vorschau"> | Home während der Vorschau von Uhr, Wetter oder Hintergrund verwirft sie, statt sie zu speichern |
-| <img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"> | Nach einer fehlgeschlagenen Suche nicht mehr bei jedem Home erneut fragen |
-| <img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"> | Ein abgebrochenes Update holt den Launcher später nicht mehr unerwartet nach vorne |
-| <img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"> | Die alte Datei verschwindet erst, wenn die neue fertig geschrieben ist |
-| <img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"> | Kein Abmelden mehr bei einer einzelnen abgelehnten Anfrage, stattdessen neuer Zugang |
-| <img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"> | Kein Flackern des Titel-Hintergrunds, gleichzeitige Abrufe überschreiben keinen neueren Stand |
-| <img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"> | Eigenes Bild lädt nach dem Ruhemodus nicht neu und blitzt nicht mehr auf |
-| <img src="https://img.shields.io/badge/Zuletzt_genutzt-0EA5E9?style=flat-square" alt="Zuletzt genutzt"> | App-Banner aktualisieren sich nach App-Updates |
-| <img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"> | Veraltetes Wetter lässt keine Lücke mehr, HDMI-Eingänge auf sehr alten Fire-TV-Fernsehern ohne Absturz |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Zweimal Home bei offener Einblendung: Sie bleibt, bis der Launcher wirklich da ist |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Ein Start im Hintergrund hält den Launcher nach Home nicht mehr auf |
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Fire OS 8 ohne Overlay-Freigabe: Statt sich zu schließen, zeigt der Launcher den Einrichtungshinweis |
+| <picture><img src="https://img.shields.io/badge/Vorschau-EC4899?style=flat-square" alt="Vorschau"></picture> | Home während der Vorschau von Uhr, Wetter oder Hintergrund verwirft sie, statt sie zu speichern |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Nach einer fehlgeschlagenen Suche nicht mehr bei jedem Home erneut fragen |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Ein abgebrochenes Update holt den Launcher später nicht mehr unerwartet nach vorne |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Die alte Datei verschwindet erst, wenn die neue fertig geschrieben ist |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | Kein Abmelden mehr bei einer einzelnen abgelehnten Anfrage, stattdessen neuer Zugang |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Kein Flackern des Titel-Hintergrunds, gleichzeitige Abrufe überschreiben keinen neueren Stand |
+| <picture><img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"></picture> | Eigenes Bild lädt nach dem Ruhemodus nicht neu und blitzt nicht mehr auf |
+| <picture><img src="https://img.shields.io/badge/Zuletzt_genutzt-0EA5E9?style=flat-square" alt="Zuletzt genutzt"></picture> | App-Banner aktualisieren sich nach App-Updates |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Veraltetes Wetter lässt keine Lücke mehr, HDMI-Eingänge auf sehr alten Fire-TV-Fernsehern ohne Absturz |
 
 </details>
 
