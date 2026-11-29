@@ -162,6 +162,7 @@ private sealed interface Sheet {
     data object WeatherPlace : Sheet
     data object AllApps : Sheet
     data object ClockStyles : Sheet
+    data object Backdrops : Sheet
     data object WeatherStyles : Sheet
     data object Sizes : Sheet
     data class SourceInfo(val source: Source) : Sheet
@@ -235,8 +236,9 @@ fun LauncherScreen(
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     val addRequester = remember { FocusRequester() }
 
-    val installed = remember(config.tiles, refreshKey, dev.hiarni.gimbo.launcher.ImageCache.generation.intValue) {
-        config.tiles.map { it.packageName }.filter { InstalledApps.isInstalled(context.packageManager, it) }.toSet()
+    val tilePackages = remember(config.tiles) { config.tiles.map { it.packageName }.toSet() }
+    val installed = remember(tilePackages, refreshKey, dev.hiarni.gimbo.launcher.ImageCache.generation.intValue) {
+        tilePackages.filter { InstalledApps.isInstalled(context.packageManager, it) }.toSet()
     }
 
     val sheetStates = rememberSaveableStateHolder()
@@ -308,6 +310,8 @@ fun LauncherScreen(
             HomeRequests.at = 0L
             return
         }
+        // Offene Vorschau (Uhr-, Wetter-Stil, Hintergrund) verwerfen statt den gerade gezeigten Stil zu behalten
+        if (sheets.isNotEmpty()) BackDispatch.sheetBack?.invoke()
         closeAll()
         movingId = null
         TextEditing.active = false
@@ -332,6 +336,7 @@ fun LauncherScreen(
     LaunchedEffect(request, homeKey) {
         if (!editable || request == null) return@LaunchedEffect
         HomeRequests.sheet = null
+        if (sheets.isNotEmpty()) BackDispatch.sheetBack?.invoke()
         closeAll()
         movingId = null
         ambient = false
@@ -432,6 +437,7 @@ fun LauncherScreen(
             .fillMaxSize()
             .onPreviewKeyEvent { e ->
                 lastInput = SystemClock.uptimeMillis()
+                Motion.lastInput = lastInput
                 if (ambient || swallowWake) {
                     if (e.type == KeyEventType.KeyDown) {
                         if (ambient) focusTick++
@@ -474,7 +480,7 @@ fun LauncherScreen(
             },
     ) {
         if (ambientAlpha < 1f) {
-            BackdropLayer(config, focusedTile)
+            BackdropLayer(config, focusedTile, weather)
             if (config.jellyfinBackdrop) MediaBackdrop(focusedItem.takeIf { shelfHasFocus && sheets.isEmpty() })
             FocusGlow(glowTarget, glowVisible)
         }
@@ -506,7 +512,8 @@ fun LauncherScreen(
                     HomeLayout(
                         wantTileScale = config.tileScale,
                         collapsed = showShelf && shelfHasFocus,
-                        headerKey = listOf(config.clockStyle, config.weatherStyle, config.clockScale, config.weatherScale, config.panelStyle, weather != null),
+                        headerKey = listOf(config.clockStyle, config.weatherStyle, config.clockScale, config.weatherScale, config.panelStyle,
+                            weather != null && System.currentTimeMillis() - weather.fetchedAt < 6 * 3_600_000L),
                         reportFit = editable,
                         tileRowHeight = { scale -> BaseTileHeight * scale + 52.dp },
                         modifier = Modifier.fillMaxSize(),
@@ -753,6 +760,7 @@ private fun SheetHost(
             onInputs = { onPush(Sheet.InputSettings) },
             onAddApp = { onPush(Sheet.PickApp(null)) },
             onPickBackdropImage = { onPush(Sheet.PickImage(null)) },
+            onPickBackdrop = { onPush(Sheet.Backdrops) },
             onPickWeatherPlace = { onPush(Sheet.WeatherPlace) },
             onPickClockStyle = { onPush(Sheet.ClockStyles) },
             onPickSizes = { onPush(Sheet.Sizes) },
@@ -807,6 +815,19 @@ private fun SheetHost(
             },
         )
         Sheet.Sizes -> SizeSheet(config, onConfigChange)
+        Sheet.Backdrops -> StylePickerSheet(
+            title = tr("Hintergrund", "Background"),
+            options = Backdrop.entries.map { it.label },
+            selected = config.backdrop.ordinal,
+            onPreview = { onConfigChange(config.copy(backdrop = Backdrop.entries[it])) },
+            onDone = {
+                onPop()
+                // Eigenes Bild ohne Bild: gleich eins aussuchen
+                if (config.backdrop == Backdrop.Bild && config.backdropImage == null) onPush(Sheet.PickImage(null))
+            },
+            onDiscard = { onConfigChange(current.copy(backdrop = opened.backdrop)) },
+            leading = { i -> BackdropSwatch(Backdrop.entries[i], i == config.backdrop.ordinal) },
+        )
         Sheet.ClockStyles -> StylePickerSheet(
             title = tr("Uhr-Stil", "Clock style"),
             options = ClockStyle.entries.map { it.label },
@@ -1110,145 +1131,83 @@ private fun AddTile(scale: Float, focusEnabled: Boolean, modifier: Modifier, onC
     }
 }
 
+// Letzte Eingabe auf der Fernbedienung (auch aus der Home-Einblendung), damit Hintergrund-Bewegung pausieren kann
+internal object Motion {
+    const val CALM_MS = 1_500L
+    @Volatile var lastInput = 0L
+}
+
 // Hintergrund
 @Composable
-private fun BackdropLayer(config: LauncherConfig, focused: Tile?) {
-    when (config.backdrop) {
-        Backdrop.Follow -> {
-            val art = focused?.let { BuiltIn.artKey(it.packageName) }
-            val (a, b) = when {
-                art != null -> BuiltIn.accent(art).let { Color(it.first) to Color(it.second) }
-                focused != null -> Color(focused.color) to lerp(Color(focused.color), Color(0xFF1B2A6B), 0.55f)
-                else -> Palette.Neutral to Palette.Neutral
-            }
-            AuroraBackground(a, b)
+private fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?) {
+    // Eine einzige Szene für alle Arten: Wechsel (auch in der Vorschau der Auswahl) blenden weich über
+    val backdrop = config.backdrop
+    val art = focused?.let { BuiltIn.artKey(it.packageName) }
+    val follow = remember(art, focused?.color) {
+        when {
+            art != null -> BuiltIn.accent(art).let { Scenes.accent(Color(it.first), Color(it.second)) }
+            focused != null -> Scenes.accent(Color(focused.color), lerp(Color(focused.color), Color(0xFF1B2A6B), 0.55f))
+            else -> Scenes.Neutral
         }
-        Backdrop.Tageszeit -> {
-            val colors by produceState(daytimeColors()) {
-                while (true) {
-                    delay(60_000)
-                    value = daytimeColors()
-                }
-            }
-            AuroraBackground(colors.first, colors.second)
+    }
+    val daytime by produceState(Daytime.scene(weather), weather?.sunrise, weather?.sunset, backdrop) {
+        // Alle 2 Minuten neu, die Übergänge mischt SceneBackground weich
+        while (backdrop == Backdrop.Tageszeit) {
+            value = Daytime.scene(weather)
+            delay(120_000)
         }
-        Backdrop.Schlicht -> {
-            QuietBackground()
-        }
-        Backdrop.Bild -> {
-            val path = config.backdropImage
-            val image by produceState<ImageBitmap?>(null, path, config.backdropBlur) {
-                value = withContext(Dispatchers.IO) {
-                    path?.let { TileImages.decode(it, sample = if (config.backdropBlur) 2 else 1) }
-                        ?.let { if (config.backdropBlur) TileImages.soften(it) else it }
-                        ?.also { it.prepareToDraw() }
-                        ?.asImageBitmap()
-                }
-            }
-            val img = image
-            if (img != null) {
-                Image(img, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.6f))),
-                    ),
-                )
-            } else {
-                AuroraBackground(Palette.Neutral, Palette.Neutral)
-            }
-        }
-        else -> {
-            AuroraBackground(Color(config.backdrop.a), Color(config.backdrop.b))
-        }
+    }
+    val image = if (backdrop == Backdrop.Bild) rememberBackdropImage(config.backdropImage, config.backdropBlur) else null
+    val scene = when (backdrop) {
+        Backdrop.Follow -> follow
+        Backdrop.Tageszeit -> daytime
+        Backdrop.Schlicht -> Scenes.Plain
+        Backdrop.Bild -> Scenes.Neutral
+        else -> Scenes.of(backdrop) ?: Scenes.Neutral
+    }
+    // Ruhige Hintergründe (Schlicht, eigenes Bild) bewegen sich nicht
+    SceneBackground(scene, animate = backdrop != Backdrop.Schlicht && image == null)
+    if (image != null) {
+        Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.25f), Color.Black.copy(alpha = 0.6f))),
+            ),
+        )
     }
 }
 
-// Verläufe werden einmal geglättet (mit Dithering) in ein Bild gezeichnet und weich hochskaliert:
-// kein Rauschen, keine sichtbaren Farbstufen
-@Composable
-private fun QuietBackground() {
-    val image = remember {
-        val w = 480
-        val h = 270
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(bmp)
-        canvas.drawColor(Palette.Base.toArgb())
-        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.DITHER_FLAG)
-        paint.shader = android.graphics.RadialGradient(
-            w * 0.5f, -h * 0.1f, w * 0.75f,
-            intArrayOf(Color(0xFF1B2A6B).copy(alpha = 0.55f).toArgb(), android.graphics.Color.TRANSPARENT),
-            null,
-            android.graphics.Shader.TileMode.CLAMP,
-        )
-        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
-        bmp.asImageBitmap()
-    }
-    Canvas(Modifier.fillMaxSize()) {
-        drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Low)
-    }
+// Eigenes Hintergrundbild nur einmal dekodieren (sonst nach jedem Ruhemodus und in der Vorschau erneut, mit Aufblitzen)
+private object BackdropImageCache {
+    var key: String? = null
+    var image: ImageBitmap? = null
 }
 
 @Composable
-private fun AuroraBackground(accentA: Color, accentB: Color) {
-    val a by animateColorAsState(accentA, tween(1400), label = "auroraA")
-    val b by animateColorAsState(accentB, tween(1400), label = "auroraB")
-    val frame = remember { AuroraFrame(480, 270) }
-    var t by remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(Unit) {
-        val start = SystemClock.uptimeMillis()
-        while (true) {
-            withFrameMillis { }
-            t = ((SystemClock.uptimeMillis() - start) % 60_000L) / 60_000f
-            delay(83)
+private fun rememberBackdropImage(path: String?, blur: Boolean): ImageBitmap? {
+    val key = path?.let { "$it|$blur" }
+    val image by produceState(BackdropImageCache.image.takeIf { key != null && BackdropImageCache.key == key }, key) {
+        if (key == null) {
+            value = null
+            return@produceState
         }
+        if (BackdropImageCache.key == key && BackdropImageCache.image != null) {
+            value = BackdropImageCache.image
+            return@produceState
+        }
+        val loaded = withContext(Dispatchers.IO) {
+            TileImages.decode(path, sample = if (blur) 2 else 1)
+                ?.let { if (blur) TileImages.soften(it) else it }
+                ?.also { it.prepareToDraw() }
+                ?.asImageBitmap()
+        }
+        if (loaded != null) {
+            BackdropImageCache.key = key
+            BackdropImageCache.image = loaded
+        }
+        value = loaded
     }
-    Canvas(Modifier.fillMaxSize().graphicsLayer()) {
-        frame.render(t, a, b)
-        drawImage(
-            frame.image,
-            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
-            filterQuality = FilterQuality.Low,
-        )
-    }
-}
-
-private class AuroraFrame(private val w: Int, private val h: Int) {
-    private val bitmap: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val image = bitmap.asImageBitmap()
-    private val canvas = android.graphics.Canvas(bitmap)
-    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.DITHER_FLAG)
-    private val base = Palette.Base.toArgb()
-    private val deep = Color(0xFF1B2A6B)
-    private val night = Color(0xFF0E3B4F)
-
-    fun render(t: Float, a: Color, b: Color) {
-        val phase = t * 2f * PI.toFloat()
-        canvas.drawColor(base)
-        blob(deep, 0.55f, 0.80f + 0.06f * cos(phase), 0.20f + 0.05f * sin(phase), 0.55f)
-        blob(night, 0.45f, 0.15f + 0.05f * sin(phase * 2), 0.25f + 0.06f * cos(phase), 0.45f)
-        blob(a, 0.50f, 0.30f + 0.10f * sin(phase), 0.95f + 0.04f * cos(phase * 2), 0.55f)
-        blob(b, 0.40f, 0.72f + 0.08f * cos(phase + 1.3f), 0.90f + 0.05f * sin(phase), 0.50f)
-        paint.shader = android.graphics.RadialGradient(
-            w * 0.5f, h * 0.5f, w * 0.72f,
-            intArrayOf(android.graphics.Color.TRANSPARENT, Palette.Base.copy(alpha = 0.70f).toArgb()),
-            null,
-            android.graphics.Shader.TileMode.CLAMP,
-        )
-        canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
-    }
-
-    private fun blob(color: Color, alpha: Float, cx: Float, cy: Float, r: Float) {
-        val x = cx * w
-        val y = cy * h
-        val radius = r * w
-        paint.shader = android.graphics.RadialGradient(
-            x, y, radius,
-            intArrayOf(color.copy(alpha = alpha).toArgb(), android.graphics.Color.TRANSPARENT),
-            null,
-            android.graphics.Shader.TileMode.CLAMP,
-        )
-        canvas.drawCircle(x, y, radius, paint)
-    }
+    return image
 }
 
 // Kopf und Knöpfe

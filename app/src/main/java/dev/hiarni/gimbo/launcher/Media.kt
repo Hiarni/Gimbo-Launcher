@@ -1,5 +1,6 @@
 package dev.hiarni.gimbo.launcher
 
+import kotlinx.coroutines.sync.withLock
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -68,6 +69,22 @@ object MediaImages {
         if (header == null) headers.remove(prefix) else headers[prefix] = header
     }
 
+    // Fehlgeschlagene Adressen (404, Server weg) nicht bei jedem Neuaufbau der Karte erneut anfragen
+    private val failed = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private const val RETRY_MS = 15 * 60_000L
+
+    private fun recentlyFailed(url: String): Boolean {
+        val at = failed[url] ?: return false
+        if (android.os.SystemClock.elapsedRealtime() - at < RETRY_MS) return true
+        failed.remove(url)
+        return false
+    }
+
+    fun forget(url: String) {
+        cache.remove(url)
+        cache.remove("soft:$url")
+    }
+
     fun peek(url: String): Bitmap? = cache.get(url)
 
     fun peekBackdrop(url: String): Bitmap? = cache.get("soft:$url")
@@ -76,8 +93,8 @@ object MediaImages {
         cache.put(url, bitmap)
     }
 
-    suspend fun image(context: Context, url: String): Bitmap? = withContext(Dispatchers.IO) {
-        cache.get(url) ?: load(context, url)?.also {
+    suspend fun image(context: Context, url: String, maxWidth: Int = 960): Bitmap? = withContext(Dispatchers.IO) {
+        cache.get(url) ?: load(context, url, maxWidth = maxWidth)?.also {
             it.prepareToDraw()
             cache.put(url, it)
         }
@@ -86,7 +103,7 @@ object MediaImages {
     suspend fun backdrop(context: Context, url: String): Bitmap? {
         val key = "soft:$url"
         cache.get(key)?.let { return it }
-        val sharp = cache.get(url) ?: withContext(Dispatchers.IO) { load(context, url, sample = 2) } ?: return null
+        val sharp = cache.get(url) ?: withContext(Dispatchers.IO) { load(context, url) } ?: return null
         return withContext(Dispatchers.Default) {
             runCatching { TileImages.soften(sharp, width = 960, radius = 3, passes = 2) }.getOrDefault(sharp)
         }.also {
@@ -95,8 +112,9 @@ object MediaImages {
         }
     }
 
-    private fun load(context: Context, url: String, sample: Int = 1): Bitmap? {
+    private fun load(context: Context, url: String, maxWidth: Int = 960): Bitmap? {
         if (url.startsWith(RecentApps.SCHEME)) return RecentApps.banner(context, url.removePrefix(RecentApps.SCHEME))
+        if (recentlyFailed(url)) return null
         return runCatching {
             val c = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 6_000
@@ -106,15 +124,16 @@ object MediaImages {
             }
             try {
                 if (c.responseCode != 200) {
+                    failed[url] = android.os.SystemClock.elapsedRealtime()
                     null
                 } else {
-                    // Manche Server (z. B. Kodi) liefern das Originalbild: auf höchstens etwa 960 px Breite verkleinert dekodieren
+                    // Manche Server (z. B. Kodi) liefern das Originalbild: nur so groß dekodieren, wie es gezeigt wird
                     val bytes = c.inputStream.use { it.readBytes() }
                     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                     var fit = 1
-                    while (bounds.outWidth / (fit * 2) >= 960) fit *= 2
-                    val opts = BitmapFactory.Options().apply { inSampleSize = maxOf(sample, fit) }
+                    while (bounds.outWidth / (fit * 2) >= maxWidth) fit *= 2
+                    val opts = BitmapFactory.Options().apply { inSampleSize = fit }
                     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
                 }
             } finally {
@@ -186,7 +205,11 @@ object Shelves {
         changed()
     }
 
-    suspend fun refresh(context: Context, config: LauncherConfig) = coroutineScope {
+    private val refreshing = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun refresh(context: Context, config: LauncherConfig) = refreshing.withLock { refreshNow(context, config) }
+
+    private suspend fun refreshNow(context: Context, config: LauncherConfig) = coroutineScope {
         val app = context.applicationContext
         val wanted = Source.entries.filter { config.rowOn(it) && connected(app, it) }
         wanted.map { s ->
@@ -213,6 +236,7 @@ object Shelves {
     private fun set(context: Context, source: Source, list: List<MediaItem>) {
         if (items[source] == list) return
         items = items.toMutableMap().apply { if (list.isEmpty()) remove(source) else put(source, list) }
+        if (source == Source.Recent) return
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply {
             if (list.isEmpty()) remove(source.name) else putString(source.name, encode(list))
         }.apply()

@@ -14,7 +14,6 @@
   "5-day line": "Строка на 5 дней",
   "7 days": "7 дней",
   "Access missing": "Нет доступа",
-  "Active": "Активно",
   "Add app": "Добавить приложение",
   "Add to home screen": "Добавить на главный экран",
   "Address": "Адрес",
@@ -331,7 +330,11 @@
   "asks to confirm": "спросит подтверждение",
   "Uninstalling isn't possible here": "Здесь удалить нельзя",
   "Opening {0} …": "Открывается {0} …",
-  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰ или удерживайте OK: переименовать, переместить, скрыть, добавить на главный экран или удалить"
+  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰ или удерживайте OK: переименовать, переместить, скрыть, добавить на главный экран или удалить",
+  "Ocean": "Океан",
+  "Lavender": "Лаванда",
+  "Desert": "Пустыня",
+  "Midnight": "Полночь"
  },
  "wordclock": {
   "prefix": "сейчас ",

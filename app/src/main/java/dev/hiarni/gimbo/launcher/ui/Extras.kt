@@ -91,26 +91,6 @@ internal fun AmbientLayer(config: dev.hiarni.gimbo.launcher.LauncherConfig, weat
 }
 
 // Tageszeit-Hintergrund
-private val DaytimeKeys = listOf(
-    0f to (0xFF1B2A6B to 0xFF0E3B4F),
-    6f to (0xFFE8672C to 0xFF6B3FD0),
-    9f to (0xFFE0A21B to 0xFF3D6FE8),
-    13f to (0xFF13A3B5 to 0xFF3D6FE8),
-    18f to (0xFFE8672C to 0xFFD2458C),
-    21f to (0xFF6B3FD0 to 0xFF1B2A6B),
-    24f to (0xFF1B2A6B to 0xFF0E3B4F),
-)
-
-internal fun daytimeColors(): Pair<Color, Color> {
-    val cal = Calendar.getInstance()
-    val h = cal.get(Calendar.HOUR_OF_DAY) + cal.get(Calendar.MINUTE) / 60f
-    val i = DaytimeKeys.indexOfLast { it.first <= h }.coerceIn(0, DaytimeKeys.size - 2)
-    val (h0, c0) = DaytimeKeys[i]
-    val (h1, c1) = DaytimeKeys[i + 1]
-    val t = ((h - h0) / (h1 - h0)).coerceIn(0f, 1f)
-    return lerp(Color(c0.first), Color(c1.first), t) to lerp(Color(c0.second), Color(c1.second), t)
-}
-
 // Kleine Bedienelemente
 @Composable
 internal fun OfflineBadge() {

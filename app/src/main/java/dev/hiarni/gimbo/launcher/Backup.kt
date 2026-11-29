@@ -59,14 +59,28 @@ object Backup {
         }
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
-        resolver.delete(collection, "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ?", arrayOf(NAME_LIKE))
+        // Neue Datei erst unsichtbar fertig schreiben, dann die alten löschen: Scheitert etwas, bleibt die alte Sicherung
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, FILE_NAME)
             put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = resolver.insert(collection, values) ?: return false
-        resolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } ?: return false
+        val written = runCatching { resolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } != null }.getOrDefault(false)
+        if (!written) {
+            runCatching { resolver.delete(uri, null, null) }
+            return false
+        }
+        resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        val newId = android.content.ContentUris.parseId(uri)
+        runCatching {
+            resolver.delete(
+                collection,
+                "${MediaStore.MediaColumns.DISPLAY_NAME} LIKE ? AND ${MediaStore.MediaColumns._ID} != ?",
+                arrayOf(NAME_LIKE, newId.toString()),
+            )
+        }
         return true
     }
 

@@ -51,7 +51,10 @@ object HomeOverlay {
     private val autoHide = Runnable { hide() }
 
     private var shownAt = 0L
-    private var launching = false
+    @Volatile var launching = false
+        private set
+
+    val isShowing: Boolean get() = attached
 
     private val config = mutableStateOf(LauncherConfig(emptyList()))
     private val weather = mutableStateOf<Weather?>(null)
@@ -66,6 +69,11 @@ object HomeOverlay {
         if (attached) {
             main.removeCallbacks(autoHide)
             main.postDelayed(autoHide, if (MainActivity.visible) REPEAT_SHOW_MS else MAX_SHOW_MS)
+            // Fire OS startet die Sperre mit jedem Home neu: Zeiten und Auswahl ab jetzt rechnen
+            if (!MainActivity.visible) {
+                shownAt = SystemClock.uptimeMillis()
+                launching = false
+            }
             return
         }
         shownAt = SystemClock.uptimeMillis()

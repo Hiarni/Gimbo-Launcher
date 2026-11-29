@@ -14,7 +14,6 @@
   "5-day line": "Ligne 5 jours",
   "7 days": "7 jours",
   "Access missing": "Accès manquant",
-  "Active": "Actif",
   "Add app": "Ajouter une appli",
   "Add to home screen": "Ajouter à l'accueil",
   "Address": "Adresse",
@@ -331,7 +330,11 @@
   "asks to confirm": "demande confirmation",
   "Uninstalling isn't possible here": "La désinstallation n'est pas possible ici",
   "Opening {0} …": "Ouverture de {0} …",
-  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰ ou OK maintenu : renommer, déplacer, masquer, ajouter à l'accueil ou désinstaller"
+  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰ ou OK maintenu : renommer, déplacer, masquer, ajouter à l'accueil ou désinstaller",
+  "Ocean": "Océan",
+  "Lavender": "Lavande",
+  "Desert": "Désert",
+  "Midnight": "Minuit"
  },
  "wordclock": {
   "prefix": "il est ",

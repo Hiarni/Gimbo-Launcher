@@ -288,6 +288,7 @@ fun SettingsSheet(
     onChange: (LauncherConfig) -> Unit,
     onAddApp: () -> Unit,
     onPickBackdropImage: () -> Unit,
+    onPickBackdrop: () -> Unit,
     onPickWeatherPlace: () -> Unit,
     onPickClockStyle: () -> Unit,
     onPickSizes: () -> Unit,
@@ -316,23 +317,14 @@ fun SettingsSheet(
         SheetRow(tr("App hinzufügen", "Add app"), onClick = onAddApp)
 
         SheetSection(tr("Hintergrund", "Background"))
-        Backdrop.entries.forEach { b ->
-            val active = b == config.backdrop
-            SheetRow(
-                title = b.label,
-                value = when {
-                    b == Backdrop.Bild && (active || config.backdropImage == null) ->
-                        if (config.backdropImage == null) tr("Wählen", "Choose") else tr("Ändern", "Change")
-                    active -> tr("Aktiv", "Active")
-                    else -> null
-                },
-                leading = { BackdropSwatch(b, active) },
-            ) {
-                if (b == Backdrop.Bild && (active || config.backdropImage == null)) onPickBackdropImage()
-                else onChange(config.copy(backdrop = b))
-            }
-        }
+        SheetRow(
+            tr("Hintergrund", "Background"),
+            value = config.backdrop.label,
+            leading = { BackdropSwatch(config.backdrop, false) },
+            onClick = onPickBackdrop,
+        )
         if (config.backdrop == Backdrop.Bild) {
+            SheetRow(tr("Bild", "Image"), value = if (config.backdropImage == null) tr("Wählen", "Choose") else tr("Ändern", "Change"), onClick = onPickBackdropImage)
             ToggleRow(tr("Weichzeichnen", "Blur"), config.backdropBlur) { onChange(config.copy(backdropBlur = it)) }
         }
 
@@ -559,27 +551,31 @@ fun LicensesSheet() {
     }
 }
 
+// Kleines Bild des Hintergrunds (wie ein Mini-Bildschirm)
 @Composable
-private fun BackdropSwatch(b: Backdrop, active: Boolean) {
-    val fill = when (b) {
-        Backdrop.Follow -> androidx.compose.ui.graphics.Brush.sweepGradient(
-            listOf(Color(0xFF8E4FD6), Color(0xFF0A8FD8), Color(0xFFF0453A), Color(0xFF8E4FD6)),
-        )
-        Backdrop.Tageszeit -> androidx.compose.ui.graphics.Brush.sweepGradient(
-            listOf(Color(0xFFE0A21B), Color(0xFF13A3B5), Color(0xFFD2458C), Color(0xFF1B2A6B), Color(0xFFE0A21B)),
-        )
-        Backdrop.Schlicht -> androidx.compose.ui.graphics.SolidColor(Color(0xFF1B2A6B))
-        Backdrop.Bild -> androidx.compose.ui.graphics.SolidColor(Color(0xFF596079))
-        else -> androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(b.a), Color(b.b)))
+internal fun BackdropSwatch(b: Backdrop, active: Boolean) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(7.dp)
+    val modifier = Modifier
+        .size(width = 56.dp, height = 32.dp)
+        .clip(shape)
+        .border(if (active) 2.dp else 1.dp, Color.White.copy(alpha = if (active) 0.9f else 0.12f), shape)
+    val scene = when (b) {
+        Backdrop.Follow -> Scenes.accent(Color(0xFF8E4FD6), Color(0xFF0A8FD8))
+        Backdrop.Tageszeit -> Daytime.scene(null, java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 17); set(java.util.Calendar.MINUTE, 55) })
+        Backdrop.Schlicht -> null
+        Backdrop.Bild -> null
+        else -> Scenes.of(b)
     }
-    Box(
-        Modifier
-            .size(30.dp)
-            .clip(CircleShape)
-            .background(fill)
-            .border(if (active) 2.dp else 0.dp, Color.White.copy(alpha = if (active) 0.9f else 0f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {}
+    if (scene != null) {
+        SceneSwatch(scene, modifier)
+    } else {
+        val fill = if (b == Backdrop.Bild) {
+            androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF596079), Color(0xFF2C3142)))
+        } else {
+            androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF1B2A6B), Palette.Base))
+        }
+        Box(modifier.background(fill))
+    }
 }
 
 // Wetter-Ort
@@ -1004,6 +1000,7 @@ fun StylePickerSheet(
     onPreview: (Int) -> Unit,
     onDone: () -> Unit,
     onDiscard: (() -> Unit)? = null,
+    leading: (@Composable (Int) -> Unit)? = null,
     extra: (@Composable () -> Unit)? = null,
 ) {
     val preview by rememberUpdatedState(onPreview)
@@ -1031,9 +1028,10 @@ fun StylePickerSheet(
         }
         options.forEachIndexed { i, label ->
             SheetRow(
-                title = "${i + 1}   $label",
+                title = if (leading != null) label else "${i + 1}   $label",
                 value = if (i == selected) "✓" else null,
                 autoFocus = i == initial,
+                leading = leading?.let { l -> { l(i) } },
                 onFocus = { preview(i) },
                 onClick = onDone,
             )

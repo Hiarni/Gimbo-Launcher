@@ -14,7 +14,6 @@
   "5-day line": "5-daagse regel",
   "7 days": "7 dagen",
   "Access missing": "Toegang ontbreekt",
-  "Active": "Actief",
   "Add app": "App toevoegen",
   "Add to home screen": "Aan startscherm toevoegen",
   "Address": "Adres",
@@ -331,7 +330,11 @@
   "asks to confirm": "vraagt om bevestiging",
   "Uninstalling isn't possible here": "Verwijderen is hier niet mogelijk",
   "Opening {0} …": "{0} wordt geopend …",
-  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰ of OK ingedrukt houden: hernoemen, verplaatsen, verbergen, aan startscherm toevoegen of verwijderen"
+  "☰ or hold OK: rename, move, hide, add to home screen or uninstall": "☰ of OK ingedrukt houden: hernoemen, verplaatsen, verbergen, aan startscherm toevoegen of verwijderen",
+  "Ocean": "Oceaan",
+  "Lavender": "Lavendel",
+  "Desert": "Woestijn",
+  "Midnight": "Middernacht"
  },
  "wordclock": {
   "prefix": "het is ",

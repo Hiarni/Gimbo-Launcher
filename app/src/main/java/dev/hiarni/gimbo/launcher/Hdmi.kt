@@ -15,6 +15,7 @@ import android.media.tv.TvContract
 import android.media.tv.TvInputInfo
 import android.media.tv.TvInputManager
 import android.media.tv.TvView
+import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -74,6 +75,7 @@ object HdmiInputs {
     private fun nameFor(id: String, deviceName: String?) = names[id]?.takeIf { it.isNotBlank() } ?: deviceName
 
     fun list(context: Context): List<HdmiInput> {
+        if (Build.VERSION.SDK_INT < 23) return emptyList()
         val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return emptyList()
         val hdmi = runCatching { manager.tvInputList }.getOrNull().orEmpty()
             .filter { it.type == TvInputInfo.TYPE_HDMI && it.isPassthroughInput }

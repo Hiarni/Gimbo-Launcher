@@ -287,8 +287,9 @@ open class MediaServerClient(
                 subtitle = sub,
                 progress = progress,
                 thumbUrl = imageTags?.optString("Primary")?.takeIf { it.isNotEmpty() }?.let { img(id, "Primary", it, 480) }
-                    ?: o.optString("ParentThumbItemId").takeIf { it.isNotEmpty() }?.let { img(it, "Thumb", o.optString("ParentThumbImageTag"), 480) },
-                backdropUrl = parentBackdropId.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 1920) },
+                    ?: o.optString("ParentThumbItemId").takeIf { it.isNotEmpty() && o.optString("ParentThumbImageTag").isNotEmpty() }
+                        ?.let { img(it, "Thumb", o.optString("ParentThumbImageTag"), 480) },
+                backdropUrl = parentBackdropId.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 960) },
                 source = source,
             )
         } else {
@@ -302,9 +303,9 @@ open class MediaServerClient(
                 thumbUrl = when {
                     thumbTag != null -> img(id, "Thumb", thumbTag, 480)
                     backdropTag != null -> img(id, "Backdrop", backdropTag, 480)
-                    else -> img(id, "Primary", imageTags?.optString("Primary"), 480)
+                    else -> imageTags?.optString("Primary")?.takeIf { it.isNotEmpty() }?.let { img(id, "Primary", it, 480) }
                 },
-                backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 1920) },
+                backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 960) },
                 source = source,
             )
         }

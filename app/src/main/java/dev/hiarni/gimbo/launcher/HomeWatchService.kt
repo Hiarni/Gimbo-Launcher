@@ -45,9 +45,17 @@ class HomeWatchService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (!hasLogGroup() && restartAllowed()) {
-            restartProcess()
-            return START_NOT_STICKY
+        if (!hasLogGroup()) {
+            // Ab Fire OS 8 darf der Neustart den Launcher ohne Overlay-Recht nicht wieder öffnen: dann erst den
+            // Einrichtungshinweis zeigen lassen, statt die sichtbare Startseite zu beenden
+            val wouldVanish = Build.VERSION.SDK_INT >= 29 && MainActivity.visible && !HomeOverlay.canShow(this)
+            if (!wouldVanish && restartAllowed()) {
+                restartProcess()
+                return START_NOT_STICKY
+            }
+            logBlind = true
+        } else {
+            logBlind = false
         }
         if (!running) {
             running = true
@@ -146,7 +154,9 @@ class HomeWatchService : Service() {
             val ownLauncher = pkg == packageName && cmp.groupValues[2].endsWith(".MainActivity")
             if (!ownLauncher && pkg != AMAZON_LAUNCHER) {
                 lastForeignStart = SystemClock.uptimeMillis()
-                main.post(::cancelLauncherAfterHome)
+                // Liegt die Einblendung offen und wurde darin nichts gewählt, kann der Start nicht vom Nutzer
+                // kommen (z. B. ein Dienst im Hintergrund): dann den Launcher trotzdem holen
+                main.post { if (!HomeOverlay.isShowing || HomeOverlay.launching) cancelLauncherAfterHome() }
             }
         }
     }
@@ -206,6 +216,9 @@ class HomeWatchService : Service() {
         const val EXTRA_REOPEN = "reopen"
 
         @Volatile var allowAmazonUntil = 0L
+
+        // Prozess ohne Log-Gruppe (Neustart nicht möglich): Home-Erkennung sieht nichts, Hinweis zeigen
+        @Volatile var logBlind = false
 
         fun canReadLogs(context: Context): Boolean =
             ContextCompat.checkSelfPermission(context, Manifest.permission.READ_LOGS) ==
@@ -267,8 +280,10 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         HomeWatchService.start(context)
         val prefs = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE)
-        val updated = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && prefs.getBoolean(Updater.KEY_REOPEN, false)
-        if (updated) prefs.edit().remove(Updater.KEY_REOPEN).apply()
+        // Nur direkt nach einem Update aus dem Launcher (sonst holte ein späteres ADB-Update ihn über eine laufende App)
+        val fresh = System.currentTimeMillis() - prefs.getLong(Updater.KEY_REOPEN_AT, 0L) < 10 * 60_000L
+        val updated = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && prefs.getBoolean(Updater.KEY_REOPEN, false) && fresh
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) prefs.edit().remove(Updater.KEY_REOPEN).remove(Updater.KEY_REOPEN_AT).apply()
         val boot = intent.action == Intent.ACTION_BOOT_COMPLETED && !MainActivity.created
         if (boot || (updated && !MainActivity.visible)) HomeWatchService.openLauncher(context)
     }

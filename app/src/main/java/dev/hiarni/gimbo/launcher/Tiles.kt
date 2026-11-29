@@ -61,9 +61,14 @@ enum class Backdrop(private val de: String, private val en: String, val a: Long 
     Follow("Folgt der Kachel", "Follows tile"),
     Tageszeit("Tageszeit", "Time of day"),
     Nordlicht("Nordlicht", "Aurora", 0xFF13A3B5, 0xFF2E5BD8),
+    Ozean("Ozean", "Ocean", 0xFF0FA3C4, 0xFF1E5FD8),
+    Lavendel("Lavendel", "Lavender", 0xFFA47CE0, 0xFFE07AB8),
     Abendrot("Abendrot", "Afterglow", 0xFFD2458C, 0xFF6B3FD0),
     Glut("Glut", "Ember", 0xFFE8672C, 0xFFB3122E),
+    Wueste("Wüste", "Desert", 0xFFE09A4A, 0xFFC2553A),
     Wald("Wald", "Forest", 0xFF2E9E63, 0xFF0E5B6B),
+    Mitternacht("Mitternacht", "Midnight", 0xFF1B2A6B, 0xFF233A8C),
+    Neon("Neon", "Neon", 0xFF19D3E0, 0xFFE040C8),
     Schlicht("Schlicht", "Plain"),
     Bild("Eigenes Bild", "Own image");
 
@@ -434,6 +439,7 @@ object ImageCache {
     fun retryMissing() = missing.clear()
 
     fun forgetPackage(pkg: String) {
+        MediaImages.forget(RecentApps.SCHEME + pkg)
         cache.remove("icon:$pkg")
         cache.remove("banner:$pkg")
         missing.remove("icon:$pkg")

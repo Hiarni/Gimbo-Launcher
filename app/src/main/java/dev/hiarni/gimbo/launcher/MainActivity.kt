@@ -6,6 +6,7 @@ import android.os.Build
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Bundle
+import android.os.SystemClock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import android.content.IntentFilter
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
 
     private var permissionCallback: ((Boolean) -> Unit)? = null
     private var homePresses by mutableIntStateOf(0)
+    private var lastShelfRefresh = -60_000L
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         permissionCallback?.invoke(granted)
@@ -118,7 +120,11 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     refreshWeather()
-                    refreshShelves()
+                    // Bei jeder Rückkehr startet die Schleife neu: Reihen höchstens jede Minute abrufen
+                    if (SystemClock.elapsedRealtime() - lastShelfRefresh > 60_000L) {
+                        lastShelfRefresh = SystemClock.elapsedRealtime()
+                        refreshShelves()
+                    }
                     if (config.autoUpdate && online && Updater.dueForCheck(this@MainActivity)) Updater.check(this@MainActivity)
                     delay(if (weather == null) 2 * 60_000L else 5 * 60_000L)
                 }
@@ -215,7 +221,8 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh() {
         // Ab Android 10 (Fire OS 8) darf der Dienst den Launcher nur mit dem Overlay-Recht nach vorne holen
-        homeSetupMissing = !HomeWatchService.canReadLogs(this) || (Build.VERSION.SDK_INT >= 29 && !HomeOverlay.canShow(this))
+        homeSetupMissing = !HomeWatchService.canReadLogs(this) || (Build.VERSION.SDK_INT >= 29 && !HomeOverlay.canShow(this)) ||
+            HomeWatchService.logBlind
         HomeWatchService.start(this)
         Updater.releaseStale()
     }

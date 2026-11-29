@@ -235,7 +235,7 @@ private fun ShelfCard(
     val context = LocalContext.current
     val thumb by produceState(item.thumbUrl?.let(MediaImages::peek)?.asImageBitmap(), item.thumbUrl) {
         val url = item.thumbUrl
-        value = url?.let { MediaImages.peek(it) ?: MediaImages.image(context, it) }?.asImageBitmap()
+        value = url?.let { MediaImages.peek(it) ?: MediaImages.image(context, it, maxWidth = 520) }?.asImageBitmap()
     }
     var focused by remember { mutableStateOf(false) }
     val p by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "card")
@@ -300,9 +300,13 @@ private fun ShelfCard(
 fun MediaBackdrop(item: MediaItem?) {
     val context = LocalContext.current
     val url = item?.takeIf { it.source != Source.Recent }?.let { it.backdropUrl ?: it.thumbUrl }
+    // Das bisherige Bild bleibt stehen, bis das neue da ist (sonst blitzt kurz der Hintergrund auf); beim schnellen
+    // Durchscrollen lädt erst die Karte, auf der man kurz stehen bleibt
     val image by produceState(url?.let(MediaImages::peekBackdrop)?.asImageBitmap(), url) {
-        value = url?.let(MediaImages::peekBackdrop)?.asImageBitmap()
-        if (url != null) MediaImages.backdrop(context, url)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap() }
+        if (url == null) return@produceState
+        MediaImages.peekBackdrop(url)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap(); return@produceState }
+        kotlinx.coroutines.delay(200)
+        MediaImages.backdrop(context, url)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap() }
     }
     val alpha by animateFloatAsState(if (url != null && image != null) 1f else 0f, tween(700), label = "mediaBackdrop")
     val shown = image ?: return

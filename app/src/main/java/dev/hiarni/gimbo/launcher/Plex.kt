@@ -96,26 +96,35 @@ object Plex {
     suspend fun fetchItems(context: Context, limit: Int = 10): List<MediaItem>? = withContext(Dispatchers.IO) {
         val account = account(context) ?: return@withContext null
         var server = account.server
-        var result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", account.serverToken)
-        if (result.first == -1) {
+        var token = account.serverToken
+        var result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", token)
+        if (result.first == -1 || result.first == 401) {
+            // Server unter anderer Adresse oder neuer Server-Token: über plex.tv nachschlagen (lokale Verbindungen zuerst)
             val other = servers(context, account.token).firstOrNull { it.machineId == account.machineId }
-            val uri = other?.connections?.firstOrNull { it != server && reachable(context, it, other.token) }
-            if (uri != null) {
+            if (other == null && result.first == 401) {
+                // Auch plex.tv kennt den Server nicht mehr (Konto abgemeldet oder Zugriff entzogen)
+                signOut(context)
+                return@withContext emptyList()
+            }
+            val uri = other?.connections?.firstOrNull { reachable(context, it, other.token) }
+            if (other != null && uri != null) {
                 server = uri
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("server", uri).apply()
-                result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", account.serverToken)
+                token = other.token
+                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putString("server", uri).putString("serverToken", other.token).apply()
+                result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", token)
             }
         }
         if (result.first == 401) {
             signOut(context)
             return@withContext emptyList()
         }
-        if (result.first == 404) result = request(context, "GET", "$server/library/onDeck", account.serverToken)
+        if (result.first == 404) result = request(context, "GET", "$server/library/onDeck", token)
         val body = result.second ?: return@withContext null
         val meta = runCatching { JSONObject(body).getJSONObject("MediaContainer").optJSONArray("Metadata") }.getOrNull()
             ?: return@withContext emptyList()
         (0 until meta.length()).asSequence()
-            .mapNotNull { runCatching { toItem(server, account.serverToken, meta.getJSONObject(it)) }.getOrNull() }
+            .mapNotNull { runCatching { toItem(server, token, meta.getJSONObject(it)) }.getOrNull() }
             .take(limit)
             .toList()
     }
@@ -142,7 +151,7 @@ object Plex {
                 }.joinToString(" · "),
                 progress = progress,
                 thumbUrl = img(o.optString("thumb").ifEmpty { o.optString("grandparentArt") }, 480, 270),
-                backdropUrl = img(o.optString("grandparentArt").ifEmpty { o.optString("art") }, 1920, 1080),
+                backdropUrl = img(o.optString("grandparentArt").ifEmpty { o.optString("art") }, 960, 540),
                 source = Source.Plex,
             )
         } else {
@@ -153,7 +162,7 @@ object Plex {
                     .ifEmpty { tr("Weiterschauen", "Continue watching") },
                 progress = progress,
                 thumbUrl = img(o.optString("art").ifEmpty { o.optString("thumb") }, 480, 270),
-                backdropUrl = img(o.optString("art"), 1920, 1080),
+                backdropUrl = img(o.optString("art"), 960, 540),
                 source = Source.Plex,
             )
         }

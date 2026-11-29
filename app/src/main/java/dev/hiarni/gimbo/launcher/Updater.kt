@@ -38,6 +38,9 @@ object Updater {
     private const val KEY_CHECKED = "update_checked_at"
     private const val KEY_INFO = "update_info"
     const val KEY_REOPEN = "update_reopen"
+    const val KEY_REOPEN_AT = "update_reopen_at"
+    private const val KEY_FAILED = "update_failed_at"
+    private const val RETRY_MS = 20 * 60 * 1000L
     private const val ACTION_STATUS = "dev.hiarni.gimbo.launcher.UPDATE_STATUS"
     private const val KEY_CHECKED_VERSION = "update_checked_version"
     private const val CHECK_INTERVAL_MS = 3 * 60 * 60 * 1000L
@@ -84,8 +87,11 @@ object Updater {
     fun dueForCheck(context: Context): Boolean {
         if (busy) return false
         val p = prefs(context)
+        val now = System.currentTimeMillis()
+        // Nach einem Fehlschlag (kein Netz, GitHub-Limit) nicht bei jedem Home erneut fragen
+        if (now - p.getLong(KEY_FAILED, 0L) < RETRY_MS) return false
         if (p.getString(KEY_CHECKED_VERSION, null) != currentVersion(context)) return true
-        return System.currentTimeMillis() - p.getLong(KEY_CHECKED, 0L) > CHECK_INTERVAL_MS
+        return now - p.getLong(KEY_CHECKED, 0L) > CHECK_INTERVAL_MS
     }
 
     // Läuft zu Ende, auch wenn die Seitenleiste vorher geschlossen wird; sonst bliebe der Zustand auf „Suche …“ hängen
@@ -108,12 +114,14 @@ object Updater {
         val result = withContext(Dispatchers.IO) { runCatching { fetchLatest() } }
         val info = result.getOrNull()
         if (result.isFailure) {
+            prefs(context).edit().putLong(KEY_FAILED, System.currentTimeMillis()).apply()
             state = previous?.let { UpdateState.Available(it) }
                 ?: UpdateState.Failed(tr("Keine Verbindung zu GitHub", "Can't reach GitHub"), null)
             return previous
         }
         val edit = prefs(context).edit()
             .putLong(KEY_CHECKED, System.currentTimeMillis())
+            .remove(KEY_FAILED)
             .putString(KEY_CHECKED_VERSION, currentVersion(context))
         if (info != null && isNewer(info.version, currentVersion(context))) {
             edit.putString(
@@ -243,6 +251,7 @@ object Updater {
             write(context, installer, id, file)
         } catch (e: Exception) {
             runCatching { installer.abandonSession(id) }
+            prefs(context).edit().remove(KEY_REOPEN).remove(KEY_REOPEN_AT).apply()
             throw e
         }
     }
@@ -253,7 +262,7 @@ object Updater {
                 file.inputStream().use { it.copyTo(out) }
                 session.fsync(out)
             }
-            prefs(context).edit().putBoolean(KEY_REOPEN, true).commit()
+            prefs(context).edit().putBoolean(KEY_REOPEN, true).putLong(KEY_REOPEN_AT, System.currentTimeMillis()).commit()
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
             val status = PendingIntent.getBroadcast(
                 context, id, Intent(context, UpdateReceiver::class.java).setAction(ACTION_STATUS), flags,
