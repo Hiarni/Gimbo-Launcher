@@ -32,6 +32,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Auf den Eingang des Sticks schalten; aufgerufen von der Kachel-App „Fire TV Stick“ (Modul stick) -->
+        <activity
+            android:name=".StickActivity"
+            android:exported="true"
+            android:noHistory="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".BridgeService"
             android:exported="true"

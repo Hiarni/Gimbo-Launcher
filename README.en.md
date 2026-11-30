@@ -247,16 +247,21 @@ curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gi
 
 Then pick the stick's input and the stick it found on the TV, and test with "Send Home to the stick".
 
+If the TV comes up on its own home screen when switched on, the bridge switches to the stick by itself (can be turned
+off under *When the TV turns on*). The script also installs the small **Fire TV Stick** app: a tile that switches
+straight to the stick's input and can be added to the favourite apps on the TV's home screen.
+
 <details>
 <summary><b>By hand via ADB</b></summary>
 
 <br>
 
-`Gimbo-TV-Home-Bridge.apk` is attached to every [release](../../releases/latest).
+`Gimbo-TV-Home-Bridge.apk` and `Gimbo-TV-Stick-Tile.apk` are attached to every [release](../../releases/latest).
 
 ```sh
 adb connect <IP-of-the-TV>
 adb install -r Gimbo-TV-Home-Bridge.apk
+adb install -r Gimbo-TV-Stick-Tile.apk   # optional: "Fire TV Stick" tile
 adb shell pm grant dev.hiarni.gimbo.bridge android.permission.READ_LOGS
 adb shell settings put secure enabled_accessibility_services dev.hiarni.gimbo.bridge/dev.hiarni.gimbo.bridge.BridgeService
 # replaces other active accessibility services; the setup script (--bridge) appends instead

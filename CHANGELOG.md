@@ -15,6 +15,7 @@
 ## 1.22.0
 
 - Ruhemodus mit Filmlogo: Statt des Titels als Text steht das Logo des Films oder der Serie unter der Uhr (Jellyfin, Emby, Kodi und Plex, wenn der Server eins hat)
+- Android-TV-Fernseher mit Stick: Die Home-Brücke schaltet beim Einschalten direkt auf den Stick, dazu die Kachel „Fire TV Stick“ für die Lieblings-Apps des Fernsehers
 - Zweite gründliche Fehlerprüfung: eigene Bilder, Home-Taste, Bedienung und Leistung auf schwachen Sticks verbessert
 
 <details>

@@ -103,6 +103,18 @@ if ($Bridge) {
     $logs = (Sh "dumpsys package $BridgePkg") -match 'READ_LOGS: granted=true|android\.permission\.READ_LOGS'
     if ($logs) { Ok 'Eingangserkennung (Protokoll lesen)' } else { Warn 'Eingangserkennung nicht freigegeben' }
     if ((Sh 'settings get secure enabled_accessibility_services') -match [regex]::Escape($svc)) { Ok 'Bedienungshilfe aktiv' } else { Warn 'Bedienungshilfe nicht aktiv' }
+    # Kachel „Fire TV Stick“ für die Startseite des Fernsehers (schaltet direkt auf den Eingang des Sticks)
+    $stickOk = $false
+    try {
+        $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing
+        $asset = $rel.assets | Where-Object { $_.name -like 'Gimbo-TV-Stick-Tile*.apk' } | Select-Object -First 1
+        if ($asset) {
+            $stickApk = Join-Path $env:TEMP $asset.name
+            Invoke-WebRequest $asset.browser_download_url -OutFile $stickApk -UseBasicParsing
+            $stickOk = ((A install -r $stickApk) -join ' ') -match 'Success'
+        }
+    } catch {}
+    if ($stickOk) { Ok 'Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)' } else { Warn 'Kachel „Fire TV Stick“ nicht installiert' }
     Sh "am start -n $BridgePkg/.SettingsActivity" | Out-Null
     Say ''
     Say 'Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang des Sticks und den Stick wählen, dann testen.'

@@ -21,4 +21,7 @@
     <string name="test_ok">Arrived</string>
     <string name="test_failed">No answer</string>
     <string name="footer">No fixed addresses needed in the router, the bridge finds the stick by itself.</string>
+    <string name="section_power">When the TV turns on</string>
+    <string name="auto_switch">Switch to the stick right away</string>
+    <string name="stick_tile_hint">With the small “Fire TV Stick” app (Gimbo-TV-Stick-Tile.apk in the release) a tile on the home screen switches straight to this input; it can be added to your favourite apps.</string>
 </resources>

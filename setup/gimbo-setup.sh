@@ -83,6 +83,9 @@ if [ "$MODE" = bridge ]; then
   sh_ "settings put secure accessibility_enabled 1" >/dev/null
   if sh_ "dumpsys package $BRIDGE" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $BRIDGE" | grep -q 'android.permission.READ_LOGS'; then ok "Eingangserkennung (Protokoll lesen)"; else warn "Eingangserkennung nicht freigegeben"; fi
   sh_ 'settings get secure enabled_accessibility_services' | grep -qF "$SVC" && ok "Bedienungshilfe aktiv" || warn "Bedienungshilfe nicht aktiv"
+  # Kachel „Fire TV Stick“ für die Startseite des Fernsehers (schaltet direkt auf den Eingang des Sticks)
+  STICK_APK=$(release_apk Gimbo-TV-Stick-Tile 2>/dev/null) && A install -r "$STICK_APK" | grep -q Success \
+    && ok "Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)" || warn "Kachel „Fire TV Stick“ nicht installiert"
   sh_ "am start -n $BRIDGE/.SettingsActivity" >/dev/null
   echo; echo "Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang des Sticks und den Stick wählen, dann testen."
   exit 0

@@ -47,6 +47,31 @@ object Bridge {
     private fun setTargetIp(context: Context, ip: String) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("target_ip", ip).apply()
 
+    // Beim Einschalten des Fernsehers gleich zum Stick (Standard: an)
+    fun autoSwitch(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("auto_switch", true)
+
+    fun setAutoSwitch(context: Context, on: Boolean) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("auto_switch", on).apply()
+
+    // Den gewählten Eingang des Sticks zeigen (Fernseher-App mit HDMI-Durchleitung)
+    fun openInput(context: Context): Boolean {
+        val input = config(context).inputId ?: return false
+        val intent = Intent(Intent.ACTION_VIEW, TvContract.buildChannelUriForPassthroughInput(input))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { context.startActivity(intent); true }.getOrElse {
+            Log.w(TAG, "Eingang lässt sich nicht öffnen: ${it.message}")
+            false
+        }
+    }
+
+    // Startseite des Fernsehers (Google TV / Android TV)
+    fun homePackage(context: Context): String? = runCatching {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        @Suppress("DEPRECATION")
+        context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+    }.getOrNull()
+
     fun canReadLogs(context: Context) =
         context.packageManager.checkPermission(Manifest.permission.READ_LOGS, context.packageName) == PackageManager.PERMISSION_GRANTED
 

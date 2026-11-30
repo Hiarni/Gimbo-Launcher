@@ -21,4 +21,7 @@
     <string name="test_ok">Angekommen</string>
     <string name="test_failed">Keine Antwort</string>
     <string name="footer">Feste Adressen im Router sind nicht nötig, die Brücke findet den Stick selbst.</string>
+    <string name="section_power">Beim Einschalten</string>
+    <string name="auto_switch">Gleich zum Stick wechseln</string>
+    <string name="stick_tile_hint">Mit der kleinen App „Fire TV Stick“ (Gimbo-TV-Stick-Tile.apk im Release) schaltet eine Kachel auf der Startseite direkt auf diesen Eingang; sie lässt sich zu den Lieblings-Apps hinzufügen.</string>
 </resources>

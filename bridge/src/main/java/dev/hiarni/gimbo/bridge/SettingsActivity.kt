@@ -81,6 +81,14 @@ class SettingsActivity : Activity() {
             }
         }
 
+        section(getString(R.string.section_power))
+        val auto = Bridge.autoSwitch(this)
+        row("auto", getString(R.string.auto_switch), getString(if (auto) R.string.on else R.string.off)) {
+            Bridge.setAutoSwitch(this, !auto)
+            render("auto")
+        }
+        text(getString(R.string.stick_tile_hint), 15f, DIM, top = 8)
+
         section(getString(R.string.section_device))
         val found = devices
         when {

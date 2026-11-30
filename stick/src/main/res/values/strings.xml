@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fire TV Stick</string>
+    <string name="not_found">No Fire TV Stick found on the HDMI inputs. Choose its input in the Gimbo Home Bridge.</string>
+</resources>

@@ -15,6 +15,7 @@
 ## 1.22.0
 
 - Ambient mode with movie logos: instead of the title as text, the movie or series logo appears below the clock (Jellyfin, Emby, Kodi and Plex, if the server has one)
+- Android TV televisions with a stick: the Home bridge switches straight to the stick when the TV turns on, plus a "Fire TV Stick" tile for the TV's favourite apps
 - Second thorough bug check: own pictures, Home button, navigation and performance on weak sticks improved
 
 <details>

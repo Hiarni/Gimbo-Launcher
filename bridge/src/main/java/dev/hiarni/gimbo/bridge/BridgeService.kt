@@ -14,13 +14,43 @@ class BridgeService : AccessibilityService() {
     private val activities = HashMap<ComponentName, Boolean>()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
+    // Einschalten: Der Fernseher kommt meist auf seiner Startseite hoch. Dann auf den Eingang des Sticks schalten,
+    // ein zweites Mal prüfen (die Startseite kann sich nach dem Aufwachen noch einmal nach vorne schieben).
+    private val screenOn = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+            if (intent.action == android.content.Intent.ACTION_SCREEN_ON) switchToStick()
+        }
+    }
+    private var awake = 0L
+
     override fun onServiceConnected() {
         InputWatch.start(this)
+        runCatching { registerReceiver(screenOn, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON)) }
+        // Frisch gestartet (Fernseher war ganz aus): ebenso, sobald die Oberfläche steht
+        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) switchToStick(firstDelay = 6_000L)
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(screenOn) }
+        main.removeCallbacksAndMessages(null)
         InputWatch.stop()
         super.onDestroy()
+    }
+
+    // Direkt nach dem Aufwachen nimmt der Fernseher den Wechsel oft noch nicht an: danach zweimal nachsehen und,
+    // steht noch seine Startseite vorne, erneut schalten
+    private fun switchToStick(firstDelay: Long = 1_500L) {
+        if (!Bridge.autoSwitch(this) || Bridge.config(this).inputId == null) return
+        val stamp = SystemClock.uptimeMillis()
+        awake = stamp
+        main.postDelayed({ if (awake == stamp) Bridge.openInput(this) }, firstDelay)
+        for (extra in longArrayOf(2_000L, 4_500L)) {
+            main.postDelayed({
+                if (awake != stamp) return@postDelayed
+                val home = Bridge.homePackage(this)
+                if (home != null && foreground?.packageName == home) Bridge.openInput(this)
+            }, firstDelay + extra)
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -71,5 +101,6 @@ class BridgeService : AccessibilityService() {
 
     companion object {
         private const val DOUBLE_PRESS_MS = 450L
+        private const val BOOT_WINDOW_MS = 3 * 60_000L
     }
 }

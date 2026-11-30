@@ -27,6 +27,7 @@ jobs:
           echo "VERSION=$v" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Gimbo-Launcher-v$v.apk"
           cp bridge/build/outputs/apk/release/bridge-release.apk Gimbo-TV-Home-Bridge.apk
+          cp stick/build/outputs/apk/release/stick-release.apk Gimbo-TV-Stick-Tile.apk
 
       - name: Release
         if: github.ref_name == github.event.repository.default_branch
@@ -36,9 +37,12 @@ jobs:
           tag="v$VERSION"
           apk="Gimbo-Launcher-v$VERSION.apk"
           bridge=Gimbo-TV-Home-Bridge.apk
+          stick=Gimbo-TV-Stick-Tile.apk
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
-            # Fehlt die Brücke (Hochladen beim ersten Lauf gescheitert), wird sie nachgereicht
-            gh release view "$tag" --json assets -q '.assets[].name' | grep -qx "$bridge" || gh release upload "$tag" "$bridge"
+            # Fehlen Brücke oder Stick-Kachel (Hochladen beim ersten Lauf gescheitert), werden sie nachgereicht
+            assets=$(gh release view "$tag" --json assets -q '.assets[].name')
+            echo "$assets" | grep -qx "$bridge" || gh release upload "$tag" "$bridge"
+            echo "$assets" | grep -qx "$stick" || gh release upload "$tag" "$stick"
             echo "::notice::$tag existiert schon – kein neues Release. Für ein Release die Version erhöhen."
             exit 0
           fi
@@ -73,7 +77,7 @@ jobs:
           gh release create "$tag" "$apk" --title "Gimbo Launcher v$VERSION" --notes-file notes.md --target "$GITHUB_SHA"
           # Die Home-Brücke (nur für Android-TV-Fernseher mit Fire TV Stick, siehe README) erst danach hochladen:
           # Launcher bis 1.18 nehmen beim Update die erste APK im Release
-          gh release upload "$tag" "$bridge"
+          gh release upload "$tag" "$bridge" "$stick"
           for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
             [ "$t" = "$tag" ] || gh release delete "$t" --yes --cleanup-tag
           done
