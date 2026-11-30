@@ -93,7 +93,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
   Gimbo shows an overlay that works just the same; whatever you pick there opens and stays in front.
 - **Updates** come from GitHub by themselves, "Update" then appears at the top right. Fire OS asks once to confirm,
   settings and tiles are kept. By hand: *Gear › Info › Updates*.
-- **Fire TV settings** open via *Gear › Fire TV settings* or the "Settings" tile in All apps, also via Alexa.
+- **Fire TV settings** open via *Gear › System › Fire TV settings* or the "Settings" tile in All apps, also via Alexa.
 - **Wrong time?** Gimbo uses time and time zone from Fire OS: *Settings › Preferences › Time zone*.
 
 <details>
@@ -103,7 +103,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 
 | What happens | Fix |
 |---|---|
-| Home still opens the Amazon home screen | Look at *Check setup* in Gimbo and run the setup script again. |
+| Home still opens the Amazon home screen | If a permission is missing, "Set up Home button" appears at the top right: look at *Check setup* and run the setup script again. |
 | The Amazon home screen shows briefly after Home | The overlay is missing: run the script again or `appops set … SYSTEM_ALERT_WINDOW allow`. |
 | Home stopped working after a Fire OS update | Fire OS sometimes resets permissions: run the script again. |
 | "Recently used" stays empty | The `GET_USAGE_STATS` permission is missing, see *Check setup*. |
@@ -115,19 +115,19 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 
 | | |
 |---|---|
-| **Tiles** | Any app, with name, color and style per tile (Gimbo, Banner, Icon, Glass, own image) |
+| **Tiles** | Any app, with name, color and style per tile (Icon, Glass, own image, Banner if the app has one, Gimbo tiles for Jellyfin and SmartTube), freely movable |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
 | **Backgrounds** | 13 to choose from, including Time of day following the real position of the sun and your own image, previewed while choosing |
 | **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently used" with apps like Netflix or Disney+ |
 | **Ambient mode** | Gimbo's screensaver: clock and weather on black, your background or a slideshow from continue watching |
 | **All apps** | Every installed app, custom order, rename, hide and uninstall |
 | **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles |
-| **Everything at a glance** | Clock, weather and tiles always fit on one screen and scale smoothly |
+| **Everything at a glance** | Clock, weather and tiles always fit on one screen; tiles, clock, weather and continue watching scale smoothly on their own |
 | **Backup** | All settings including your own images as a file in the Download folder |
-| **Updates & setup** | New versions right from the app, *Check setup* shows missing permissions with the command |
+| **Updates & setup** | New versions right from the app, *Check setup* shows what is missing, with the script call |
 | **10 languages** | All texts, date and word clock in the chosen language |
 
-Controls: **☰** or **long-press OK** opens the menu of a tile or app, the gear opens the settings.
+Controls: **☰** or **long-press OK** opens the menu of a tile or app (edit, move, remove), the gear opens the settings, the grid next to it All apps.
 
 <details>
 <summary><b>All 15 clock styles</b></summary>
@@ -177,11 +177,11 @@ the remote.
 
 ### Ambient mode
 
-After a while without a key press, Gimbo becomes a screensaver (*Gear › Ambient mode*):
+After 5, 10 (default) or 30 minutes without a key press, Gimbo becomes a screensaver (*Gear › Ambient mode*, can be turned off):
 
 - **Background:** black, your chosen background dimmed, or a slideshow of the images of your continue watching titles
 - **Brightness** bright, medium or dark, optionally **darker at night** (10 pm–6 am)
-- Show or hide the **weather**, **clock moves** as burn-in protection: clock, weather and picture title glide slowly across the screen, the slideshow gently zooms and pans
+- Show or hide the **weather**, **clock moves** as burn-in protection: clock, weather and title (as the movie or series logo if the server has one) glide slowly across the screen, the slideshow gently zooms and pans
 - **Screen off after** 30 minutes, 1 or 2 hours or never; *Try it now* shows it right away
 
 <details>
@@ -197,13 +197,14 @@ After a while without a key press, Gimbo becomes a screensaver (*Gear › Ambien
 
 ![Continue watching](docs/en/weiterschauen.png)
 
-Each source gets its own row below the tiles. With two or more rows the home screen glides up as you scroll down,
-clock and weather shrink. Set up, reorder and switch off under *Gear › Continue watching*.
+Each source gets its own row below the tiles. When a row has focus, clock and weather shrink and the title's image
+fills the background; with two or more rows the home screen glides up as you scroll down.
+Set up, reorder and switch off under *Gear › Continue watching*.
 
 | Source | Setup | Opens |
 |---|---|---|
 | **Jellyfin** | Server is found on the home network, sign in with Quick Connect or password (Jellyfin 10.8 or newer) | the title directly in the Jellyfin app |
-| **Plex** | Enter the code at [plex.tv/link](https://plex.tv/link), the server is picked automatically | the Plex app |
+| **Plex** | Enter the code at [plex.tv/link](https://plex.tv/link), pick a server if you have several | the title in the Plex app |
 | **Emby** | Server is found on the home network, sign in with user and password | the Emby app |
 | **Kodi** | Allow *Settings › Services › Control › Allow remote control via HTTP* in Kodi, then enter address and port (usually `127.0.0.1:8080`) | Kodi and resumes playback |
 | **Recently used** | Nothing else, the setup script grants it | the app, for example Netflix, Disney+ or Prime Video |
@@ -258,6 +259,7 @@ adb connect <IP-of-the-TV>
 adb install -r Gimbo-TV-Home-Bridge.apk
 adb shell pm grant dev.hiarni.gimbo.bridge android.permission.READ_LOGS
 adb shell settings put secure enabled_accessibility_services dev.hiarni.gimbo.bridge/dev.hiarni.gimbo.bridge.BridgeService
+# replaces other active accessibility services; the setup script (--bridge) appends instead
 adb shell settings put secure accessibility_enabled 1
 ```
 
@@ -284,7 +286,7 @@ The Home Bridge runs on Android TV televisions from Android 5.1.
 Deutsch · English · Français · Español · Italiano · Português · Nederlands · Polski · Русский · 日本語
 
 Switch under *Gear › System › Language*. With "System" the launcher follows the Fire TV language; if it isn't
-available, English is shown. The translations are JSON files in
+available, English is shown. German and English live in the code, the other translations are JSON files in
 [`app/src/main/resources/i18n`](app/src/main/resources/i18n), improvements are welcome.
 
 ## Privacy
@@ -293,7 +295,8 @@ No account, no ads, no tracking. Data only leaves the Fire TV for:
 
 - **Weather:** the coordinates of the chosen location are sent to [Open-Meteo](https://open-meteo.com/); place search sends the name you type and the app language.
 - **Continue watching:** connections only to your own servers (Jellyfin, Emby, Kodi), for Plex also to plex.tv for
-  sign-in and the server list. Only access tokens and the last loaded list are stored locally. Usage statistics for
+  sign-in, the server list and, if the server can only be reached that way, the Plex relay. Only access tokens (for
+  Kodi user name and password) and the last loaded list are stored locally. Usage statistics for
   "Recently used" are only read on the Fire TV.
 - **Updates:** the latest version is looked up on GitHub and the APK is downloaded from there. Can be turned off
   under *Gear › Info › Check for updates automatically*.
@@ -308,7 +311,7 @@ transmitted. Backups stay as a file in the Download folder.
 ./gradlew assembleRelease
 ```
 
-Every push to `main` builds the APKs and publishes them as a release.
+Every push to `main` builds the APKs; a new version number is published as a release.
 
 ## License
 

@@ -142,6 +142,11 @@ object Plex {
         fun img(path: String?, w: Int, h: Int) = path?.takeIf { it.isNotBlank() }?.let {
             "$server/photo/:/transcode?width=$w&height=$h&minSize=1&upscale=1&url=${URLEncoder.encode(it, "UTF-8")}&X-Plex-Token=$token"
         }
+        // Neuere Plex-Server liefern das Logo in „Image“ (type clearLogo); direkt laden, das Transkodieren würde die
+        // Transparenz entfernen
+        val clearLogo = o.optJSONArray("Image")?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("type") == "clearLogo" }?.optString("url")
+        }?.takeIf { it.isNotBlank() }?.let { "$server$it" + (if ('?' in it) "&" else "?") + "X-Plex-Token=$token" }
         return if (type == "episode") {
             val season = o.optInt("parentIndex")
             val episode = o.optInt("index")
@@ -156,6 +161,7 @@ object Plex {
                 thumbUrl = img(o.optString("thumb").ifEmpty { o.optString("grandparentArt") }, 480, 270),
                 backdropUrl = img(o.optString("grandparentArt").ifEmpty { o.optString("art") }, 960, 540),
                 source = Source.Plex,
+                logoUrl = clearLogo,
             )
         } else {
             MediaItem(
@@ -167,6 +173,7 @@ object Plex {
                 thumbUrl = img(o.optString("art").ifEmpty { o.optString("thumb") }, 480, 270),
                 backdropUrl = img(o.optString("art"), 960, 540),
                 source = Source.Plex,
+                logoUrl = clearLogo,
             )
         }
     }

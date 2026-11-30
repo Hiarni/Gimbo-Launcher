@@ -52,8 +52,11 @@ object AppLauncher {
         return this
     }
 
+    // Aus der Einblendung startet Fire OS die Einstellungen erst nach der 5-s-Sperre; das Zeitfenster für den Umweg
+    // über die Startseite liefe dann ins Leere und würde nur ein erneutes Home verschlucken
     fun openSettings(context: Context) {
-        HomeWatchService.allowAmazonUntil = SystemClock.uptimeMillis() + 4_000
+        val fromOverlay = HomeOverlay.isShowing && !MainActivity.visible
+        if (!fromOverlay) HomeWatchService.allowAmazonUntil = SystemClock.uptimeMillis() + 4_000
         HomeOverlay.hideAfterLaunch()
         tryStart(context, Intent(Settings.ACTION_SETTINGS))
     }

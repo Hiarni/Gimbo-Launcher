@@ -436,6 +436,7 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var user by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var typedAddress by remember { mutableStateOf("") }
 
     LaunchedEffect(Unit) { servers = client.discover(context) }
 
@@ -507,14 +508,17 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
                     BasicText(trf("Suche {0} im Heimnetz …", "Searching for {0} on your home network …", name), style = RowValue.copy(color = Palette.TextDim))
                 } else {
                     list.forEachIndexed { i, s ->
-                        SheetRow(s.name, value = s.address.substringAfter("://"), autoFocus = i == 0) { select(s.address, s.name) }
+                        SheetRow(s.name, value = s.address.substringAfter("://"), autoFocus = i == 0 && !TextEditing.active) { select(s.address, s.name) }
                     }
                     if (list.isEmpty()) {
                         BasicText(tr("Kein Server gefunden. Adresse selbst eingeben:", "No server found. Enter the address manually:"), style = RowValue.copy(color = Palette.TextDim))
                     }
                 }
-                NameRow(tr("Adresse eingeben", "Enter address"), value = tr("z. B. 192.168.178.20", "e.g. 192.168.178.20"), initialText = "") { input ->
-                    if (input.isNotBlank() && !input.startsWith(tr("z. B.", "e.g."))) select(client.normalize(input), null)
+                NameRow(tr("Adresse eingeben", "Enter address"), value = typedAddress.ifEmpty { tr("z. B. 192.168.178.20", "e.g. 192.168.178.20") }, initialText = typedAddress) { input ->
+                    if (input.isNotBlank() && !input.startsWith(tr("z. B.", "e.g."))) {
+                        typedAddress = input.trim()
+                        select(client.normalize(input), null)
+                    }
                 }
             }
 

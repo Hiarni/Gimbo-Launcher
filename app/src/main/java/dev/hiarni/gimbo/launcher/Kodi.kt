@@ -144,6 +144,7 @@ object Kodi {
                 thumbUrl = img("thumb", "tvshow.fanart", "tvshow.landscape"),
                 backdropUrl = img("tvshow.fanart", "fanart"),
                 source = Source.Kodi,
+                logoUrl = img("tvshow.clearlogo", "clearlogo"),
                 ref = "episodeid:" + o.getInt("episodeid"),
             )
         } else {
@@ -155,6 +156,7 @@ object Kodi {
                 thumbUrl = img("fanart", "landscape", "thumb", "poster"),
                 backdropUrl = img("fanart"),
                 source = Source.Kodi,
+                logoUrl = img("clearlogo"),
                 ref = "movieid:" + o.getInt("movieid"),
             )
         }

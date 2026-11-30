@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.animation.AnimatedVisibility
@@ -301,11 +302,23 @@ fun LauncherScreen(
             runCatching { tileListState.scrollToItem(index) }
             withFrameNanos { }
         }
+        // Halb im Rand verschwunden (z. B. nach Verschieben an den Anfang oder das Ende): ganz ins Bild holen
+        val info = tileListState.layoutInfo
+        info.visibleItemsInfo.firstOrNull { it.index == index }?.let { item ->
+            val end = info.viewportEndOffset - info.afterContentPadding
+            val shift = when {
+                item.offset < 0 -> item.offset.toFloat()
+                item.offset + item.size > end -> (item.offset + item.size - end).toFloat()
+                else -> 0f
+            }
+            if (shift != 0f) runCatching { tileListState.animateScrollBy(shift) }
+        }
         runCatching { requesters[id]?.requestFocus() }
     }
 
     var lastInput by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     var ambient by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
     var swallowWake by remember { mutableStateOf(false) }
     fun resetForHome() {
         // Wunsch aus der Einblendung (z. B. Alle Apps): kommt erst mit dem Launcher nach der 5-s-Sperre an
@@ -711,21 +724,34 @@ fun LauncherScreen(
                                 push(Sheet.Edit(tile.id))
                             },
                             onImportImage = { forId, uri ->
+                                // Doppeltes OK während des Imports ignorieren (der Stick braucht dafür 1–2 s)
+                                if (importing) return@SheetHost
+                                importing = true
                                 scope.launch {
                                     val id = forId ?: "backdrop"
-                                    val path = withContext(Dispatchers.IO) {
-                                        if (forId == null) TileImages.import(context, uri, id, 1920, 1080)
-                                        else TileImages.import(context, uri, id)
+                                    val path = try {
+                                        withContext(Dispatchers.IO) {
+                                            if (forId == null) TileImages.import(context, uri, id, 1920, 1080)
+                                            else TileImages.import(context, uri, id)
+                                        }
+                                    } finally {
+                                        importing = false
+                                    }
+                                    if (path == null) {
+                                        android.widget.Toast.makeText(context, tr("Bild konnte nicht geladen werden", "Couldn't load the picture"), android.widget.Toast.LENGTH_LONG).show()
                                     }
                                     if (path != null) {
                                         val cfg = latest
-                                        if (forId == null) {
-                                            onConfigChange(cfg.copy(backdrop = Backdrop.Bild, backdropImage = path))
+                                        val next = if (forId == null) {
+                                            cfg.copy(backdrop = Backdrop.Bild, backdropImage = path)
                                         } else {
-                                            onConfigChange(cfg.copy(tiles = cfg.tiles.map {
+                                            cfg.copy(tiles = cfg.tiles.map {
                                                 if (it.id == forId) it.copy(imagePath = path, style = TileStyle.Image) else it
-                                            }))
+                                            })
                                         }
+                                        onConfigChange(next)
+                                        // Ersetzte Bilder erst jetzt wegräumen, wo die Einstellungen aufs neue zeigen
+                                        withContext(Dispatchers.IO) { TileImages.sweep(context, next) }
                                     }
                                     if (sheets.lastOrNull() == Sheet.PickImage(forId)) pop()
                                 }
@@ -1183,7 +1209,8 @@ internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weat
             delay(120_000)
         }
     }
-    val image = if (backdrop == Backdrop.Bild) rememberBackdropImage(config.backdropImage, config.backdropBlur) else null
+    // Ohne eigenes Bild mit null aufrufen: gibt das große Bild im Zwischenspeicher frei
+    val image = rememberBackdropImage(config.backdropImage.takeIf { backdrop == Backdrop.Bild }, config.backdropBlur)
     val scene = when (backdrop) {
         Backdrop.Follow -> follow
         Backdrop.Tageszeit -> daytime

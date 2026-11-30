@@ -49,6 +49,8 @@ data class MediaItem(
     val backdropUrl: String?,
     val source: Source = Source.Jellyfin,
     val ref: String = id,
+    // Schriftzug des Films/der Serie (durchsichtiges PNG), für den Ruhemodus
+    val logoUrl: String? = null,
 ) {
     val key: String get() = "${source.name}:$id"
 }
@@ -80,9 +82,13 @@ object MediaImages {
     // clear = true: auch die gemerkten 404-Adressen neu versuchen (nach Netz- oder Serverausfall);
     // sonst nur leere Karten erneut laden lassen
     fun retryFailed(clear: Boolean = true) {
+        val anyMissing = missed.isNotEmpty() || (clear && failed.isNotEmpty())
         if (clear) failed.clear()
-        android.os.Handler(android.os.Looper.getMainLooper()).post { generation++ }
+        if (anyMissing) android.os.Handler(android.os.Looper.getMainLooper()).post { generation++ }
     }
+
+    // Adressen, deren Bild zuletzt nicht geladen werden konnte (Netz, Server weg, 404)
+    private val missed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     private fun recentlyFailed(url: String): Boolean {
         val at = failed[url] ?: return false
@@ -104,11 +110,17 @@ object MediaImages {
         cache.put(url, bitmap)
     }
 
+    // Für welche Breite ein Bild geladen wurde: die Diashow (960) bekommt nicht das kleine Kartenbild (520)
+    private val loadedFor = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
     suspend fun image(context: Context, url: String, maxWidth: Int = 960): Bitmap? = withContext(Dispatchers.IO) {
-        cache.get(url) ?: load(context, url, maxWidth = maxWidth)?.also {
+        val cached = cache.get(url)
+        if (cached != null && (loadedFor[url] ?: maxWidth) >= maxWidth) return@withContext cached
+        load(context, url, maxWidth = maxWidth)?.also {
             it.prepareToDraw()
             cache.put(url, it)
-        }
+            loadedFor[url] = maxWidth
+        } ?: cached
     }
 
     suspend fun backdrop(context: Context, url: String): Bitmap? {
@@ -152,7 +164,7 @@ object MediaImages {
             } finally {
                 c.disconnect()
             }
-        }.getOrNull()
+        }.getOrNull().also { if (it == null) missed.add(url) else missed.remove(url) }
     }
 }
 
@@ -274,7 +286,8 @@ object Shelves {
         list.forEach { i ->
             put(
                 JSONObject().put("id", i.id).put("title", i.title).put("subtitle", i.subtitle).put("progress", i.progress.toDouble())
-                    .put("thumb", i.thumbUrl ?: "").put("backdrop", i.backdropUrl ?: "").put("ref", i.ref),
+                    .put("thumb", i.thumbUrl ?: "").put("backdrop", i.backdropUrl ?: "").put("ref", i.ref)
+                    .put("logo", i.logoUrl ?: ""),
             )
         }
     }.toString()
@@ -293,6 +306,7 @@ object Shelves {
                 backdropUrl = o.optString("backdrop").ifEmpty { null },
                 source = source,
                 ref = o.optString("ref").ifEmpty { o.getString("id") },
+                logoUrl = o.optString("logo").ifEmpty { null },
             )
         }
     }

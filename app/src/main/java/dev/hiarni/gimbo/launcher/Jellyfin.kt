@@ -211,7 +211,7 @@ open class MediaServerClient(
     suspend fun fetchItems(context: Context, limit: Int = 10): List<MediaItem>? = withContext(Dispatchers.IO) {
         val account = account(context) ?: return@withContext null
         val auth = authHeader(context, account.token)
-        val fields = "&Fields=PrimaryImageAspectRatio,UserData&EnableImageTypes=Primary,Backdrop,Thumb&ImageTypeLimit=1"
+        val fields = "&Fields=PrimaryImageAspectRatio,UserData&EnableImageTypes=Primary,Backdrop,Thumb,Logo&ImageTypeLimit=1"
         val newApi = if (source == Source.Jellyfin) {
             getItems("${account.server}/UserItems/Resume?userId=${account.userId}&Limit=$limit&MediaTypes=Video$fields", auth)
         } else {
@@ -271,6 +271,8 @@ open class MediaServerClient(
         val key = if (source == Source.Emby) "&api_key=$token" else ""
         fun img(itemId: String, type: String, tag: String?, width: Int) =
             "$server/Items/$itemId/Images/$type?fillWidth=$width&maxWidth=$width&quality=85" + (tag?.let { "&tag=$it" } ?: "") + key
+        // Logos als PNG anfordern, damit die Transparenz bleibt
+        fun logo(itemId: String, tag: String) = "$server/Items/$itemId/Images/Logo?maxWidth=600&format=Png&tag=$tag$key"
 
         return if (type == "Episode") {
             val season = o.optInt("ParentIndexNumber", 0)
@@ -291,6 +293,8 @@ open class MediaServerClient(
                         ?.let { img(it, "Thumb", o.optString("ParentThumbImageTag"), 480) },
                 backdropUrl = parentBackdropId.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 960) },
                 source = source,
+                logoUrl = o.optString("ParentLogoItemId").ifEmpty { o.optString("SeriesId") }.takeIf { it.isNotEmpty() }
+                    ?.let { pid -> o.optString("ParentLogoImageTag").takeIf { it.isNotEmpty() }?.let { logo(pid, it) } },
             )
         } else {
             val backdropTag = backdrops?.optString(0)?.takeIf { it.isNotEmpty() }
@@ -307,6 +311,7 @@ open class MediaServerClient(
                 },
                 backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 960) },
                 source = source,
+                logoUrl = imageTags?.optString("Logo")?.takeIf { it.isNotEmpty() }?.let { logo(id, it) },
             )
         }
     }

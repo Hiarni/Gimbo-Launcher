@@ -28,7 +28,10 @@ class HomeWatchService : Service() {
     @Volatile private var process: Process? = null
     private val main = Handler(Looper.getMainLooper())
     private var lastTrigger = 0L
+    // Verzögerter Weg (Start durch eine App): wird abgebrochen, wenn gleich danach etwas anderes startet.
+    // Die echte Home-Taste läuft über einen eigenen Runnable, damit eine direkt folgende START-Zeile sie nicht verschluckt.
     private val pendingHome = Runnable { onAmazonHome() }
+    private val instantHome = Runnable { onAmazonHome() }
     private val settingsUids by lazy {
         SETTINGS_PACKAGES.mapNotNull { pkg -> runCatching { packageManager.getApplicationInfo(pkg, 0).uid }.getOrNull() }.toSet()
     }
@@ -108,7 +111,7 @@ class HomeWatchService : Service() {
     private fun watchLoop() {
         while (running) {
             try {
-                val p = ProcessBuilder("logcat", "-v", "brief", "-T", "1", "ActivityManager:I", "ActivityTaskManager:I", "*:S")
+                val p = ProcessBuilder("logcat", "-b", "system", "-v", "brief", "-T", "1", "ActivityManager:I", "ActivityTaskManager:I", "*:S")
                     .redirectErrorStream(true)
                     .start()
                 process = p
@@ -141,7 +144,7 @@ class HomeWatchService : Service() {
             main.removeCallbacks(pendingHome)
             val uid = UID.find(line)?.groupValues?.get(1)?.toIntOrNull()
             when {
-                uid == null || uid < android.os.Process.FIRST_APPLICATION_UID -> main.post(pendingHome)
+                uid == null || uid < android.os.Process.FIRST_APPLICATION_UID -> main.post(instantHome)
                 uid in settingsUids -> Unit
                 else -> main.postDelayed(pendingHome, APP_HOME_DELAY_MS)
             }
@@ -235,7 +238,8 @@ class HomeWatchService : Service() {
 
         private val mainHandler = Handler(Looper.getMainLooper())
         private var deferredContext: Context? = null
-        private val deferredStart = Runnable { deferredContext?.let(::openLauncher) }
+        // Ist Gimbo schon vorne (z. B. von Hand geöffnet), kein zweiter Start: der würde offene Menüs schließen
+        private val deferredStart = Runnable { if (!MainActivity.visible) deferredContext?.let(::openLauncher) }
 
         // Nach der Home-Taste hält Fire OS jeden App-Wechsel aus dem Hintergrund 5 s zurück (auch per ADB an sich
         // selbst oder per Wecker nicht zu umgehen). Bis dahin zeigt die Einblendung den Launcher. Gimbo meldet seinen

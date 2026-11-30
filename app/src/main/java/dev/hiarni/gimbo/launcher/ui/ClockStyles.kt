@@ -100,23 +100,32 @@ internal fun rememberClockInfo(): ClockInfo {
     val context = LocalContext.current
     // Ändert sich Zeitzone, Uhrzeit oder Datum im System, alles neu rechnen (die Formatierer merken sich die Zeitzone)
     var zone by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // Minutentakt und Einschalten des Bildschirms vom System: nach dem Standby stimmt die Uhr sofort
+    var tick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     androidx.compose.runtime.DisposableEffect(context) {
         val app = context.applicationContext
         val receiver = object : android.content.BroadcastReceiver() {
             override fun onReceive(c: android.content.Context, intent: android.content.Intent) {
-                java.util.TimeZone.setDefault(null)
-                zone++
+                when (intent.action) {
+                    android.content.Intent.ACTION_TIME_TICK, android.content.Intent.ACTION_SCREEN_ON -> tick++
+                    else -> {
+                        java.util.TimeZone.setDefault(null)
+                        zone++
+                    }
+                }
             }
         }
         val filter = android.content.IntentFilter().apply {
             addAction(android.content.Intent.ACTION_TIMEZONE_CHANGED)
             addAction(android.content.Intent.ACTION_TIME_CHANGED)
             addAction(android.content.Intent.ACTION_DATE_CHANGED)
+            addAction(android.content.Intent.ACTION_TIME_TICK)
+            addAction(android.content.Intent.ACTION_SCREEN_ON)
         }
         runCatching { androidx.core.content.ContextCompat.registerReceiver(app, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED) }
         onDispose { runCatching { app.unregisterReceiver(receiver) } }
     }
-    val now by produceState(System.currentTimeMillis(), zone) {
+    val now by produceState(System.currentTimeMillis(), zone, tick) {
         while (true) {
             val ms = System.currentTimeMillis()
             value = ms

@@ -76,13 +76,23 @@ internal fun AmbientLayer(
     val wander = config.ambientWander
     val time = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     val phase = remember { FloatArray(6) { Random.nextFloat() * TAU } }
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
     LaunchedEffect(wander) {
         time.longValue = 0L
         if (!wander) return@LaunchedEffect
-        val start = android.os.SystemClock.uptimeMillis()
+        var last = android.os.SystemClock.uptimeMillis()
+        var t = 0L
         while (true) {
+            if (!window.isWindowFocused) {
+                delay(500)
+                last = android.os.SystemClock.uptimeMillis()
+                continue
+            }
             androidx.compose.runtime.withFrameMillis { }
-            time.longValue = android.os.SystemClock.uptimeMillis() - start
+            val now = android.os.SystemClock.uptimeMillis()
+            t += (now - last).coerceAtMost(500L)
+            last = now
+            time.longValue = t
             delay(AMBIENT_FRAME_MS)
         }
     }
@@ -139,7 +149,10 @@ internal fun AmbientLayer(
         }
         when (config.ambientBackground) {
             dev.hiarni.gimbo.launcher.AmbientBackground.Schwarz -> Unit
-            dev.hiarni.gimbo.launcher.AmbientBackground.Hintergrund -> Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = 0.55f * brightness }) {
+            dev.hiarni.gimbo.launcher.AmbientBackground.Hintergrund -> Box(Modifier.fillMaxSize().graphicsLayer {
+                this.alpha = 0.55f * brightness
+                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+            }) {
                 BackdropLayer(config, null, weather)
             }
             dev.hiarni.gimbo.launcher.AmbientBackground.Medien -> if (slide != null) AmbientSlide(slide, brightness, wander, time, phase)
@@ -155,6 +168,7 @@ internal fun AmbientLayer(
                         translationY = reachY.value * drift(t, 139f, 229f, phase[2], phase[3])
                     }
                     this.alpha = 0.9f * brightness + 0.1f
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -165,18 +179,44 @@ internal fun AmbientLayer(
                     WeatherMini(weather, config.colorIcons)
                 }
                 if (slide != null) {
-                    Spacer(Modifier.height(14.dp))
-                    androidx.compose.animation.Crossfade(targetState = slide.title, animationSpec = tween(2_000), label = "ambientTitle") { title ->
-                        BasicText(
-                            title,
-                            style = TextStyle(fontFamily = Inter, fontSize = 18.sp, color = Color.White.copy(alpha = 0.6f),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 520.dp),
-                        )
-                    }
+                    Spacer(Modifier.height(18.dp))
+                    AmbientTitle(slide)
                 }
+            }
+        }
+    }
+}
+
+// Titel unter Uhr und Wetter: das Logo des Films bzw. der Serie, wenn der Server eins hat, sonst der Name als Text.
+// Wechsel weich überblendet wie die Bilder; ändert sich dabei die Höhe, führt die Gruppe ihren Spielraum weich nach.
+@Composable
+private fun AmbientTitle(item: dev.hiarni.gimbo.launcher.MediaItem) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val logo by produceState<androidx.compose.ui.graphics.ImageBitmap?>(
+        item.logoUrl?.let(dev.hiarni.gimbo.launcher.MediaImages::peek)?.asImageBitmap(), item.logoUrl,
+    ) {
+        val url = item.logoUrl
+        value = if (url == null) null else dev.hiarni.gimbo.launcher.MediaImages.image(context, url, maxWidth = 600)?.asImageBitmap()
+    }
+    androidx.compose.animation.Crossfade(
+        targetState = item.title to logo, animationSpec = tween(2_000), label = "ambientTitle",
+        modifier = Modifier.widthIn(max = 420.dp),
+    ) { (title, img) ->
+        Box(Modifier.height(if (img != null) 84.dp else 30.dp), contentAlignment = Alignment.Center) {
+            if (img != null) {
+                androidx.compose.foundation.Image(
+                    img, contentDescription = title,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier.height(84.dp).widthIn(max = 420.dp).graphicsLayer { alpha = 0.92f },
+                )
+            } else {
+                BasicText(
+                    title,
+                    style = TextStyle(fontFamily = Inter, fontSize = 18.sp, color = Color.White.copy(alpha = 0.6f),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -196,9 +236,13 @@ private fun AmbientSlide(
     val first = (item.backdropUrl ?: item.thumbUrl)?.let(dev.hiarni.gimbo.launcher.MediaImages::peek)?.asImageBitmap()
     val image by produceState(first, item) {
         val url = item.backdropUrl ?: item.thumbUrl ?: return@produceState
-        value = (dev.hiarni.gimbo.launcher.MediaImages.peek(url) ?: dev.hiarni.gimbo.launcher.MediaImages.image(context, url))?.asImageBitmap()
+        // erst sofort das vorhandene (evtl. kleine Karten-)Bild, dann in voller Breite
+        dev.hiarni.gimbo.launcher.MediaImages.image(context, url)?.let { value = it.asImageBitmap() }
     }
-    Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = 0.6f * brightness }) {
+    Box(Modifier.fillMaxSize().graphicsLayer {
+        this.alpha = 0.6f * brightness
+        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+    }) {
         androidx.compose.animation.Crossfade(
             targetState = image, animationSpec = tween(2_000), label = "ambientSlide",
             modifier = Modifier.fillMaxSize().graphicsLayer {

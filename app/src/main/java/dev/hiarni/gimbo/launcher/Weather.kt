@@ -29,8 +29,15 @@ data class Weather(
     fun minuteOfDay(now: Long = System.currentTimeMillis()): Int? =
         utcOffsetMs?.let { (((now + it) % 86_400_000L + 86_400_000L) % 86_400_000L / 60_000L).toInt() }
 
+    @Transient private var daysCache: Triple<String, String, List<DayForecast>>? = null
+
     val days: List<DayForecast> get() {
         val today = isoToday(utcOffsetMs)
+        daysCache?.let { (d, lang, list) -> if (d == today && lang == I18n.code) return list }
+        return computeDays(today).also { daysCache = Triple(today, I18n.code, it) }
+    }
+
+    private fun computeDays(today: String): List<DayForecast> {
         return allDays.filter { it.date.isEmpty() || it.date >= today }
             .map { d ->
                 when {

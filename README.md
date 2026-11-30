@@ -94,7 +94,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
   eine Einblendung, die sich genauso bedienen lässt; was man dort wählt, öffnet sich und bleibt vorne.
 - **Updates** holt sich Gimbo selbst von GitHub, oben rechts erscheint dann „Update“. Fire OS fragt einmal zur
   Bestätigung, Einstellungen und Kacheln bleiben erhalten. Von Hand: *Zahnrad › Info › Updates*.
-- **Fire-TV-Einstellungen** öffnen über *Zahnrad › Fire-TV-Einstellungen* oder die Kachel „Einstellungen“ in Alle Apps,
+- **Fire-TV-Einstellungen** öffnen über *Zahnrad › System › Fire-TV-Einstellungen* oder die Kachel „Einstellungen“ in Alle Apps,
   auch per Alexa.
 - **Uhrzeit falsch?** Gimbo nimmt Zeit und Zeitzone von Fire OS: *Einstellungen › Präferenzen › Zeitzone*.
 
@@ -105,7 +105,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 
 | Was passiert | Lösung |
 |---|---|
-| Home öffnet weiter die Amazon-Startseite | *Einrichtung prüfen* in Gimbo ansehen und das Einrichtungsskript erneut starten. |
+| Home öffnet weiter die Amazon-Startseite | Fehlt eine Freigabe, steht oben rechts „Home-Taste einrichten“: *Einrichtung prüfen* ansehen und das Einrichtungsskript erneut starten. |
 | Nach Home kommt erst kurz die Amazon-Startseite | Die Einblendung fehlt: Skript erneut starten oder `appops set … SYSTEM_ALERT_WINDOW allow`. |
 | Nach einem Fire-OS-Update geht Home nicht mehr | Fire OS setzt Freigaben manchmal zurück: Skript erneut starten. |
 | „Zuletzt genutzt“ bleibt leer | Freigabe `GET_USAGE_STATS` fehlt, siehe *Einrichtung prüfen*. |
@@ -117,19 +117,19 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 
 | | |
 |---|---|
-| **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Gimbo, Banner, Icon, Glas, eigenes Bild) |
+| **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Icon, Glas, eigenes Bild, Banner wenn die App eines hat, Gimbo-Kacheln für Jellyfin und SmartTube), frei verschiebbar |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
 | **Hintergründe** | 13 zur Wahl, darunter Tageszeit nach dem echten Sonnenstand und ein eigenes Bild, mit Vorschau beim Aussuchen |
 | **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
 | **Ruhemodus** | Gimbos Bildschirmschoner: Uhr und Wetter auf Schwarz, dem Hintergrund oder einer Diashow aus Weiterschauen |
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, umbenennen, ausblenden und deinstallieren |
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |
-| **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite und sind stufenlos skalierbar |
+| **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite; Kacheln, Uhr, Wetter und Weiterschauen einzeln stufenlos skalierbar |
 | **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner |
-| **Updates & Einrichtung** | Neue Versionen direkt aus der App, *Einrichtung prüfen* zeigt fehlende Freigaben samt Befehl |
+| **Updates & Einrichtung** | Neue Versionen direkt aus der App, *Einrichtung prüfen* zeigt, was fehlt, samt Skriptaufruf |
 | **10 Sprachen** | Alle Texte, Datum und Wortuhr in der gewählten Sprache |
 
-Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App, das Zahnrad die Einstellungen.
+Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App (Bearbeiten, Verschieben, Entfernen), das Zahnrad die Einstellungen, das Raster daneben Alle Apps.
 
 <details>
 <summary><b>Alle 15 Uhr-Stile</b></summary>
@@ -179,11 +179,11 @@ weichgezeichnet). Die Farbflächen treiben langsam und halten still, solange man
 
 ### Ruhemodus
 
-Nach einer Weile ohne Tastendruck wird Gimbo zum Bildschirmschoner (*Zahnrad › Ruhemodus*):
+Nach 5, 10 (Standard) oder 30 Minuten ohne Tastendruck wird Gimbo zum Bildschirmschoner (*Zahnrad › Ruhemodus*, abschaltbar):
 
 - **Hintergrund:** Schwarz, der gewählte Hintergrund gedimmt oder eine Diashow aus den Bildern deiner Weiterschauen-Titel
 - **Helligkeit** hell, mittel oder dunkel, auf Wunsch **nachts dunkler** (22–6 Uhr)
-- **Wetter** ein- oder ausblenden, **Uhr wandert** als Einbrennschutz: Uhr, Wetter und Bildtitel gleiten ständig langsam über den Bildschirm, die Diashow zoomt und schwenkt sanft
+- **Wetter** ein- oder ausblenden, **Uhr wandert** als Einbrennschutz: Uhr, Wetter und Titel (als Logo des Films oder der Serie, wenn der Server eins hat) gleiten ständig langsam über den Bildschirm, die Diashow zoomt und schwenkt sanft
 - **Bildschirm aus nach** 30 Minuten, 1 oder 2 Stunden oder nie; *Jetzt ansehen* zeigt ihn sofort
 
 <details>
@@ -199,13 +199,14 @@ Nach einer Weile ohne Tastendruck wird Gimbo zum Bildschirmschoner (*Zahnrad ›
 
 ![Weiterschauen](docs/weiterschauen.png)
 
-Jede Quelle bekommt eine eigene Reihe unter den Kacheln. Ab zwei Reihen gleitet die Startseite beim Hinunterscrollen
-nach oben, Uhr und Wetter werden klein. Einrichten, umsortieren und abschalten unter *Zahnrad › Weiterschauen*.
+Jede Quelle bekommt eine eigene Reihe unter den Kacheln. Steht der Fokus in einer Reihe, werden Uhr und Wetter klein und
+das Bild des Titels füllt den Hintergrund; ab zwei Reihen gleitet die Startseite beim Hinunterscrollen nach oben.
+Einrichten, umsortieren und abschalten unter *Zahnrad › Weiterschauen*.
 
 | Quelle | Einrichtung | Öffnet |
 |---|---|---|
 | **Jellyfin** | Server wird im Heimnetz gefunden, Anmeldung per Quick Connect oder Passwort (ab Jellyfin 10.8) | den Titel direkt in der Jellyfin-App |
-| **Plex** | Code auf [plex.tv/link](https://plex.tv/link) eingeben, der Server wird automatisch gewählt | die Plex-App |
+| **Plex** | Code auf [plex.tv/link](https://plex.tv/link) eingeben, bei mehreren Servern einen wählen | den Titel in der Plex-App |
 | **Emby** | Server wird im Heimnetz gefunden, Anmeldung mit Benutzer und Passwort | die Emby-App |
 | **Kodi** | In Kodi *Einstellungen › Dienste › Steuerung › Fernsteuerung über HTTP* erlauben, dann Adresse und Port eintragen (meist `127.0.0.1:8080`) | Kodi und setzt die Wiedergabe fort |
 | **Zuletzt genutzt** | Nichts weiter, die Freigabe setzt das Einrichtungsskript | die App, zum Beispiel Netflix, Disney+ oder Prime Video |
@@ -260,6 +261,7 @@ adb connect <IP-des-Fernsehers>
 adb install -r Gimbo-TV-Home-Bridge.apk
 adb shell pm grant dev.hiarni.gimbo.bridge android.permission.READ_LOGS
 adb shell settings put secure enabled_accessibility_services dev.hiarni.gimbo.bridge/dev.hiarni.gimbo.bridge.BridgeService
+# ersetzt andere aktive Bedienungshilfen; das Einrichtungsskript (--bridge) hängt sie stattdessen an
 adb shell settings put secure accessibility_enabled 1
 ```
 
@@ -286,7 +288,7 @@ auch dort laufen. Die Home-Brücke läuft auf Android-TV-Fernsehern ab Android 5
 Deutsch · English · Français · Español · Italiano · Português · Nederlands · Polski · Русский · 日本語
 
 Umschalten unter *Zahnrad › System › Sprache*. Mit „System“ folgt der Launcher der Sprache des Fire TV; ist sie nicht
-dabei, erscheint Englisch. Die Übersetzungen liegen als JSON-Dateien in
+dabei, erscheint Englisch. Deutsch und Englisch stehen im Code, die übrigen Übersetzungen liegen als JSON-Dateien in
 [`app/src/main/resources/i18n`](app/src/main/resources/i18n), Verbesserungen sind willkommen.
 
 ## Datenschutz
@@ -295,7 +297,8 @@ Kein Konto, keine Werbung, kein Tracking. Daten verlassen den Fire TV nur für:
 
 - **Wetter:** Die Koordinaten des gewählten Orts gehen an [Open-Meteo](https://open-meteo.com/), bei der Ortssuche der eingegebene Name und die App-Sprache.
 - **Weiterschauen:** Verbindungen nur zu den eigenen Servern (Jellyfin, Emby, Kodi), bei Plex zusätzlich zu plex.tv
-  für Anmeldung und Serverliste. Lokal gespeichert werden nur Zugangsschlüssel und die zuletzt geladene Liste.
+  für Anmeldung, Serverliste und, wenn der Server nur so erreichbar ist, die Plex-Weiterleitung. Lokal gespeichert
+  werden nur Zugangsschlüssel (bei Kodi Benutzer und Passwort) und die zuletzt geladene Liste.
   Die Nutzungsstatistik für „Zuletzt genutzt“ wird nur auf dem Fire TV gelesen.
 - **Updates:** Abfrage der neuesten Version bei GitHub und Download des APK von dort. Abschaltbar unter *Zahnrad ›
   Info › Automatisch nach Updates suchen*.
@@ -310,7 +313,7 @@ gespeichert noch übertragen. Sicherungen bleiben als Datei im Download-Ordner.
 ./gradlew assembleRelease
 ```
 
-Jeder Push auf `main` baut die APKs und veröffentlicht sie als Release.
+Jeder Push auf `main` baut die APKs; eine neue Versionsnummer erscheint als Release.
 
 ## Lizenz
 

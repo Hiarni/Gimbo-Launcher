@@ -368,7 +368,8 @@
   "Never": "しない",
   "Fire OS then never turns the screen off; moving clock protects against burn-in": "Fire OSは画面をオフにしなくなります。時計の移動で焼き付きを防ぎます",
   "Log access missing": "ログへのアクセスがありません",
-  "Shows the images of your continue watching titles one after another": "続きを観るタイトルの画像を順番に表示"
+  "Shows the images of your continue watching titles one after another": "続きを観るタイトルの画像を順番に表示",
+  "Couldn't load the picture": "画像を読み込めませんでした"
  },
  "wordclock": {
   "prefix": "",

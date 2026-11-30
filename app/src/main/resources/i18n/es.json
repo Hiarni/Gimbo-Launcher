@@ -368,7 +368,8 @@
   "Never": "Nunca",
   "Fire OS then never turns the screen off; moving clock protects against burn-in": "Fire OS ya no apagará la pantalla; el reloj móvil protege contra el quemado",
   "Log access missing": "Falta el acceso al registro",
-  "Shows the images of your continue watching titles one after another": "Muestra una tras otra las imágenes de tus títulos para seguir viendo"
+  "Shows the images of your continue watching titles one after another": "Muestra una tras otra las imágenes de tus títulos para seguir viendo",
+  "Couldn't load the picture": "No se pudo cargar la imagen"
  },
  "wordclock": {
   "prefix": "",

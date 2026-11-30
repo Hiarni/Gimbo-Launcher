@@ -448,7 +448,7 @@ fun SettingsSheet(
         )
 
         SheetSection(tr("System", "System"))
-        SheetRow(tr("Sprache", "Language"), value = config.language.label, onClick = onPickLanguage)
+        SheetRow(tr("Sprache", "Language"), value = config.language.label, focusKey = "language", onClick = onPickLanguage)
         ToggleRow(tr("Töne", "Sounds"), config.sounds) { onChange(config.copy(sounds = it)) }
         ToggleRow(tr("Nach Home zur ersten Kachel", "Go to the first tile after Home"), config.homeToFirst) { onChange(config.copy(homeToFirst = it)) }
         SheetRow(tr("Einstellungen sichern", "Back up settings"), value = tr("Download-Ordner", "Download folder"), onClick = onExport)
@@ -565,6 +565,7 @@ fun InputSettingsSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Uni
                 input.fullTitle,
                 value = if (input.hidden) tr("Ausgeblendet", "Hidden") else input.stateLabel,
                 autoFocus = i == 0,
+                focusKey = "input:${input.id}",
                 onClick = { onEdit(input) },
             )
         }

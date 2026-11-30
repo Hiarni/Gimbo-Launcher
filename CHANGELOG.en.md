@@ -12,6 +12,35 @@
 
 </div>
 
+## 1.22.0
+
+- Ambient mode with movie logos: instead of the title as text, the movie or series logo appears below the clock (Jellyfin, Emby, Kodi and Plex, if the server has one)
+- Second thorough bug check: own pictures, Home button, navigation and performance on weak sticks improved
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-14.svg" alt="14 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Pictures-EC4899?style=flat-square" alt="Pictures"></picture> | Large photos (12–16 MP) as background no longer crash older sticks |
+| <picture><img src="https://img.shields.io/badge/Pictures-EC4899?style=flat-square" alt="Pictures"></picture> | Portrait photos appear the right way up |
+| <picture><img src="https://img.shields.io/badge/Pictures-EC4899?style=flat-square" alt="Pictures"></picture> | Pictures with a transparent background stay transparent, pressing OK twice while picking no longer deletes a picture, a message appears if a picture can't be loaded |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | Replaced pictures and leftovers of old backups are cleaned up; damaged settings are set aside for rescue instead of being silently overwritten |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Home is no longer occasionally swallowed when another system message follows right after it |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | A view picked in the overlay (e.g. All apps) no longer pops up unexpectedly later after pressing Home again |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Settings opened from the overlay no longer swallow another Home; if Gimbo is already open, the delayed start no longer closes menus |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | The clock is right immediately after standby |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | Backgrounds and ambient mode stop working while the Fire OS screensaver covers them; ambient mode draws more efficiently |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | Less work on every key press and in the background: Home detection only reads system messages, no duplicate picture downloads |
+| <picture><img src="https://img.shields.io/badge/Navigation-3B82F6?style=flat-square" alt="Navigation"></picture> | While moving, the tile always stays fully on screen |
+| <picture><img src="https://img.shields.io/badge/Navigation-3B82F6?style=flat-square" alt="Navigation"></picture> | After changing the language or renaming an HDMI input, focus stays on the row |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | When setting up a server, the search no longer steals focus from the address field, the typed address is kept after an error |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | The ambient slideshow uses full-size pictures instead of the small card images |
+
+</details>
+
 ## 1.21.2
 
 - Thorough bug check of the whole launcher: ambient mode, time-of-day background, Plex, Kodi and backup work more reliably, ambient mode needs much less power on weak sticks

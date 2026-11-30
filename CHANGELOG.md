@@ -12,6 +12,35 @@
 
 </div>
 
+## 1.22.0
+
+- Ruhemodus mit Filmlogo: Statt des Titels als Text steht das Logo des Films oder der Serie unter der Uhr (Jellyfin, Emby, Kodi und Plex, wenn der Server eins hat)
+- Zweite gründliche Fehlerprüfung: eigene Bilder, Home-Taste, Bedienung und Leistung auf schwachen Sticks verbessert
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-14.svg" alt="14 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Bilder-EC4899?style=flat-square" alt="Bilder"></picture> | Große Fotos (12–16 MP) als Hintergrund bringen ältere Sticks nicht mehr zum Absturz |
+| <picture><img src="https://img.shields.io/badge/Bilder-EC4899?style=flat-square" alt="Bilder"></picture> | Hochformat-Fotos erscheinen richtig gedreht |
+| <picture><img src="https://img.shields.io/badge/Bilder-EC4899?style=flat-square" alt="Bilder"></picture> | Bilder mit durchsichtigem Hintergrund bleiben durchsichtig, doppeltes OK beim Auswählen löscht kein Bild mehr, eine Meldung erscheint, wenn sich ein Bild nicht laden lässt |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Ersetzte Bilder und Reste alter Sicherungen werden aufgeräumt; beschädigte Einstellungen werden zur Rettung beiseitegelegt statt still überschrieben |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Home wird nicht mehr gelegentlich verschluckt, wenn direkt danach eine weitere Systemmeldung kommt |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Eine in der Einblendung gewählte Ansicht (z. B. Alle Apps) taucht nach erneutem Home nicht später unerwartet auf |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Einstellungen aus der Einblendung verschlucken kein weiteres Home; ist Gimbo schon offen, schließt der verspätete Start keine Menüs mehr |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Die Uhr stimmt nach dem Standby sofort |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Hintergründe und Ruhemodus rechnen nicht weiter, solange der Fire-OS-Bildschirmschoner darüber liegt; der Ruhemodus zeichnet sparsamer |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Weniger Arbeit bei jedem Tastendruck und im Hintergrund: die Home-Erkennung liest nur noch Systemmeldungen, keine doppelten Bild-Downloads |
+| <picture><img src="https://img.shields.io/badge/Bedienung-3B82F6?style=flat-square" alt="Bedienung"></picture> | Beim Verschieben bleibt die Kachel immer ganz im Bild |
+| <picture><img src="https://img.shields.io/badge/Bedienung-3B82F6?style=flat-square" alt="Bedienung"></picture> | Nach einem Sprachwechsel oder dem Umbenennen eines HDMI-Eingangs bleibt der Fokus auf der Zeile |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Beim Einrichten eines Servers nimmt die Suche dem Adressfeld nicht mehr den Fokus, die getippte Adresse bleibt nach einem Fehler erhalten |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Die Diashow im Ruhemodus nutzt die Bilder in voller Größe statt der kleinen Kartenbilder |
+
+</details>
+
 ## 1.21.2
 
 - Gründliche Fehlerprüfung des ganzen Launchers: Ruhemodus, Tageszeit-Hintergrund, Plex, Kodi und Sicherung arbeiten zuverlässiger, der Ruhemodus braucht auf schwachen Sticks deutlich weniger Leistung

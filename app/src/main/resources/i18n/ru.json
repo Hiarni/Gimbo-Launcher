@@ -368,7 +368,8 @@
   "Never": "Никогда",
   "Fire OS then never turns the screen off; moving clock protects against burn-in": "Fire OS не будет выключать экран; движущиеся часы защищают от выгорания",
   "Log access missing": "Нет доступа к журналу",
-  "Shows the images of your continue watching titles one after another": "Показывает по очереди изображения из «Продолжить просмотр»"
+  "Shows the images of your continue watching titles one after another": "Показывает по очереди изображения из «Продолжить просмотр»",
+  "Couldn't load the picture": "Не удалось загрузить изображение"
  },
  "wordclock": {
   "prefix": "сейчас ",

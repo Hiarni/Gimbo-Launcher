@@ -214,7 +214,11 @@ object TileStore {
     fun load(context: Context): LauncherConfig {
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CONFIG, null)
             ?: return defaults(context).also(::applyRuntime)
-        return runCatching { parse(json) }.getOrElse { defaults(context) }.also(::applyRuntime)
+        return runCatching { parse(json) }.getOrElse {
+            // Kaputte Einstellungen nicht stillschweigend überschreiben lassen: Rohtext zur Rettung beiseitelegen
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("${KEY_CONFIG}_broken", json).apply()
+            defaults(context)
+        }.also(::applyRuntime)
     }
 
     // Sprache und eigene Namen gelten app-weit, auch für Teile ohne Zugriff auf die Einstellungen
@@ -621,10 +625,20 @@ object TileImages {
         return result
     }
 
-    fun thumbnail(context: Context, uri: Uri, width: Int = 320): Bitmap? = decodeSampled(context, uri, width)
+    fun thumbnail(context: Context, uri: Uri, width: Int = 320): Bitmap? =
+        decodeSampled(context, uri, width, width * 9 / 16)?.let { runCatching { rotated(it, orientation(context, uri)) }.getOrNull() }
 
-    fun import(context: Context, uri: Uri, tileId: String, width: Int = 960, height: Int = 540): String? {
-        val src = decodeSampled(context, uri, width + width / 3) ?: return null
+    // Schneidet auf 16:9 zu und speichert unter files/tiles. Alte Bilder der Kachel räumt sweep() auf, sobald die
+    // Einstellungen auf das neue zeigen (sonst kann ein abgebrochener oder doppelter Import das gültige Bild löschen).
+    // Zu wenig Speicher bei riesigen Fotos ergibt null statt eines Absturzes.
+    fun import(context: Context, uri: Uri, tileId: String, width: Int = 960, height: Int = 540): String? = try {
+        importNow(context, uri, tileId, width, height)
+    } catch (e: Throwable) {
+        null
+    }
+
+    private fun importNow(context: Context, uri: Uri, tileId: String, width: Int, height: Int): String? {
+        val src = decodeSampled(context, uri, width, height)?.let { rotated(it, orientation(context, uri)) } ?: return null
         val targetRatio = 16f / 9f
         val srcRatio = src.width.toFloat() / src.height
         val crop = if (srcRatio > targetRatio) {
@@ -637,15 +651,40 @@ object TileImages {
         val out = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         Canvas(out).drawBitmap(src, crop, Rect(0, 0, width, height), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
         val dir = File(context.filesDir, "tiles").apply { mkdirs() }
-        val file = File(dir, "$tileId-${System.currentTimeMillis()}.jpg")
-        val ok = runCatching { file.outputStream().use { out.compress(Bitmap.CompressFormat.JPEG, 90, it) } }.getOrDefault(false)
+        // Durchsichtige Bilder (Logos) als PNG, sonst würde JPEG die Transparenz schwarz füllen
+        val png = src.hasAlpha()
+        val file = File(dir, "$tileId-${System.currentTimeMillis()}." + if (png) "png" else "jpg")
+        val ok = runCatching {
+            file.outputStream().use { out.compress(if (png) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 90, it) }
+        }.getOrDefault(false)
         if (!ok) {
             file.delete()
             return null
         }
-        // Ältere Bilder dieser Kachel erst löschen, wenn das neue sicher gespeichert ist
-        dir.listFiles { f -> f.name.startsWith("$tileId-") && f != file }?.forEach { it.delete() }
         return file.absolutePath
+    }
+
+    // Bilddateien, auf die keine Kachel und kein Hintergrund mehr zeigt, löschen (ersetzte Bilder, Rücksicherung,
+    // abgebrochene Importe). Ganz frische Dateien bleiben, ihr Import wird vielleicht gerade gespeichert.
+    fun sweep(context: Context, config: LauncherConfig) {
+        val used = (config.tiles.mapNotNull { it.imagePath } + listOfNotNull(config.backdropImage)).map { File(it).name }.toSet()
+        val cutoff = System.currentTimeMillis() - 60_000L
+        File(context.filesDir, "tiles").listFiles()?.forEach { f ->
+            if (f.isFile && f.name !in used && f.lastModified() < cutoff) f.delete()
+        }
+    }
+
+    // Drehung laut Galerie (Hochformat-Fotos sind oft quer gespeichert und nur per EXIF gedreht)
+    private fun orientation(context: Context, uri: Uri): Int = runCatching {
+        context.contentResolver.query(uri, arrayOf(MediaStore.Images.ImageColumns.ORIENTATION), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getInt(0) else 0
+        } ?: 0
+    }.getOrDefault(0)
+
+    private fun rotated(src: Bitmap, degrees: Int): Bitmap {
+        if (degrees % 360 == 0) return src
+        val m = android.graphics.Matrix().apply { postRotate(degrees.toFloat()) }
+        return Bitmap.createBitmap(src, 0, 0, src.width, src.height, m, true).also { if (it !== src) src.recycle() }
     }
 
     fun key(path: String) = "file:$path"
@@ -712,11 +751,18 @@ object TileImages {
         if (path != null) runCatching { File(path).delete() }
     }
 
-    private fun decodeSampled(context: Context, uri: Uri, width: Int): Bitmap? = runCatching {
+    // Verkleinert beim Dekodieren so weit, dass beide Seiten noch das Ziel abdecken (auch hochkant gespeicherte Fotos),
+    // und höchstens ~8 Megapixel im Speicher landen: Fire OS 5/6 haben die Bilder im knappen Java-Speicher
+    private fun decodeSampled(context: Context, uri: Uri, width: Int, height: Int): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+        val w = max(bounds.outWidth, 1)
+        val h = max(bounds.outHeight, 1)
+        val long = max(width, height)
+        val short = minOf(width, height)
         var sample = 1
-        while (max(bounds.outWidth, 1) / (sample * 2) >= width) sample *= 2
+        while (max(w, h) / (sample * 2) >= long && minOf(w, h) / (sample * 2) >= short) sample *= 2
+        while (w.toLong() * h / (sample.toLong() * sample) > 8_000_000L) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
     }.getOrNull()

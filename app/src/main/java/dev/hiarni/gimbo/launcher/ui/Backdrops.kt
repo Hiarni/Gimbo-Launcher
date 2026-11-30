@@ -428,12 +428,13 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
         }
     }
     var t by remember { mutableFloatStateOf(0f) }
+    val window = androidx.compose.ui.platform.LocalWindowInfo.current
     if (animate) {
         LaunchedEffect(Unit) {
             var last = SystemClock.uptimeMillis()
             while (true) {
                 val now = SystemClock.uptimeMillis()
-                if (now - Motion.lastInput < Motion.CALM_MS) {
+                if (now - Motion.lastInput < Motion.CALM_MS || !window.isWindowFocused) {
                     last = now
                     delay(250)
                     continue

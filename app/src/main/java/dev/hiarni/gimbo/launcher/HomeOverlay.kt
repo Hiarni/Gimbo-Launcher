@@ -73,10 +73,12 @@ object HomeOverlay {
             if (!MainActivity.visible) {
                 shownAt = SystemClock.uptimeMillis()
                 launching = false
+                clearRequest()
             }
             return
         }
         shownAt = SystemClock.uptimeMillis()
+        clearRequest()
         main.removeCallbacks(autoHide)
         main.postDelayed(autoHide, MAX_SHOW_MS)
         launching = false
@@ -178,6 +180,12 @@ object HomeOverlay {
         }
         start()
         hideAfterLaunch()
+    }
+
+    // Neues Home verwirft eine frühere Wahl wie „Alle Apps“, die der Launcher noch nicht geöffnet hat
+    private fun clearRequest() {
+        HomeRequests.sheet = null
+        HomeRequests.at = 0L
     }
 
     private fun openInLauncher(app: Context, sheet: HomeSheet) {

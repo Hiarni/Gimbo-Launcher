@@ -341,6 +341,8 @@ fun SheetRow(
     leading: (@Composable () -> Unit)? = null,
     requester: FocusRequester? = null,
     onFocus: (() -> Unit)? = null,
+    // fester Schlüssel fürs Wiederfinden des Fokus, wenn sich der Titel ändern kann (Sprache, umbenannte Eingänge)
+    focusKey: String? = null,
     onClick: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -353,7 +355,7 @@ fun SheetRow(
             .heightIn(min = 62.dp)
             .focusRequester(rememberAutoFocus(autoFocus))
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
-            .rememberedFocus("row:$title")
+            .rememberedFocus("row:" + (focusKey ?: title))
             .clip(RowShape)
             .background(lerp(Color.White.copy(alpha = 0.045f), Color.White, p))
             .onFocusChanged {
