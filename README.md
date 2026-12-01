@@ -109,7 +109,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 - **Die ersten 5 Sekunden:** Nach Home lässt Fire OS fremde Apps erst nach 5 Sekunden nach vorne. Bis dahin zeigt Gimbo
   eine Einblendung, die sich genauso bedienen lässt; was man dort wählt, öffnet sich und bleibt vorne.
 - **Updates** holt sich Gimbo selbst von GitHub, oben rechts erscheint dann „Update“. Fire OS fragt einmal zur
-  Bestätigung, Einstellungen und Kacheln bleiben erhalten. Von Hand: *Zahnrad › Info › Updates*.
+  Bestätigung, Einstellungen und Kacheln bleiben erhalten. Von Hand: *Zahnrad › Updates › Gimbo Launcher*.
 - **Fire-TV-Einstellungen** öffnen über *Zahnrad › System › Fire-TV-Einstellungen* oder die Kachel „Einstellungen“ in Alle Apps,
   auch per Alexa.
 - **Uhrzeit falsch?** Gimbo nimmt Zeit und Zeitzone von Fire OS: *Einstellungen › Präferenzen › Zeitzone*.
@@ -125,7 +125,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | Nach Home kommt erst kurz die Amazon-Startseite | Die Einblendung fehlt: Skript erneut starten oder `appops set … SYSTEM_ALERT_WINDOW allow`. |
 | Nach einem Fire-OS-Update geht Home nicht mehr | Fire OS setzt Freigaben manchmal zurück: Skript erneut starten. |
 | „Zuletzt genutzt“ bleibt leer | Freigabe `GET_USAGE_STATS` fehlt, siehe *Einrichtung prüfen*. |
-| Kein Wetter oder keine Updates | Netzwerk prüfen; unter *Zahnrad › Info › Updates* lässt sich die Suche von Hand anstoßen. |
+| Kein Wetter oder keine Updates | Netzwerk prüfen; unter *Zahnrad › Updates* lässt sich die Suche von Hand anstoßen. |
 
 </details>
 
@@ -340,8 +340,9 @@ Kein Konto, keine Werbung, kein Tracking. Daten verlassen den Fire TV nur für:
   für Anmeldung, Serverliste und, wenn der Server nur so erreichbar ist, die Plex-Weiterleitung. Lokal gespeichert
   werden nur Zugangsschlüssel (bei Kodi Benutzer und Passwort) und die zuletzt geladene Liste.
   Die Nutzungsstatistik für „Zuletzt genutzt“ wird nur auf dem Fire TV gelesen.
-- **Updates:** Abfrage der neuesten Version bei GitHub und Download des APK von dort. Abschaltbar unter *Zahnrad ›
-  Info › Automatisch nach Updates suchen*.
+- **Updates:** Abfrage der neuesten Version bei GitHub und Download des APK von dort, bei den App-Updates ebenso für
+  SmartTube und Jellyfin. Abschaltbar unter *Zahnrad › Updates*.
+- **Fotos im Ruhemodus:** Nur vom eigenen Jellyfin-Server oder aus den Bildern am Fire TV, nichts wird hochgeladen.
 - **Home-Brücke:** Nur Nachrichten im eigenen Heimnetz zwischen Fernseher und Stick.
 
 Das Systemprotokoll (`READ_LOGS`) wird nur gelesen, um den Start der Amazon-Startseite zu erkennen, und weder

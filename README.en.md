@@ -109,7 +109,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 - **The first 5 seconds:** after Home, Fire OS only lets third-party apps come to the front after 5 seconds. Until then
   Gimbo shows an overlay that works just the same; whatever you pick there opens and stays in front.
 - **Updates** come from GitHub by themselves, "Update" then appears at the top right. Fire OS asks once to confirm,
-  settings and tiles are kept. By hand: *Gear › Info › Updates*.
+  settings and tiles are kept. By hand: *Gear › Updates › Gimbo Launcher*.
 - **Fire TV settings** open via *Gear › System › Fire TV settings* or the "Settings" tile in All apps, also via Alexa.
 - **Wrong time?** Gimbo uses time and time zone from Fire OS: *Settings › Preferences › Time zone*.
 
@@ -124,7 +124,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | The Amazon home screen shows briefly after Home | The overlay is missing: run the script again or `appops set … SYSTEM_ALERT_WINDOW allow`. |
 | Home stopped working after a Fire OS update | Fire OS sometimes resets permissions: run the script again. |
 | "Recently used" stays empty | The `GET_USAGE_STATS` permission is missing, see *Check setup*. |
-| No weather or no updates | Check the network; *Gear › Info › Updates* starts a check by hand. |
+| No weather or no updates | Check the network; *Gear › Updates* starts a check by hand. |
 
 </details>
 
@@ -339,8 +339,9 @@ No account, no ads, no tracking. Data only leaves the Fire TV for:
   sign-in, the server list and, if the server can only be reached that way, the Plex relay. Only access tokens (for
   Kodi user name and password) and the last loaded list are stored locally. Usage statistics for
   "Recently used" are only read on the Fire TV.
-- **Updates:** the latest version is looked up on GitHub and the APK is downloaded from there. Can be turned off
-  under *Gear › Info › Check for updates automatically*.
+- **Updates:** the latest version is looked up on GitHub and the APK is downloaded from there, for app updates also
+  for SmartTube and Jellyfin. Can be turned off under *Gear › Updates*.
+- **Photos in ambient mode:** only from your own Jellyfin server or the pictures on the Fire TV, nothing is uploaded.
 - **Home Bridge:** only messages within your home network between TV and stick.
 
 The system log (`READ_LOGS`) is only read to detect when the Amazon home screen starts and is neither stored nor
