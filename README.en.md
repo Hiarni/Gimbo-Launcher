@@ -102,7 +102,8 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 ### Good to know
 
 - **How Home works:** Fire OS does not allow third-party launchers. Gimbo detects when the Amazon home screen starts and
-  covers it immediately, so the Amazon home screen has to stay installed.
+  covers it immediately, so the Amazon home screen has to stay installed. After switching on and after a restart Gimbo
+  comes to the front by itself, an app that is already running stays.
 - **The first 5 seconds:** after Home, Fire OS only lets third-party apps come to the front after 5 seconds. Until then
   Gimbo shows an overlay that works just the same; whatever you pick there opens and stays in front.
 - **Updates** come from GitHub by themselves, "Update" then appears at the top right. Fire OS asks once to confirm,
@@ -268,6 +269,15 @@ The bridge picks the stick's input and the stick on the network by itself (other
 If the TV comes up on its own home screen when switched on, the bridge switches to the stick by itself (can be turned
 off under *When the TV turns on*). The script also installs the small **Fire TV Stick** app: a tile that switches
 straight to the stick's input and can be added to the favourite apps on the TV's home screen.
+
+<details>
+<summary><b>Picture: tiles on the TV's home screen</b></summary>
+
+<br>
+
+![The "Fire TV Stick" and Home bridge tiles](docs/tv-kacheln.png)
+
+</details>
 
 <details>
 <summary><b>By hand via ADB</b></summary>

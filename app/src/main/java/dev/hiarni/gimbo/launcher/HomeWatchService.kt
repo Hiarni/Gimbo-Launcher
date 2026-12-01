@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
@@ -38,9 +39,18 @@ class HomeWatchService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    // Bildschirm geht an (Aufwachen, z. B. per HDMI-CEC vom Fernseher): Fire OS zeigt dann, was vorher vorne war,
+    // oft die Amazon-Startseite, und meldet dabei keinen Home-Start. Dann Gimbo nach vorne holen.
+    private val screenOn = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_ON) ensureFront(applicationContext, longArrayOf(1_200L, 3_500L))
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         startForeground(NOTIFICATION_ID, buildNotification())
+        runCatching { ContextCompat.registerReceiver(this, screenOn, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -69,6 +79,7 @@ class HomeWatchService : Service() {
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(screenOn) }
         running = false
         RemoteHome.stop()
         process?.destroy()
@@ -141,6 +152,7 @@ class HomeWatchService : Service() {
     private fun handleLine(line: String) {
         if (!line.contains("START")) return
         if (isAmazonHomeStart(line)) {
+            lastStartedPkg = AMAZON_LAUNCHER
             main.removeCallbacks(pendingHome)
             val uid = UID.find(line)?.groupValues?.get(1)?.toIntOrNull()
             when {
@@ -154,6 +166,7 @@ class HomeWatchService : Service() {
             // Amazon-Startseite und unser eigener Launcher-Start zählen nicht, sonst bliebe man dort hängen.
             val cmp = CMP.find(line) ?: return
             val pkg = cmp.groupValues[1]
+            lastStartedPkg = pkg
             val ownLauncher = pkg == packageName && cmp.groupValues[2].endsWith(".MainActivity")
             if (!ownLauncher && pkg != AMAZON_LAUNCHER) {
                 lastForeignStart = SystemClock.uptimeMillis()
@@ -255,6 +268,52 @@ class HomeWatchService : Service() {
         // Zeitpunkt des letzten App-Starts laut Systemprotokoll (zur Kontrolle von Starts aus der Einblendung)
         @Volatile var lastForeignStart = 0L
 
+        // Paket des letzten App-Starts laut Protokoll (null: unbekannt)
+        @Volatile var lastStartedPkg: String? = null
+
+        // Was ist gerade vorne? Über „Zuletzt genutzt“ (genau), sonst der letzte Start aus dem Protokoll
+        fun topPackage(context: Context): String? {
+            if (RecentApps.granted(context)) {
+                runCatching {
+                    val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
+                    val now = System.currentTimeMillis()
+                    val events = usm.queryEvents(now - 6 * 3_600_000L, now)
+                    val e = android.app.usage.UsageEvents.Event()
+                    var top: String? = null
+                    while (events.hasNextEvent()) {
+                        events.getNextEvent(e)
+                        @Suppress("DEPRECATION")
+                        val fg = e.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND ||
+                            (Build.VERSION.SDK_INT >= 29 && e.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED)
+                        if (fg) top = e.packageName
+                    }
+                    if (top != null) return top
+                }
+            }
+            return lastStartedPkg
+        }
+
+        // Gimbo nach vorne holen, wenn die Amazon-Startseite vorne ist (nach Aufwachen oder Hochfahren). Läuft eine
+        // andere App, bleibt sie; ist Gimbo schon da oder läuft gerade der Home-Ablauf mit Einblendung, nichts tun.
+        // Mehrere Blicke, weil sich die Amazon-Startseite nach dem Hochfahren oft noch einmal nach vorne schiebt.
+        fun ensureFront(context: Context, delays: LongArray, unknownOpens: Boolean = false) {
+            val app = context.applicationContext
+            val stamp = SystemClock.uptimeMillis()
+            frontCheck = stamp
+            for (d in delays) {
+                mainHandler.postDelayed({
+                    if (frontCheck != stamp || MainActivity.visible || HomeOverlay.isShowing) return@postDelayed
+                    val top = topPackage(app)
+                    when {
+                        top == AMAZON_LAUNCHER || (top == null && unknownOpens) -> openLauncher(app)
+                        top != null && top != app.packageName -> frontCheck = 0L   // eine App läuft: in Ruhe lassen
+                    }
+                }, d)
+            }
+        }
+
+        @Volatile private var frontCheck = 0L
+
         // In der Einblendung wurde etwas gewählt, das selbst startet: kein Launcher-Start mehr hinterher
         fun cancelLauncherAfterHome() {
             mainHandler.removeCallbacks(deferredStart)
@@ -288,8 +347,12 @@ class BootReceiver : BroadcastReceiver() {
         val fresh = System.currentTimeMillis() - prefs.getLong(Updater.KEY_REOPEN_AT, 0L) < 10 * 60_000L
         val updated = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && prefs.getBoolean(Updater.KEY_REOPEN, false) && fresh
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) prefs.edit().remove(Updater.KEY_REOPEN).remove(Updater.KEY_REOPEN_AT).apply()
-        val boot = intent.action == Intent.ACTION_BOOT_COMPLETED && !MainActivity.created
-        if (boot || (updated && !MainActivity.visible)) HomeWatchService.openLauncher(context)
+        if (updated && !MainActivity.visible) HomeWatchService.openLauncher(context)
+        // Nach dem Hochfahren: nur wenn die Amazon-Startseite vorne ist (eine schon gestartete App bleibt, siehe 1.15.4),
+        // und mehrmals, weil sich Fire OS nach dem Hochfahren noch eine Weile selbst ordnet
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED && !MainActivity.created) {
+            HomeWatchService.ensureFront(context, longArrayOf(500L, 4_000L, 10_000L, 20_000L), unknownOpens = true)
+        }
     }
 }
 

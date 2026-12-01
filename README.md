@@ -102,7 +102,8 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 ### Gut zu wissen
 
 - **So funktioniert Home:** Fire OS erlaubt keinen fremden Launcher. Gimbo erkennt den Start der Amazon-Startseite und
-  legt sich sofort darüber. Die Amazon-Startseite muss deshalb installiert bleiben.
+  legt sich sofort darüber. Die Amazon-Startseite muss deshalb installiert bleiben. Nach dem Einschalten und nach einem
+  Neustart holt sich Gimbo von selbst nach vorne, eine schon laufende App bleibt.
 - **Die ersten 5 Sekunden:** Nach Home lässt Fire OS fremde Apps erst nach 5 Sekunden nach vorne. Bis dahin zeigt Gimbo
   eine Einblendung, die sich genauso bedienen lässt; was man dort wählt, öffnet sich und bleibt vorne.
 - **Updates** holt sich Gimbo selbst von GitHub, oben rechts erscheint dann „Update“. Fire OS fragt einmal zur
@@ -268,6 +269,15 @@ Eingang des Sticks und den Stick im Netz wählt die Brücke selbst (sonst am Fer
 Kommt der Fernseher beim Einschalten auf seiner eigenen Startseite hoch, schaltet die Brücke von selbst auf den Stick
 (abschaltbar unter *Beim Einschalten*). Das Skript installiert außerdem die kleine App **Fire TV Stick**: eine Kachel,
 die direkt auf den Eingang des Sticks schaltet und sich auf der Startseite des Fernsehers zu den Lieblings-Apps legen lässt.
+
+<details>
+<summary><b>Bild: Kacheln auf der Startseite des Fernsehers</b></summary>
+
+<br>
+
+![Kacheln „Fire TV Stick“ und Home-Brücke](docs/tv-kacheln.png)
+
+</details>
 
 <details>
 <summary><b>Von Hand per ADB</b></summary>

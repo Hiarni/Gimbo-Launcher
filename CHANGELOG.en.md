@@ -12,6 +12,24 @@
 
 </div>
 
+## 1.23.2
+
+- Gimbo is reliably and quickly in front after switching on and after booting, even when Fire OS shows the Amazon home screen
+- Home bridge and the "Fire TV Stick" tile with razor-sharp tiles in every size and icons in the Gimbo style
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Power--on-3B82F6?style=flat-square" alt="Power-on"></picture> | After waking up (e.g. TV on via HDMI) the Amazon home screen no longer stays, Gimbo appears after a few seconds |
+| <picture><img src="https://img.shields.io/badge/Boot-F59E0B?style=flat-square" alt="Boot"></picture> | After a restart Gimbo checks several times whether the Amazon home screen pushed itself back to the front; an app that is already running stays |
+| <picture><img src="https://img.shields.io/badge/Tiles-8B5CF6?style=flat-square" alt="Tiles"></picture> | Banners and icons of the Home bridge and the "Fire TV Stick" tile in all screen densities instead of one size, so no longer pixelated; the icons now have the same shape and margin as the Gimbo icon |
+
+</details>
+
 ## 1.23.1
 
 - Important for older Fire TVs: Gimbo starts again on Fire OS 5 (crashed on start since 1.21.2), plus a thorough final check of setup, Home bridge and display

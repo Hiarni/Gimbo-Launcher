@@ -12,6 +12,24 @@
 
 </div>
 
+## 1.23.2
+
+- Gimbo ist nach dem Einschalten und nach dem Hochfahren zuverlässig und schnell vorne, auch wenn Fire OS dabei die Amazon-Startseite zeigt
+- Home-Brücke und Kachel „Fire TV Stick“ mit gestochen scharfen Kacheln in jeder Größe und Symbolen im Gimbo-Stil
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Einschalten-3B82F6?style=flat-square" alt="Einschalten"></picture> | Nach dem Aufwachen (z. B. Fernseher an per HDMI) bleibt nicht mehr die Amazon-Startseite stehen, Gimbo kommt nach wenigen Sekunden |
+| <picture><img src="https://img.shields.io/badge/Hochfahren-F59E0B?style=flat-square" alt="Hochfahren"></picture> | Nach einem Neustart prüft Gimbo mehrmals, ob die Amazon-Startseite sich wieder nach vorne geschoben hat; eine schon gestartete App bleibt |
+| <picture><img src="https://img.shields.io/badge/Kacheln-8B5CF6?style=flat-square" alt="Kacheln"></picture> | Banner und Symbole der Home-Brücke und der Kachel „Fire TV Stick“ in allen Bildschirmdichten statt einer Größe, dadurch nicht mehr pixelig; die Symbole haben jetzt Form und Rand wie das Gimbo-Symbol |
+
+</details>
+
 ## 1.23.1
 
 - Wichtig für ältere Fire TVs: Gimbo startet wieder auf Fire OS 5 (stürzte seit 1.21.2 beim Start ab), dazu eine gründliche Abschlussprüfung von Einrichtung, Home-Brücke und Darstellung
