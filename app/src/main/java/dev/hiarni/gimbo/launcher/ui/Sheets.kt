@@ -428,6 +428,11 @@ fun SettingsSheet(
         config.rowOrder.forEach { source ->
             SheetRow(source.label, value = sourceStatus(context, config, source)) { onSource(source) }
         }
+        SheetSection(tr("Fläche hinter den Reihen", "Panel behind the rows"))
+        ChoiceRow(
+            listOf(tr("Aus", "Off"), tr("Leicht", "Light"), tr("Mittel", "Medium"), tr("Kräftig", "Strong")),
+            config.shelfPanel.coerceIn(0, 3),
+        ) { onChange(config.copy(shelfPanel = it)) }
         ToggleRow(tr("Hintergrund zeigt den Titel", "Background shows the title"), config.jellyfinBackdrop) { onChange(config.copy(jellyfinBackdrop = it)) }
         if (config.jellyfinBackdrop) {
             SheetSection(tr("Unschärfe", "Blur"))

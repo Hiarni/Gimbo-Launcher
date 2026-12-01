@@ -234,8 +234,13 @@ fun LauncherScreen(
     val pageScroll = rememberScrollState()
     val glowTarget = remember { mutableStateOf<GlowTarget?>(null) }
     val glowVisible = remember { mutableStateOf(false) }
-    val showShelf = rows.isNotEmpty()
-    val stacked = rows.size > 1
+    // „Neu hinzugefügt“ neben oder umschaltbar mit der ersten Reihe: dann zählt sie nicht als eigene Reihe
+    val companionRow = rows.firstOrNull { it.source == Source.Latest }?.takeIf {
+        config.latestLayout != dev.hiarni.gimbo.launcher.LatestLayout.Darunter && rows.size > 1 && rows.first().source != Source.Latest
+    }
+    val shelfRows = if (companionRow != null) rows - companionRow else rows
+    val showShelf = shelfRows.isNotEmpty()
+    val stacked = shelfRows.size > 1
     var focusTick by remember { mutableIntStateOf(0) }
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     val addRequester = remember { FocusRequester() }
@@ -564,7 +569,7 @@ fun LauncherScreen(
                                 }
                                 if (!showShelf || movingId != null || e.key != Key.DirectionDown) return@onPreviewKeyEvent false
                                 if (e.type == KeyEventType.KeyDown) {
-                                    val first = rows.firstOrNull()?.source
+                                    val first = shelfRows.firstOrNull()?.source
                                     if (first != null) scope.launch {
                                         runCatching { rowState(first).scrollToItem(0) }
                                         withFrameNanos { }
@@ -606,7 +611,11 @@ fun LauncherScreen(
                             ) {
                             Box(Modifier.onFocusChanged { shelfHasFocus = it.hasFocus }) {
                             ShelfStack(
-                                rows = rows,
+                                companion = companionRow,
+                                layout = config.latestLayout,
+                                posters = config.latestPosters,
+                                panel = config.shelfPanel,
+                                rows = shelfRows,
                                 scrollable = stacked,
                                 focusEnabled = homeFocusable,
                                 stateFor = ::rowState,
@@ -839,7 +848,7 @@ private fun SheetHost(
             onSignOut = { onSourceSignOut(sheet.source) },
         )
         is Sheet.Connect -> when (sheet.source) {
-            Source.Jellyfin -> ServerSetupSheet(Jellyfin) { onSourceConnected(Source.Jellyfin) }
+            Source.Jellyfin, Source.Latest -> ServerSetupSheet(Jellyfin) { onSourceConnected(Source.Jellyfin) }
             Source.Emby -> ServerSetupSheet(Emby) { onSourceConnected(Source.Emby) }
             Source.Plex -> PlexSetupSheet { onSourceConnected(Source.Plex) }
             Source.Kodi -> KodiSetupSheet { onSourceConnected(Source.Kodi) }

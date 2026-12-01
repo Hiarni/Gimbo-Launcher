@@ -23,20 +23,31 @@ import java.net.URL
 // Quellen für Weiterschauen
 enum class Source(val title: String) {
     Jellyfin("Jellyfin"),
+    // Neu hinzugefügt vom eigenen Jellyfin- oder Emby-Server (welcher, steht in MediaItem.ref)
+    Latest("Jellyfin"),
     Plex("Plex"),
     Emby("Emby"),
     Kodi("Kodi"),
     Recent("Recent");
 
-    val label: String get() = if (this == Recent) tr("Zuletzt genutzt", "Recently used") else title
+    val label: String
+        get() = when (this) {
+            Recent -> tr("Zuletzt genutzt", "Recently used")
+            Latest -> tr("Neu hinzugefügt", "Recently added")
+            else -> title
+        }
 
     // Reihen-Überschrift und daneben klein die Quelle
     val heading: String
-        get() = if (this == Recent) tr("Zuletzt genutzt", "Recently used") else tr("Weiterschauen", "Continue watching")
+        get() = when (this) {
+            Recent -> tr("Zuletzt genutzt", "Recently used")
+            Latest -> tr("Neu hinzugefügt", "Recently added")
+            else -> tr("Weiterschauen", "Continue watching")
+        }
     val tag: String? get() = if (this == Recent) null else title
 
     companion object {
-        val DefaultOrder = listOf(Jellyfin, Plex, Emby, Kodi, Recent)
+        val DefaultOrder = listOf(Jellyfin, Latest, Plex, Emby, Kodi, Recent)
     }
 }
 
@@ -51,6 +62,8 @@ data class MediaItem(
     val ref: String = id,
     // Schriftzug des Films/der Serie (durchsichtiges PNG), für den Ruhemodus
     val logoUrl: String? = null,
+    // Plakat hochkant (Neu hinzugefügt)
+    val posterUrl: String? = null,
 ) {
     val key: String get() = "${source.name}:$id"
 }
@@ -194,6 +207,7 @@ object Shelves {
 
     fun connected(context: Context, source: Source): Boolean = when (source) {
         Source.Jellyfin -> Jellyfin.account(context) != null
+        Source.Latest -> Jellyfin.account(context) != null || Emby.account(context) != null
         Source.Emby -> Emby.account(context) != null
         Source.Plex -> Plex.account(context) != null
         Source.Kodi -> Kodi.account(context) != null
@@ -202,6 +216,7 @@ object Shelves {
 
     fun serverName(context: Context, source: Source): String? = when (source) {
         Source.Jellyfin -> Jellyfin.account(context)?.let { it.serverName.ifEmpty { it.server } }
+        Source.Latest -> serverName(context, if (Jellyfin.account(context) != null) Source.Jellyfin else Source.Emby)
         Source.Emby -> Emby.account(context)?.let { it.serverName.ifEmpty { it.server } }
         Source.Plex -> Plex.account(context)?.serverName
         Source.Kodi -> Kodi.account(context)?.let { "${it.host}:${it.port}" }
@@ -223,12 +238,14 @@ object Shelves {
     fun signOut(context: Context, source: Source) {
         when (source) {
             Source.Jellyfin -> Jellyfin.signOut(context)
+            Source.Latest -> Unit
             Source.Emby -> Emby.signOut(context)
             Source.Plex -> Plex.signOut(context)
             Source.Kodi -> Kodi.signOut(context)
             Source.Recent -> Unit
         }
         set(context, source, emptyList())
+        if (source == Source.Jellyfin || source == Source.Emby) set(context, Source.Latest, emptyList())
         changed()
     }
 
@@ -260,6 +277,7 @@ object Shelves {
 
     private suspend fun fetch(context: Context, source: Source): List<MediaItem>? = when (source) {
         Source.Jellyfin -> Jellyfin.fetchItems(context, LIMIT)
+        Source.Latest -> if (Jellyfin.account(context) != null) Jellyfin.fetchLatest(context, 16) else Emby.fetchLatest(context, 16)
         Source.Emby -> Emby.fetchItems(context, LIMIT)
         Source.Plex -> Plex.fetchItems(context, LIMIT)
         Source.Kodi -> Kodi.fetchItems(context, LIMIT)
@@ -278,6 +296,7 @@ object Shelves {
 
     fun open(context: Context, item: MediaItem): Boolean = when (item.source) {
         Source.Jellyfin -> Jellyfin.open(context, item)
+        Source.Latest -> if (item.ref == Source.Emby.name) Emby.open(context, item) else Jellyfin.open(context, item)
         Source.Emby -> Emby.open(context, item)
         Source.Plex -> Plex.open(context, item)
         Source.Kodi -> Kodi.open(context, item)
@@ -289,7 +308,7 @@ object Shelves {
             put(
                 JSONObject().put("id", i.id).put("title", i.title).put("subtitle", i.subtitle).put("progress", i.progress.toDouble())
                     .put("thumb", i.thumbUrl ?: "").put("backdrop", i.backdropUrl ?: "").put("ref", i.ref)
-                    .put("logo", i.logoUrl ?: ""),
+                    .put("logo", i.logoUrl ?: "").put("poster", i.posterUrl ?: ""),
             )
         }
     }.toString()
@@ -309,6 +328,7 @@ object Shelves {
                 source = source,
                 ref = o.optString("ref").ifEmpty { o.getString("id") },
                 logoUrl = o.optString("logo").ifEmpty { null },
+                posterUrl = o.optString("poster").ifEmpty { null },
             )
         }
     }

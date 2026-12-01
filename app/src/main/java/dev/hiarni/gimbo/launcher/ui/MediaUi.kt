@@ -89,6 +89,9 @@ import kotlinx.coroutines.launch
 // Weiterschauen-Reihen
 private val CardWidth = 212.dp
 private val CardHeight = 119.dp
+// Plakate (Neu hinzugefügt): so hoch wie eine Querformat-Karte samt Text, damit beide nebeneinander passen
+private val PosterWidth = 109.dp
+private val PosterHeight = 163.dp
 
 @Composable
 fun ShelfStack(
@@ -102,32 +105,125 @@ fun ShelfStack(
     onFocused: (MediaItem) -> Unit,
     onClick: (MediaItem) -> Unit,
     onFirstRowHeight: (Int) -> Unit = {},
+    // „Neu hinzugefügt“ neben bzw. umschaltbar mit der ersten Reihe (null: als eigene Reihe in rows)
+    companion: MediaRow? = null,
+    layout: dev.hiarni.gimbo.launcher.LatestLayout = dev.hiarni.gimbo.launcher.LatestLayout.Daneben,
+    posters: Boolean = true,
+    panel: Int = 0,
 ) {
     val scroll = rememberScrollState()
     var hasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(hasFocus, scrollable) {
         if (!hasFocus && scroll.value != 0) scroll.animateScrollTo(0)
     }
+    // Wählbare dunkle Fläche hinter den Reihen (oben weich auslaufend)
+    val panelAlpha = when (panel) { 1 -> 0.35f; 2 -> 0.55f; 3 -> 0.78f; else -> 0f }
     Column(
         Modifier
             .fillMaxWidth()
+            .then(
+                if (panelAlpha > 0f) Modifier.background(
+                    Brush.verticalGradient(0f to Color.Transparent, 0.12f to Palette.Base.copy(alpha = panelAlpha), 1f to Palette.Base.copy(alpha = panelAlpha)),
+                ) else Modifier,
+            )
             .onFocusChanged { hasFocus = it.hasFocus }
             .then(if (scrollable) Modifier.fillMaxHeight().verticalScroll(scroll) else Modifier),
         verticalArrangement = Arrangement.spacedBy(if (scrollable) 6.dp else 0.dp),
     ) {
         rows.forEachIndexed { index, row ->
             key(row.source) {
-                MediaShelf(
-                    row = row,
-                    first = index == 0,
-                    focusEnabled = focusEnabled,
-                    listState = stateFor(row.source),
-                    firstRequester = firstRequesterFor(row.source),
-                    requesterFor = requesterFor,
-                    onUp = onUp,
-                    onFocused = onFocused,
-                    onClick = onClick,
-                    modifier = if (index == 0) Modifier.onSizeChanged { onFirstRowHeight(it.height) } else Modifier,
+                val sized = if (index == 0) Modifier.onSizeChanged { onFirstRowHeight(it.height) } else Modifier
+                if (index == 0 && companion != null && layout == dev.hiarni.gimbo.launcher.LatestLayout.Daneben) {
+                    // Nebeneinander: links die erste Reihe, rechts „Neu hinzugefügt“; das Steuerkreuz wechselt am Rand hinüber
+                    Row(sized.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                        MediaShelf(
+                            row = row, first = true, focusEnabled = focusEnabled, listState = stateFor(row.source),
+                            firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
+                            onFocused = onFocused, onClick = onClick, modifier = Modifier.weight(0.58f),
+                            startPad = 64.dp, endPad = 14.dp, passRight = true,
+                        )
+                        Box(Modifier.padding(top = 40.dp).width(1.dp).height(150.dp).background(Color.White.copy(alpha = 0.14f)))
+                        MediaShelf(
+                            row = companion, first = true, focusEnabled = focusEnabled, listState = stateFor(companion.source),
+                            firstRequester = firstRequesterFor(companion.source), requesterFor = requesterFor, onUp = onUp,
+                            onFocused = onFocused, onClick = onClick, modifier = Modifier.weight(0.42f),
+                            startPad = 14.dp, endPad = 64.dp, passLeft = true, poster = posters,
+                        )
+                    }
+                } else if (index == 0 && companion != null) {
+                    // Umschalter: eine Reihe, oben zwischen beiden wechseln (von den Karten aus nach oben)
+                    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+                    val shown = if (tab == 0) row else companion
+                    key(shown.source) {
+                        MediaShelf(
+                            row = shown, first = true, focusEnabled = focusEnabled, listState = stateFor(shown.source),
+                            firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
+                            onFocused = onFocused, onClick = onClick, modifier = sized,
+                            poster = tab == 1 && posters, upToHeader = true,
+                            header = {
+                                ShelfTabs(listOf(row.source.heading, companion.source.heading), tab, focusEnabled, onUp) { tab = it }
+                            },
+                        )
+                    }
+                } else {
+                    MediaShelf(
+                        row = row,
+                        first = index == 0,
+                        focusEnabled = focusEnabled,
+                        listState = stateFor(row.source),
+                        firstRequester = firstRequesterFor(row.source),
+                        requesterFor = requesterFor,
+                        onUp = onUp,
+                        onFocused = onFocused,
+                        onClick = onClick,
+                        modifier = sized,
+                        poster = row.source == Source.Latest && posters,
+                    )
+                }
+            }
+        }
+    }
+}
+
+// Umschalter über der Reihe: zwei Überschriften als Knöpfe; nach oben geht es weiter zu den Kacheln
+@Composable
+private fun ShelfTabs(titles: List<String>, selected: Int, focusEnabled: Boolean, onUp: () -> Unit, onSelect: (Int) -> Unit) {
+    Row(
+        Modifier.padding(start = 60.dp, bottom = 2.dp).onPreviewKeyEvent { e ->
+            if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
+            if (e.type == KeyEventType.KeyDown) onUp()
+            true
+        },
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        titles.forEachIndexed { i, t ->
+            var focused by remember { mutableStateOf(false) }
+            val active = i == selected
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(
+                        when {
+                            focused -> Color.White
+                            active -> Color.White.copy(alpha = 0.18f)
+                            else -> Color.Transparent
+                        },
+                    )
+                    .onFocusChanged {
+                        focused = it.isFocused
+                        // Wer mit dem Steuerkreuz auf die andere Überschrift geht, sieht gleich deren Reihe
+                        if (it.isFocused && !active) onSelect(i)
+                    }
+                    .focusProperties { canFocus = focusEnabled }
+                    .tvClickable(enabled = focusEnabled) { onSelect(i) }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+            ) {
+                BasicText(
+                    t,
+                    style = RowHeading.copy(
+                        color = if (focused) Palette.Base else if (active) Palette.Text else Palette.TextDim,
+                        shadow = if (focused) null else TextShade,
+                    ),
                 )
             }
         }
@@ -147,6 +243,15 @@ private fun MediaShelf(
     onFocused: (MediaItem) -> Unit,
     onClick: (MediaItem) -> Unit,
     modifier: Modifier = Modifier,
+    poster: Boolean = false,
+    startPad: androidx.compose.ui.unit.Dp = 64.dp,
+    endPad: androidx.compose.ui.unit.Dp = 64.dp,
+    // Am Rand nicht festhalten, sondern zur Reihe daneben wechseln lassen
+    passLeft: Boolean = false,
+    passRight: Boolean = false,
+    header: (@Composable () -> Unit)? = null,
+    // Nach oben zur eigenen Überschrift (Umschalter) statt gleich zu den Kacheln
+    upToHeader: Boolean = false,
 ) {
     val items = row.items
     var focusedKey by remember { mutableStateOf<String?>(null) }
@@ -169,31 +274,33 @@ private fun MediaShelf(
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.DirectionLeft || e.key == Key.DirectionRight) {
                     val index = items.indexOfFirst { it.key == focusedKey }
-                    return@onPreviewKeyEvent if (e.key == Key.DirectionLeft) index == 0 else index == items.lastIndex
+                    return@onPreviewKeyEvent if (e.key == Key.DirectionLeft) index == 0 && !passLeft else index == items.lastIndex && !passRight
                 }
-                if (e.key != Key.DirectionUp || !first) return@onPreviewKeyEvent false
+                if (e.key != Key.DirectionUp || !first || upToHeader) return@onPreviewKeyEvent false
                 if (e.type == KeyEventType.KeyDown) onUp()
                 true
             },
     ) {
-        Row(Modifier.padding(start = 68.dp, bottom = 4.dp)) {
-            BasicText(row.source.heading, style = RowHeading, modifier = Modifier.alignByBaseline())
-            row.source.tag?.let {
+        if (header != null) header() else Row(Modifier.padding(start = startPad + 4.dp, bottom = 4.dp)) {
+            BasicText(row.source.heading, style = RowHeading, modifier = Modifier.alignByBaseline(), maxLines = 1)
+            // Bei „Neu hinzugefügt“ steht der Server (Jellyfin oder Emby) an den Einträgen
+            (if (row.source == Source.Latest) items.firstOrNull()?.ref else row.source.tag)?.let {
                 Spacer(Modifier.width(12.dp))
-                BasicText(it.uppercase(), style = RowTag, modifier = Modifier.alignByBaseline())
+                BasicText(it.uppercase(), style = RowTag, modifier = Modifier.alignByBaseline(), maxLines = 1)
             }
         }
-        KeepInsideEdges(64.dp) {
+        KeepInsideEdges(minOf(startPad, endPad)) {
             LazyRow(
                 state = listState,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
-                contentPadding = PaddingValues(horizontal = 64.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (poster) 14.dp else 18.dp),
+                contentPadding = PaddingValues(start = startPad, end = endPad, top = 12.dp, bottom = 12.dp),
             ) {
                 itemsIndexed(items, key = { _, entry -> entry.key }) { i, item ->
                     ShelfCard(
                         item,
                         focusEnabled,
+                        poster = poster,
                         modifier = Modifier
                             .focusRequester(requesterFor(item.key))
                             .then(if (i == 0) Modifier.focusRequester(firstRequester) else Modifier),
@@ -229,15 +336,17 @@ private fun ShelfCard(
     item: MediaItem,
     focusEnabled: Boolean,
     modifier: Modifier = Modifier,
+    poster: Boolean = false,
     onFocused: () -> Unit,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
+    val imageUrl = if (poster) item.posterUrl ?: item.thumbUrl else item.thumbUrl
     // Fehlt das Bild (z. B. Server kurz weg), lädt die Karte es neu, sobald Netz oder Server wieder da sind
     val loadedFor = remember { arrayOfNulls<String>(1) }
-    val thumb by produceState(item.thumbUrl?.let(MediaImages::peek)?.asImageBitmap(), item.thumbUrl, MediaImages.generation) {
-        val url = item.thumbUrl
-        val bmp = url?.let { MediaImages.peek(it) ?: MediaImages.image(context, it, maxWidth = 520) }
+    val thumb by produceState(imageUrl?.let(MediaImages::peek)?.asImageBitmap(), imageUrl, MediaImages.generation) {
+        val url = imageUrl
+        val bmp = url?.let { MediaImages.peek(it) ?: MediaImages.image(context, it, maxWidth = if (poster) 320 else 520) }
         if (bmp != null) {
             if (value?.asAndroidBitmap() !== bmp) value = bmp.asImageBitmap()
             loadedFor[0] = url
@@ -248,6 +357,10 @@ private fun ShelfCard(
     var focused by remember { mutableStateOf(false) }
     val p by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "card")
     val shape = RoundedCornerShape(12.dp)
+    if (poster) {
+        PosterCard(item, thumb, p, focused, shape, modifier, focusEnabled, onClick) { focused = it; if (it) onFocused() }
+        return
+    }
     Column(
         modifier
             .width(CardWidth)
@@ -303,6 +416,72 @@ private fun ShelfCard(
     }
 }
 
+// Plakat hochkant: Titel erscheint beim Auswählen unten im Bild (so bleibt die Reihe gleich hoch wie Querformat-Karten)
+@Composable
+private fun PosterCard(
+    item: MediaItem,
+    image: androidx.compose.ui.graphics.ImageBitmap?,
+    p: Float,
+    focused: Boolean,
+    shape: androidx.compose.ui.graphics.Shape,
+    modifier: Modifier,
+    focusEnabled: Boolean,
+    onClick: () -> Unit,
+    onFocus: (Boolean) -> Unit,
+) {
+    Box(
+        modifier
+            .size(PosterWidth, PosterHeight)
+            .graphicsLayer {
+                val s = 1f + 0.08f * p
+                scaleX = s
+                scaleY = s
+            }
+            .onFocusChanged { onFocus(it.isFocused) }
+            .focusProperties { canFocus = focusEnabled }
+            .tvClickable(enabled = focusEnabled, onClick = onClick)
+            .clip(shape)
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(3.dp, Color.White.copy(alpha = 0.95f * p), shape),
+    ) {
+        if (image != null) {
+            Image(image, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        } else {
+            // Ohne Bild wenigstens den Titel zeigen
+            BasicText(
+                item.title,
+                style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = Palette.Text),
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.Center).padding(8.dp),
+            )
+        }
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.22f * (1f - p))))
+        if (focused) {
+            Column(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
+                    .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = 8.dp),
+            ) {
+                BasicText(
+                    item.title,
+                    style = TextStyle(fontFamily = Inter, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Palette.Text),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                BasicText(
+                    item.subtitle,
+                    style = TextStyle(fontFamily = Inter, fontSize = 10.sp, color = Palette.TextDim),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
 // Titel-Hintergrund
 @Composable
 fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
@@ -347,7 +526,9 @@ fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
 // Quelle: Status, Reihenfolge, Abmelden
 fun sourceStatus(context: android.content.Context, config: LauncherConfig, source: Source): String = when {
     source == Source.Recent && !RecentApps.granted(context) -> tr("Freigabe fehlt", "Access missing")
+    source == Source.Latest && !Shelves.connected(context, source) -> tr("Braucht Jellyfin", "Needs Jellyfin")
     !Shelves.connected(context, source) -> tr("Nicht verbunden", "Not connected")
+    source == Source.Latest && config.rowOn(source) -> config.latestLayout.label
     !config.rowOn(source) -> tr("Aus", "Off")
     source == Source.Recent -> tr("An", "On")
     else -> Shelves.serverName(context, source).orEmpty()
@@ -381,8 +562,27 @@ fun SourceSheet(
                 SheetRow(tr("Systemeinstellung öffnen", "Open system setting")) { RecentApps.openAccessSettings(context) }
             }
             !connected -> {
-                SheetRow(tr("Verbinden", "Connect"), autoFocus = true, onClick = onConnect)
+                SheetRow(
+                    if (source == Source.Latest) tr("Mit Jellyfin verbinden", "Connect to Jellyfin") else tr("Verbinden", "Connect"),
+                    autoFocus = true,
+                    onClick = onConnect,
+                )
                 Note(sourceHint(source))
+            }
+            source == Source.Latest -> {
+                ToggleRow(tr("Zeigen", "Show"), config.rowOn(source)) { onChange(config.withRowOn(source, it)) }
+                if (config.rowOn(source)) {
+                    SheetSection(tr("Anordnung", "Layout"))
+                    ChoiceRow(dev.hiarni.gimbo.launcher.LatestLayout.entries.map { it.label }, config.latestLayout.ordinal) {
+                        onChange(config.copy(latestLayout = dev.hiarni.gimbo.launcher.LatestLayout.entries[it]))
+                    }
+                    Note(when (config.latestLayout) {
+                        dev.hiarni.gimbo.launcher.LatestLayout.Daneben -> tr("Rechts neben der ersten Reihe; mit dem Steuerkreuz am Rand hinüber.", "To the right of the first row; move across at the edge with the D-pad.")
+                        dev.hiarni.gimbo.launcher.LatestLayout.Darunter -> tr("Als eigene Reihe; die Position bestimmt die Reihenfolge unten.", "As its own row; its position follows the order below.")
+                        dev.hiarni.gimbo.launcher.LatestLayout.Umschalter -> tr("In der ersten Reihe; nach oben zu den Überschriften und dort wechseln.", "In the first row; go up to the headings and switch there.")
+                    })
+                    ToggleRow(tr("Plakate statt Querformat", "Posters instead of landscape"), config.latestPosters) { onChange(config.copy(latestPosters = it)) }
+                }
             }
             else -> {
                 ToggleRow(tr("In Weiterschauen zeigen", "Show in Continue watching"), config.rowOn(source)) {
@@ -393,7 +593,7 @@ fun SourceSheet(
         SheetSection(tr("Reihenfolge", "Order"))
         SheetRow(tr("Nach oben", "Move up"), value = "${position + 1} / ${config.rowOrder.size}") { onChange(config.moveRow(source, -1)) }
         SheetRow(tr("Nach unten", "Move down")) { onChange(config.moveRow(source, 1)) }
-        if (connected && source != Source.Recent) {
+        if (connected && source != Source.Recent && source != Source.Latest) {
             SheetSection(tr("Verbindung", "Connection"))
             SheetRow(tr("Server", "Server"), value = Shelves.serverName(context, source), onClick = onConnect)
             SheetRow(tr("Abmelden", "Sign out"), danger = true, onClick = onSignOut)
@@ -404,6 +604,10 @@ fun SourceSheet(
 
 private fun sourceHint(source: Source): String = when (source) {
     Source.Jellyfin -> tr("Öffnet Titel direkt in der Jellyfin-App.", "Opens titles directly in the Jellyfin app.")
+    Source.Latest -> tr(
+        "Neue, noch nicht gesehene Filme und Folgen von deinem Jellyfin- oder Emby-Server.",
+        "New, unwatched movies and episodes from your Jellyfin or Emby server.",
+    )
     Source.Emby -> tr("Öffnet die Emby-App. Die Liste kommt vom eigenen Emby-Server.", "Opens the Emby app. The list comes from your own Emby server.")
     Source.Plex -> tr("Anmeldung über plex.tv/link. Öffnet Titel in der Plex-App.", "Sign in via plex.tv/link. Opens titles in the Plex app.")
     Source.Kodi -> tr(

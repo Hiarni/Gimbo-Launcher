@@ -91,6 +91,13 @@ enum class AmbientBackground(private val de: String, private val en: String) {
     val label: String get() = tr(de, en)
 }
 
+// Anordnung von „Neu hinzugefügt“: neben der ersten Reihe, als eigene Reihe darunter oder per Umschalter
+enum class LatestLayout(private val de: String, private val en: String) {
+    Daneben("Nebeneinander", "Side by side"), Darunter("Untereinander", "Below"), Umschalter("Umschalter", "Switcher");
+
+    val label: String get() = tr(de, en)
+}
+
 enum class PanelStyle(private val de: String, private val en: String) {
     Glas("Glas", "Glass"), Transparent("Transparent", "Transparent"), Aus("Aus", "Off");
 
@@ -145,6 +152,11 @@ data class LauncherConfig(
     val jellyfinBackdrop: Boolean = true,
     // Unschärfe des Titelbilds hinter Weiterschauen: 0 aus, 1 leicht, 2 mittel, 3 stark (bis 1.22 immer stark)
     val mediaBlur: Int = 1,
+    // Neu hinzugefügt: Anordnung und Plakate statt Querformat
+    val latestLayout: LatestLayout = LatestLayout.Daneben,
+    val latestPosters: Boolean = true,
+    // Dunkle Fläche hinter den Reihen für bessere Lesbarkeit: 0 aus … 3 kräftig
+    val shelfPanel: Int = 0,
     val appOrder: List<String> = emptyList(),
     val hiddenApps: List<String> = emptyList(),
     val clockStyle: ClockStyle = ClockStyle.Klassisch,
@@ -296,6 +308,9 @@ object TileStore {
             .put("rowOff", JSONArray(config.rowOff.map { it.name }))
             .put("jellyfinBackdrop", config.jellyfinBackdrop)
             .put("mediaBlur", config.mediaBlur)
+            .put("latestLayout", config.latestLayout.name)
+            .put("latestPosters", config.latestPosters)
+            .put("shelfPanel", config.shelfPanel)
             .put("appOrder", JSONArray(config.appOrder))
             .put("hiddenApps", JSONArray(config.hiddenApps))
             .put("clockStyle", config.clockStyle.name)
@@ -368,13 +383,18 @@ object TileStore {
             ambientScreenOff = root.optInt("ambientScreenOff", 30),
             rowOrder = root.optJSONArray("rowOrder")?.let { a ->
                 val known = (0 until a.length()).mapNotNull { runCatching { Source.valueOf(a.getString(it)) }.getOrNull() }.distinct()
-                known + Source.DefaultOrder.filter { it !in known }
+                val list = (known + Source.DefaultOrder.filter { it !in known && it != Source.Latest }).toMutableList()
+                if (Source.Latest !in list) list.add((list.indexOf(Source.Jellyfin) + 1).coerceIn(0, list.size), Source.Latest)
+                list
             } ?: Source.DefaultOrder,
             rowOff = root.optJSONArray("rowOff")?.let { a ->
                 (0 until a.length()).mapNotNull { runCatching { Source.valueOf(a.getString(it)) }.getOrNull() }.toSet()
             } ?: if (root.optBoolean("jellyfinEnabled", true)) emptySet() else setOf(Source.Jellyfin),
             jellyfinBackdrop = root.optBoolean("jellyfinBackdrop", true),
             mediaBlur = root.optInt("mediaBlur", 1).coerceIn(0, 3),
+            latestLayout = runCatching { LatestLayout.valueOf(root.optString("latestLayout")) }.getOrDefault(LatestLayout.Daneben),
+            latestPosters = root.optBoolean("latestPosters", true),
+            shelfPanel = root.optInt("shelfPanel", 0).coerceIn(0, 3),
             clockStyle = runCatching { ClockStyle.valueOf(root.getString("clockStyle")) }.getOrDefault(ClockStyle.Klassisch),
             weatherStyle = runCatching { WeatherStyle.valueOf(root.getString("weatherStyle")) }.getOrDefault(WeatherStyle.Dezent),
             colorIcons = root.optBoolean("colorIcons", true),

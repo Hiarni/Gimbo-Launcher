@@ -100,6 +100,18 @@
             android:launchMode="singleTask"
             android:screenOrientation="landscape" />
 
+        <!-- Ruhemodus als Bildschirmschoner von Fire OS (per ADB als screensaver_components eingetragen) -->
+        <service
+            android:name=".GimboDream"
+            android:exported="true"
+            android:label="Gimbo Ruhemodus"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".HomeWatchService"
             android:exported="false"

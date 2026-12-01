@@ -248,6 +248,95 @@ open class MediaServerClient(
         result
     }
 
+    // Neu hinzugefügt: noch nicht gesehene Filme und Folgen (Folgen derselben Serie zusammengefasst), neueste zuerst
+    suspend fun fetchLatest(context: Context, limit: Int = 16): List<MediaItem>? = withContext(Dispatchers.IO) {
+        val account = account(context) ?: return@withContext null
+        val auth = authHeader(context, account.token)
+        val fields = "&Fields=PrimaryImageAspectRatio,ProductionYear,UserData&EnableImageTypes=Primary,Backdrop,Thumb,Logo&ImageTypeLimit=1"
+        val (code, body) = request(
+            "GET",
+            "${account.server}/Users/${account.userId}/Items/Latest?Limit=$limit&IncludeItemTypes=Movie,Episode&GroupItems=true&IsPlayed=false$fields",
+            auth = auth,
+        )
+        // Abmelden übernimmt Weiterschauen; hier nur die alte Reihe behalten
+        if (code != 200 || body == null) return@withContext null
+        val arr = runCatching { JSONArray(body) }.getOrNull() ?: return@withContext null
+        val result = ArrayList<MediaItem>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            runCatching { toLatestItem(account.server, account.token, o) }.getOrNull()?.let { result += it }
+        }
+        if (account(context)?.token != account.token) return@withContext null
+        result
+    }
+
+    private fun toLatestItem(server: String, token: String, o: JSONObject): MediaItem {
+        val id = o.getString("Id")
+        val type = o.optString("Type")
+        val imageTags = o.optJSONObject("ImageTags")
+        val key = if (source == Source.Emby) "&api_key=$token" else ""
+        fun img(itemId: String, kind: String, tag: String?, width: Int) =
+            "$server/Items/$itemId/Images/$kind?fillWidth=$width&maxWidth=$width&quality=85" + (tag?.let { "&tag=$it" } ?: "") + key
+        fun logo(itemId: String, tag: String) = "$server/Items/$itemId/Images/Logo?maxWidth=600&format=Png&tag=$tag$key"
+        val primary = imageTags?.optString("Primary")?.takeIf { it.isNotEmpty() }
+        val thumbTag = imageTags?.optString("Thumb")?.takeIf { it.isNotEmpty() }
+        val backdropTag = o.optJSONArray("BackdropImageTags")?.optString(0)?.takeIf { it.isNotEmpty() }
+        val year = o.optInt("ProductionYear", 0).takeIf { it > 0 }
+        return when (type) {
+            "Episode" -> {
+                val series = o.optString("SeriesId")
+                val season = o.optInt("ParentIndexNumber", 0)
+                val episode = o.optInt("IndexNumber", 0)
+                val parentBackdrop = o.optString("ParentBackdropItemId").ifEmpty { series }
+                val parentBackdropTag = o.optJSONArray("ParentBackdropImageTags")?.optString(0)
+                MediaItem(
+                    id = id,
+                    title = o.optString("SeriesName").ifEmpty { o.optString("Name") },
+                    subtitle = if (season > 0 && episode > 0) trf("S{0} · F{1} · Neu", "S{0} · E{1} · New", season, episode) else tr("Neue Folge", "New episode"),
+                    progress = 0f,
+                    thumbUrl = primary?.let { img(id, "Primary", it, 480) }
+                        ?: parentBackdrop.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 480) },
+                    backdropUrl = parentBackdrop.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 960) },
+                    source = Source.Latest,
+                    ref = source.name,
+                    logoUrl = o.optString("ParentLogoItemId").ifEmpty { series }.takeIf { it.isNotEmpty() }
+                        ?.let { pid -> o.optString("ParentLogoImageTag").takeIf { it.isNotEmpty() }?.let { logo(pid, it) } },
+                    posterUrl = o.optString("SeriesPrimaryImageTag").takeIf { it.isNotEmpty() && series.isNotEmpty() }
+                        ?.let { img(series, "Primary", it, 320) },
+                )
+            }
+            "Series" -> {
+                val unplayed = o.optJSONObject("UserData")?.optInt("UnplayedItemCount", 0) ?: 0
+                MediaItem(
+                    id = id,
+                    title = o.optString("Name"),
+                    subtitle = if (unplayed > 1) trf("{0} neue Folgen", "{0} new episodes", unplayed) else tr("Neue Folgen", "New episodes"),
+                    progress = 0f,
+                    thumbUrl = thumbTag?.let { img(id, "Thumb", it, 480) } ?: backdropTag?.let { img(id, "Backdrop", it, 480) }
+                        ?: primary?.let { img(id, "Primary", it, 480) },
+                    backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 960) },
+                    source = Source.Latest,
+                    ref = source.name,
+                    logoUrl = imageTags?.optString("Logo")?.takeIf { it.isNotEmpty() }?.let { logo(id, it) },
+                    posterUrl = primary?.let { img(id, "Primary", it, 320) },
+                )
+            }
+            else -> MediaItem(
+                id = id,
+                title = o.optString("Name"),
+                subtitle = listOfNotNull(tr("Film", "Movie"), year?.toString()).joinToString(" · "),
+                progress = 0f,
+                thumbUrl = thumbTag?.let { img(id, "Thumb", it, 480) } ?: backdropTag?.let { img(id, "Backdrop", it, 480) }
+                    ?: primary?.let { img(id, "Primary", it, 480) },
+                backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 960) },
+                source = Source.Latest,
+                ref = source.name,
+                logoUrl = imageTags?.optString("Logo")?.takeIf { it.isNotEmpty() }?.let { logo(id, it) },
+                posterUrl = primary?.let { img(id, "Primary", it, 320) },
+            )
+        }
+    }
+
     private fun getItems(url: String, auth: String): Pair<Int, JSONArray?> {
         val (code, body) = request("GET", url, auth = auth)
         if (code != 200 || body == null) return code to null
