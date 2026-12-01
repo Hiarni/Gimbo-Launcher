@@ -1,11 +1,8 @@
 package dev.hiarni.gimbo.launcher
 
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageInstaller
-import android.os.Build
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -16,8 +13,6 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
 // Updates von GitHub
 data class UpdateInfo(val version: String, val url: String, val size: Long, val notes: String)
@@ -157,20 +152,8 @@ object Updater {
         if (!ok) state = UpdateState.Failed(tr("Installation fehlgeschlagen", "Installation failed"), info)
     }
 
-    fun onInstallStatus(context: Context, intent: Intent) {
-        val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
-        when (status) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                @Suppress("DEPRECATION")
-                val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    .onFailure { fail(context, tr("Installation fehlgeschlagen", "Installation failed")) }
-            }
-            PackageInstaller.STATUS_SUCCESS -> Unit
-            PackageInstaller.STATUS_FAILURE_ABORTED -> fail(context, tr("Installation abgebrochen", "Installation cancelled"))
-            else -> fail(context, tr("Installation fehlgeschlagen", "Installation failed"))
-        }
-    }
+    fun onInstallStatus(context: Context, intent: Intent) =
+        ApkInstall.onStatus(context, intent, onFail = { fail(context, it) })
 
     private fun fail(context: Context, message: String) {
         prefs(context).edit().remove(KEY_REOPEN).apply()
@@ -178,7 +161,7 @@ object Updater {
     }
 
     private fun fetchLatest(): UpdateInfo? {
-        val c = open(API)
+        val c = ApkInstall.open(API)
         c.setRequestProperty("Accept", "application/vnd.github+json")
         try {
             kotlin.check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
@@ -202,36 +185,8 @@ object Updater {
         val dir = File(context.cacheDir, "update").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val file = File(dir, "Gimbo-Launcher-${info.version}.apk")
-        val c = open(info.url)
-        try {
-            kotlin.check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
-            val total = if (info.size > 0) info.size else c.contentLength.toLong()
-            var done = 0L
-            var shown = -1
-            c.inputStream.use { input ->
-                file.outputStream().use { out ->
-                    val buf = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        done += n
-                        val pct = if (total > 0) (done * 100 / total).toInt() else 0
-                        if (pct != shown) {
-                            shown = pct
-                            state = UpdateState.Downloading(info, pct / 100f)
-                        }
-                    }
-                }
-            }
-            kotlin.check(info.size <= 0 || file.length() == info.size) { "size" }
-            return file
-        } catch (e: Exception) {
-            file.delete()
-            throw e
-        } finally {
-            c.disconnect()
-        }
+        ApkInstall.download(info.url, info.size, file) { state = UpdateState.Downloading(info, it) }
+        return file
     }
 
     private fun verify(context: Context, file: File): Boolean = runCatching {
@@ -243,41 +198,16 @@ object Updater {
     }.getOrDefault(false)
 
     private fun commit(context: Context, file: File) {
-        val installer = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-            .apply { setAppPackageName(context.packageName) }
-        val id = installer.createSession(params)
+        val status = Intent(context, UpdateReceiver::class.java).setAction(ACTION_STATUS)
         try {
-            write(context, installer, id, file)
+            ApkInstall.commit(context, file, context.packageName, status) {
+                prefs(context).edit().putBoolean(KEY_REOPEN, true).putLong(KEY_REOPEN_AT, System.currentTimeMillis()).commit()
+            }
         } catch (e: Exception) {
-            runCatching { installer.abandonSession(id) }
             prefs(context).edit().remove(KEY_REOPEN).remove(KEY_REOPEN_AT).apply()
             throw e
         }
     }
-
-    private fun write(context: Context, installer: PackageInstaller, id: Int, file: File) {
-        installer.openSession(id).use { session ->
-            session.openWrite("base.apk", 0, file.length()).use { out ->
-                file.inputStream().use { it.copyTo(out) }
-                session.fsync(out)
-            }
-            prefs(context).edit().putBoolean(KEY_REOPEN, true).putLong(KEY_REOPEN_AT, System.currentTimeMillis()).commit()
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
-            val status = PendingIntent.getBroadcast(
-                context, id, Intent(context, UpdateReceiver::class.java).setAction(ACTION_STATUS), flags,
-            )
-            session.commit(status.intentSender)
-        }
-    }
-
-    private fun open(url: String): HttpURLConnection =
-        (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 10_000
-            readTimeout = 20_000
-            instanceFollowRedirects = true
-            setRequestProperty("User-Agent", "Gimbo-Launcher")
-        }
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -291,7 +221,8 @@ object Updater {
         }
 }
 
-// Rückmeldung der Installation
+// Rückmeldung der Installation (eigenes Update oder Update einer anderen App)
 class UpdateReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) = Updater.onInstallStatus(context, intent)
+    override fun onReceive(context: Context, intent: Intent) =
+        if (intent.action == AppUpdates.ACTION_STATUS) AppUpdates.onInstallStatus(context, intent) else Updater.onInstallStatus(context, intent)
 }
