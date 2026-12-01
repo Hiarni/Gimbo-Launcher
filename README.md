@@ -29,33 +29,45 @@ Für Fire TV Stick, Cube und Fire-TV-Fernseher ab Fire OS 5 · kostenlos · ohne
 
 ## Einrichten
 
-Fire OS lässt fremde Launcher nur mit einer einmaligen Freigabe per ADB zu. Das erledigt das Einrichtungsskript in einem
-Schritt: verbinden, neueste Version laden und installieren, alle Freigaben passend zur Fire-OS-Version setzen, vorab
-kompilieren, starten und prüfen.
+Fire OS lässt fremde Launcher nur mit einer einmaligen Freigabe per ADB zu. Die Einrichtung erledigt alles mit einem
+Klick: Sie findet Fire TV und Fernseher im Heimnetz selbst, lädt die neueste Version, setzt alle Freigaben passend zur
+Fire-OS-Version, kompiliert vorab, startet und prüft. Steckt der Stick an einem Android-TV-Fernseher, bekommt dieser
+gleich die Home-Brücke und die Kachel „Fire TV Stick“ dazu.
 
-1. Am Fire TV: *Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging* einschalten. Die IP-Adresse steht
-   unter *Mein Fire TV › Info › Netzwerk*.
-2. Am PC das Skript starten (fehlt ADB, lädt das Skript es auf Wunsch selbst):
+1. Am Fire TV *Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging* einschalten (an einem
+   Android-TV-Fernseher das *USB-Debugging*).
+2. Am PC die Einrichtung starten, fehlt ADB, lädt sie es selbst:
+   - **Windows:** [`Gimbo-Einrichtung.cmd`](../../releases/latest/download/Gimbo-Einrichtung.cmd) laden und doppelklicken.
+   - **Mac / Linux:** im Terminal
 
-**Windows** (PowerShell)
+     ```sh
+     curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash
+     ```
+3. Am Fernseher *USB-Debugging zulassen* bestätigen (Haken bei *Immer zulassen*) und am PC Enter drücken. Fertig: Die
+   Home-Taste öffnet jetzt den Gimbo Launcher.
+
+Ob alles passt, zeigt Gimbo unter *Zahnrad › System › Einrichtung prüfen*. Die Einrichtung lässt sich jederzeit erneut
+starten, etwa nach einem Fire-OS-Update.
+
+<details>
+<summary><b>Nur ein bestimmtes Gerät (mit IP-Adresse)</b></summary>
+
+<br>
+
+Die IP-Adresse steht am Fire TV unter *Mein Fire TV › Info › Netzwerk*.
 
 ```powershell
 irm https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.ps1 -OutFile gimbo-setup.ps1
 powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP-des-Fire-TV>
 ```
 
-**Mac / Linux**
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP-des-Fire-TV>
 ```
 
-3. Am Fernseher einmal *USB-Debugging zulassen* bestätigen (Haken bei *Immer zulassen*). Fertig: Die Home-Taste öffnet
-   jetzt den Gimbo Launcher.
+Zusätze: `-Fast` bzw. `--fast` halbiert die System-Animationen, `-Apk` bzw. `--apk` installiert eine eigene APK-Datei.
 
-Ob alles passt, zeigt Gimbo unter *Zahnrad › System › Einrichtung prüfen*. Das Skript lässt sich jederzeit erneut
-starten, etwa nach einem Fire-OS-Update. Zusätze: `-Fast` bzw. `--fast` halbiert die System-Animationen, `-Apk` bzw.
-`--apk` installiert eine eigene APK-Datei.
+</details>
 
 <details>
 <summary><b>Lieber von Hand per ADB</b></summary>
@@ -119,7 +131,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 |---|---|
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Icon, Glas, eigenes Bild, Banner wenn die App eines hat, Gimbo-Kacheln für Jellyfin und SmartTube), frei verschiebbar |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
-| **Hintergründe** | 13 zur Wahl, darunter Tageszeit nach dem echten Sonnenstand und ein eigenes Bild, mit Vorschau beim Aussuchen |
+| **Hintergründe** | 22 zur Wahl, von ruhig bis thematisch (Retro, Kino, Stadion, Winter, Kirschblüte, Gruselnacht …), dazu Tageszeit nach dem echten Sonnenstand und ein eigenes Bild |
 | **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
 | **Ruhemodus** | Gimbos Bildschirmschoner: Uhr und Wetter auf Schwarz, dem Hintergrund oder einer Diashow aus Weiterschauen |
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, umbenennen, ausblenden und deinstallieren |
@@ -172,7 +184,9 @@ Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App (Bea
 ![Hintergründe](docs/hintergruende-galerie.png)
 
 Unter *Zahnrad › Hintergrund*. Beim Durchgehen zeigt der Launcher jeden Hintergrund sofort, OK übernimmt, Zurück
-verwirft. **Tageszeit** folgt dem echten Sonnenstand am Wetter-Ort: Nacht mit Sternen, Morgendämmerung,
+verwirft. Die Themen-Hintergründe bewegen sich sanft: Retro mit Gitter und Sonne, Kino und Stadion mit Scheinwerfern,
+Tiefsee mit Luftblasen, Winter mit Schnee, Kirschblüte und Gruselnacht mit fallenden Blättern, Sommernacht mit
+Glühwürmchen. **Tageszeit** folgt dem echten Sonnenstand am Wetter-Ort: Nacht mit Sternen, Morgendämmerung,
 Sonnenaufgang, blauer Himmel, Sonnenuntergang und Abenddämmerung gehen weich ineinander über. **Folgt der Kachel**
 nimmt die Farben der gewählten Kachel, **Schlicht** bleibt ruhig, dazu ein **eigenes Bild** (auf Wunsch
 weichgezeichnet). Die Farbflächen treiben langsam und halten still, solange man die Fernbedienung benutzt.
@@ -201,7 +215,8 @@ Nach 5, 10 (Standard) oder 30 Minuten ohne Tastendruck wird Gimbo zum Bildschirm
 
 Jede Quelle bekommt eine eigene Reihe unter den Kacheln. Steht der Fokus in einer Reihe, werden Uhr und Wetter klein und
 das Bild des Titels füllt den Hintergrund; ab zwei Reihen gleitet die Startseite beim Hinunterscrollen nach oben.
-Einrichten, umsortieren und abschalten unter *Zahnrad › Weiterschauen*.
+Einrichten, umsortieren und abschalten unter *Zahnrad › Weiterschauen*, dort auch die **Unschärfe** des Titelbilds
+(aus, leicht, mittel, stark).
 
 | Quelle | Einrichtung | Öffnet |
 |---|---|---|
@@ -247,7 +262,7 @@ powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP-des-Fernsehers> -Br
 curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP-des-Fernsehers> --bridge
 ```
 
-Danach am Fernseher den Eingang des Sticks und den gefundenen Stick wählen und mit „Home an den Stick schicken“ testen.
+Eingang des Sticks und den Stick im Netz wählt die Brücke selbst (sonst am Fernseher wählen); testen mit „Home an den Stick schicken“.
 
 Kommt der Fernseher beim Einschalten auf seiner eigenen Startseite hoch, schaltet die Brücke von selbst auf den Stick
 (abschaltbar unter *Beim Einschalten*). Das Skript installiert außerdem die kleine App **Fire TV Stick**: eine Kachel,

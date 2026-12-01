@@ -3,6 +3,8 @@
   Gimbo Launcher – one-step setup via ADB (Windows)
 
   Aufruf / usage:
+    Doppelklick auf Gimbo-Einrichtung.cmd                                  # alles automatisch (sucht die Geräte selbst)
+    powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1               # ebenso: ohne IP sucht das Skript im Heimnetz
     powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP des Fire TV>
     powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP> -Fast          # dazu System-Animationen halbieren
     powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP> -Apk C:\pfad\Gimbo-Launcher.apk
@@ -16,7 +18,8 @@ param(
     [string]$Apk,
     [switch]$Bridge,
     [switch]$Fast,
-    [string]$Adb
+    [string]$Adb,
+    [switch]$Auto
 )
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -40,8 +43,12 @@ function Find-Adb {
         if (Test-Path $p) { return $p }
     }
     Say 'ADB wurde nicht gefunden. / ADB not found.'
-    $a = Read-Host 'Offizielle Platform-Tools von Google laden (ca. 7 MB)? / Download Google platform-tools? [j/N]'
-    if ($a -notmatch '^[jJyY]') { Fail 'Ohne ADB geht es nicht: https://developer.android.com/tools/releases/platform-tools' }
+    if (-not $Auto -and $Ip) {
+        $a = Read-Host 'Offizielle Platform-Tools von Google laden (ca. 7 MB)? / Download Google platform-tools? [j/N]'
+        if ($a -notmatch '^[jJyY]') { Fail 'Ohne ADB geht es nicht: https://developer.android.com/tools/releases/platform-tools' }
+    } else {
+        Say 'Lade die offiziellen Platform-Tools von Google (ca. 7 MB) ...'
+    }
     $zip = Join-Path $env:TEMP 'platform-tools.zip'
     Invoke-WebRequest 'https://dl.google.com/android/repository/platform-tools-latest-windows.zip' -OutFile $zip -UseBasicParsing
     Expand-Archive $zip -DestinationPath $PSScriptRoot -Force
@@ -53,7 +60,86 @@ $adbExe = Find-Adb
 function A { & $adbExe -s $script:Target @args 2>&1 | ForEach-Object { "$_" } }
 function Sh($c) { (A shell $c) -join "`n" }
 
-if (-not $Ip) { $Ip = Read-Host 'IP-Adresse des Geräts (Einstellungen > Mein Fire TV > Info > Netzwerk) / device IP' }
+# ===== Ohne IP: Geräte im Heimnetz selbst finden und alles einrichten =====
+# Sucht im eigenen Netz (/24) nach offenem ADB-Port 5555, fragt jedes Gerät, was es ist, und ruft sich dann je Gerät
+# selbst auf: Fire TV (Stick, Cube, Fire-TV-Fernseher) bekommt Gimbo, ein Android-TV-Fernseher die Home-Brücke.
+function Find-Devices {
+    $nets = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+        Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' -and $_.PrefixLength -ge 16 } |
+        ForEach-Object { ($_.IPAddress -split '\.')[0..2] -join '.' } | Select-Object -Unique)
+    $hits = @()
+    foreach ($net in $nets) {
+        $tries = foreach ($i in 1..254) {
+            $c = New-Object Net.Sockets.TcpClient
+            [pscustomobject]@{ Ip = "$net.$i"; Client = $c; Task = $c.ConnectAsync("$net.$i", 5555) }
+        }
+        Start-Sleep -Milliseconds 1200
+        foreach ($t in $tries) {
+            if ($t.Task.Status -eq 'RanToCompletion' -and $t.Client.Connected) { $hits += $t.Ip }
+            $t.Client.Dispose()
+        }
+    }
+    return $hits
+}
+
+function Get-Kind($target) {
+    $s = { param($c) ((& $adbExe -s $target shell $c 2>&1) -join "`n").Trim() }
+    if ((& $s 'pm list packages com.amazon.tv.launcher') -match 'com\.amazon\.tv\.launcher') { return 'launcher' }
+    if ((& $s 'getprop ro.product.manufacturer') -match '^Amazon') { return 'launcher' }
+    if ((& $s 'pm list features') -match 'android\.software\.leanback') { return 'bridge' }
+    return $null
+}
+
+if (-not $Ip) {
+    Say ''
+    Say 'Suche Fire TV und Fernseher im Heimnetz ... / Searching your home network ...'
+    $found = @(Find-Devices)
+    if (-not $found) {
+        Warn 'Kein Gerät mit eingeschaltetem ADB-Debugging gefunden.'
+        Say  '      Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-Debugging an.'
+        $Ip = Read-Host 'IP-Adresse von Hand (Einstellungen > Mein Fire TV > Info > Netzwerk) / device IP'
+    } else {
+        $plan = @()
+        foreach ($ip in $found) {
+            $t = "${ip}:5555"
+            & $adbExe connect $t | Out-Null
+            $warned = $false
+            for ($i = 0; $i -lt 40; $i++) {
+                $st = (& $adbExe -s $t get-state 2>&1) -join ''
+                if ($st -match '^device') { break }
+                if (-not $warned -and $st -match 'unauthorized') { Warn "$ip`: am Fernseher ""Zulassen"" wählen (Haken bei ""Immer zulassen"")."; $warned = $true }
+                Start-Sleep 2
+                & $adbExe connect $t | Out-Null
+            }
+            if (((& $adbExe -s $t get-state 2>&1) -join '') -notmatch '^device') { Warn "$ip`: keine Freigabe, übersprungen"; continue }
+            $kind = Get-Kind $t
+            $name = ((& $adbExe -s $t shell 'getprop ro.product.model' 2>&1) -join '').Trim()
+            if ($kind) { $plan += [pscustomobject]@{ Ip = $ip; Kind = $kind; Name = $name } }
+        }
+        # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
+        if (-not ($plan | Where-Object Kind -eq 'launcher')) { $plan = @($plan | Where-Object Kind -ne 'bridge') }
+        if (-not $plan) { Fail 'Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher.' }
+        Say ''
+        Say 'Gefunden / found:'
+        foreach ($p in $plan) { Say ("  {0,-16} {1,-24} {2}" -f $p.Ip, $p.Name, $(if ($p.Kind -eq 'launcher') { 'Gimbo Launcher' } else { 'Home-Brücke + Kachel „Fire TV Stick“' })) }
+        Say ''
+        $go = Read-Host 'Enter = alles einrichten, n = abbrechen / Enter = set up all'
+        if ($go -match '^[nN]') { exit 0 }
+        $self = $PSCommandPath
+        # Erst die Fire TVs (dort antwortet dann Gimbo), danach die Fernseher mit der Brücke
+        foreach ($p in @($plan | Where-Object Kind -eq 'launcher') + @($plan | Where-Object Kind -eq 'bridge')) {
+            Say ''
+            Say "===== $($p.Name) ($($p.Ip)) ====="
+            $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $self, $p.Ip, '-Adb', $adbExe)
+            if ($p.Kind -eq 'bridge') { $args2 += '-Bridge' }
+            if ($Fast) { $args2 += '-Fast' }
+            & powershell @args2
+        }
+        Say ''
+        Ok 'Alles eingerichtet. / All set.'
+        exit 0
+    }
+}
 $script:Target = if ($Ip -match ':\d+$') { $Ip } else { "${Ip}:5555" }
 
 Say ''
@@ -117,7 +203,7 @@ if ($Bridge) {
     if ($stickOk) { Ok 'Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)' } else { Warn 'Kachel „Fire TV Stick“ nicht installiert' }
     Sh "am start -n $BridgePkg/.SettingsActivity" | Out-Null
     Say ''
-    Say 'Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang des Sticks und den Stick wählen, dann testen.'
+    Say 'Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang und Stick wählt sie meist selbst, sonst dort wählen; mit „Home an den Stick schicken“ testen.'
     exit 0
 }
 

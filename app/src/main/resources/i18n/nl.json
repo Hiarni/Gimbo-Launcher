@@ -369,7 +369,18 @@
   "Fire OS then never turns the screen off; moving clock protects against burn-in": "Fire OS zet het scherm dan nooit uit; de bewegende klok beschermt tegen inbranden",
   "Log access missing": "Logtoegang ontbreekt",
   "Shows the images of your continue watching titles one after another": "Toont na elkaar de afbeeldingen van je verder-kijken-titels",
-  "Couldn't load the picture": "Afbeelding kon niet worden geladen"
+  "Couldn't load the picture": "Afbeelding kon niet worden geladen",
+  "Light": "Licht",
+  "Strong": "Sterk",
+  "Retro": "Retro",
+  "Galaxy": "Melkweg",
+  "Cinema": "Bioscoop",
+  "Stadium": "Stadion",
+  "Deep sea": "Diepzee",
+  "Winter": "Winter",
+  "Cherry blossom": "Kersenbloesem",
+  "Summer night": "Zomernacht",
+  "Spooky night": "Spooknacht"
  },
  "wordclock": {
   "prefix": "het is ",

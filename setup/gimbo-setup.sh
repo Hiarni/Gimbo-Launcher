@@ -2,6 +2,7 @@
 # Gimbo Launcher – Einrichtung per ADB in einem Schritt (macOS/Linux, auch Git Bash)
 # Gimbo Launcher – one-step setup via ADB (macOS/Linux, Git Bash too)
 #
+#   bash gimbo-setup.sh                                ohne IP: Geräte im Heimnetz suchen und alles einrichten
 #   bash gimbo-setup.sh <IP des Fire TV>               Gimbo einrichten oder aktualisieren
 #   bash gimbo-setup.sh <IP> --fast                    dazu System-Animationen halbieren
 #   bash gimbo-setup.sh <IP> --apk pfad/zur.apk        eigene APK statt der neuesten von GitHub
@@ -26,19 +27,70 @@ ok()   { printf '  \033[32m[OK]\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m[!]\033[0m  %s\n' "$*"; }
 fail() { printf '  \033[31m[X]\033[0m  %s\n' "$*"; exit 1; }
 
-ADB=$(command -v adb || true)
+ADB=${ADB:-$(command -v adb || true)}
 [ -z "$ADB" ] && [ -x "$HOME/platform-tools/adb" ] && ADB="$HOME/platform-tools/adb"
 if [ -z "$ADB" ]; then
   echo "ADB wurde nicht gefunden. / ADB not found."
-  read -r -p "Offizielle Platform-Tools von Google nach ~/platform-tools laden (ca. 7 MB)? [j/N] " a < /dev/tty
-  case "$a" in [jJyY]*) ;; *) fail "Ohne ADB geht es nicht: https://developer.android.com/tools/releases/platform-tools" ;; esac
+  if [ -n "$IP" ]; then
+    read -r -p "Offizielle Platform-Tools von Google nach ~/platform-tools laden (ca. 7 MB)? [j/N] " a < /dev/tty
+    case "$a" in [jJyY]*) ;; *) fail "Ohne ADB geht es nicht: https://developer.android.com/tools/releases/platform-tools" ;; esac
+  else
+    echo "Lade die offiziellen Platform-Tools von Google (ca. 7 MB) ..."
+  fi
   case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) os=windows ;; esac
   curl -fsSL "https://dl.google.com/android/repository/platform-tools-latest-$os.zip" -o /tmp/pt.zip && unzip -qo /tmp/pt.zip -d "$HOME" && rm /tmp/pt.zip
   ADB="$HOME/platform-tools/adb"
 fi
 TMPD=$(mktemp -d 2>/dev/null || echo /tmp)
 
-[ -z "$IP" ] && read -r -p "IP-Adresse des Geräts / device IP: " IP < /dev/tty
+# ===== Ohne IP: Geräte im Heimnetz selbst finden und alles einrichten =====
+# Sucht im eigenen Netz (/24) nach offenem ADB-Port 5555, fragt jedes Gerät, was es ist, und ruft sich dann je Gerät
+# selbst auf: Fire TV bekommt Gimbo, ein Android-TV-Fernseher die Home-Brücke.
+local_nets() {
+  { ifconfig 2>/dev/null || ip -4 addr 2>/dev/null; } | grep -oE 'inet (addr:)?([0-9]+\.){3}[0-9]+' | grep -oE '([0-9]+\.){3}[0-9]+' \
+    | grep -vE '^(127\.|169\.254\.)' | sed -E 's/\.[0-9]+$//' | sort -u
+}
+port_open() {
+  if command -v nc >/dev/null 2>&1; then nc -z -w 1 "$1" 5555 >/dev/null 2>&1
+  else (exec 3<>"/dev/tcp/$1/5555") >/dev/null 2>&1; fi
+}
+if [ -z "$IP" ]; then
+  echo; echo "Suche Fire TV und Fernseher im Heimnetz ... / Searching your home network ..."
+  HITS=$(for net in $(local_nets); do for i in $(seq 1 254); do (port_open "$net.$i" && echo "$net.$i") & done; done; wait)
+  if [ -z "$HITS" ]; then
+    warn "Kein Gerät mit eingeschaltetem ADB-Debugging gefunden (Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen)."
+    read -r -p "IP-Adresse von Hand / device IP: " IP < /dev/tty
+  else
+    LAUNCH=""; BRIDGES=""
+    for h in $HITS; do
+      t="$h:5555"; "$ADB" connect "$t" >/dev/null 2>&1; warned=0
+      for i in $(seq 1 40); do
+        st=$("$ADB" -s "$t" get-state 2>&1 | tr -d '\r'); [ "$st" = device ] && break
+        if [ $warned = 0 ] && echo "$st" | grep -q unauthorized; then warn "$h: am Fernseher \"Zulassen\" wählen (Haken bei \"Immer zulassen\")."; warned=1; fi
+        sleep 2; "$ADB" connect "$t" >/dev/null 2>&1
+      done
+      [ "$("$ADB" -s "$t" get-state 2>&1 | tr -d '\r')" = device ] || { warn "$h: keine Freigabe, übersprungen"; continue; }
+      name=$("$ADB" -s "$t" shell getprop ro.product.model 2>/dev/null | tr -d '\r')
+      if "$ADB" -s "$t" shell pm list packages com.amazon.tv.launcher 2>/dev/null | grep -q com.amazon.tv.launcher \
+        || "$ADB" -s "$t" shell getprop ro.product.manufacturer 2>/dev/null | grep -q '^Amazon'; then
+        LAUNCH="$LAUNCH $h"; printf '  %-16s %-24s Gimbo Launcher\n' "$h" "$name"
+      elif "$ADB" -s "$t" shell pm list features 2>/dev/null | grep -q android.software.leanback; then
+        BRIDGES="$BRIDGES $h"; printf '  %-16s %-24s Home-Brücke + Kachel „Fire TV Stick“\n' "$h" "$name"
+      fi
+    done
+    # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
+    [ -z "$LAUNCH" ] && BRIDGES=""
+    [ -z "$LAUNCH$BRIDGES" ] && fail "Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher."
+    echo; read -r -p "Enter = alles einrichten, n = abbrechen / Enter = set up all " go < /dev/tty
+    case "$go" in [nN]*) exit 0 ;; esac
+    SELF="$0"; [ -f "$SELF" ] || { SELF="$TMPD/gimbo-setup.sh"; curl -fsSL "https://raw.githubusercontent.com/$REPO/main/setup/gimbo-setup.sh" -o "$SELF"; }
+    EXTRA=""; [ "$FAST" = 1 ] && EXTRA="--fast"
+    for h in $LAUNCH; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" $EXTRA; done
+    for h in $BRIDGES; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" --bridge; done
+    echo; ok "Alles eingerichtet. / All set."
+    exit 0
+  fi
+fi
 case "$IP" in *:*) T="$IP" ;; *) T="$IP:5555" ;; esac
 A()  { "$ADB" -s "$T" "$@" 2>&1 | tr -d '\r'; }
 sh_() { A shell "$1"; }
@@ -87,7 +139,7 @@ if [ "$MODE" = bridge ]; then
   STICK_APK=$(release_apk Gimbo-TV-Stick-Tile 2>/dev/null) && A install -r "$STICK_APK" | grep -q Success \
     && ok "Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)" || warn "Kachel „Fire TV Stick“ nicht installiert"
   sh_ "am start -n $BRIDGE/.SettingsActivity" >/dev/null
-  echo; echo "Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang des Sticks und den Stick wählen, dann testen."
+  echo; echo "Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang und Stick wählt sie meist selbst, sonst dort wählen; mit „Home an den Stick schicken“ testen."
   exit 0
 fi
 

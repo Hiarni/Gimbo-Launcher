@@ -89,6 +89,26 @@ object Bridge {
         }.sortedBy { Regex("""\d+""").find(it.label)?.value?.toIntOrNull() ?: 99 }
     }
 
+    // Selbst einrichten, solange nichts gewählt ist: Eingang mit einem per HDMI-CEC gemeldeten Fire TV und, wenn genau
+    // ein Gimbo im Netz antwortet, dieser Stick. Läuft im Hintergrund; done meldet, ob sich etwas geändert hat.
+    fun autoConfigure(context: Context, done: ((Boolean) -> Unit)? = null) {
+        val app = context.applicationContext
+        sender.execute {
+            var changed = false
+            val cfg = config(app)
+            if (cfg.inputId == null) {
+                inputs(app).firstOrNull { i -> i.device?.lowercase()?.let { d -> STICK_NAMES.any { d.contains(it) } } == true }
+                    ?.let { setInput(app, it.id); changed = true }
+            }
+            if (cfg.targetId == null) {
+                discover().singleOrNull()?.let { setTarget(app, it); changed = true }
+            }
+            done?.invoke(changed)
+        }
+    }
+
+    private val STICK_NAMES = listOf("fire", "amazon", "aft")
+
     // Läuft gerade der gewählte Anschluss? Auch ein Unter-Eingang (CEC-Gerät) daran zählt.
     fun sameInput(context: Context, current: String, wanted: String): Boolean {
         if (current == wanted) return true

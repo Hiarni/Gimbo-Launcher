@@ -39,6 +39,8 @@ class SettingsActivity : Activity() {
         super.onResume()
         render()
         if (devices == null) search(fromButton = false)
+        // Noch nichts gewählt: selbst einrichten und die Seite danach neu zeigen
+        Bridge.autoConfigure(this) { changed -> if (changed) runOnUiThread { render() } }
     }
 
     private fun serviceEnabled(): Boolean {

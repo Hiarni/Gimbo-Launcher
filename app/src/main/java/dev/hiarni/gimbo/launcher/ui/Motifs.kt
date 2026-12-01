@@ -28,7 +28,7 @@ private val Particles: List<Particle> = run {
     List(60) { Particle(rnd.nextFloat(), rnd.nextFloat(), 0.4f + rnd.nextFloat() * 0.6f, 5 + rnd.nextInt(7), rnd.nextFloat() * TAU) }
 }
 
-internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Float, horizon: Float = 0.62f) {
+internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Float, horizon: Float = 0.76f) {
     if (motif == Motif.None || alpha <= 0.01f) return
     val w = size.width
     val h = size.height
@@ -38,12 +38,12 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
         Motif.Grid -> {
             val hy = h * horizon
             // Sonne mit Streifen hinter dem Horizont
-            val r = w * 0.14f
-            val sun = Offset(w * 0.5f, hy - r * 0.32f)
+            val r = w * 0.085f
+            val sun = Offset(w * 0.5f, hy - r * 0.25f)
             clipRect(0f, 0f, w, hy) {
                 drawCircle(
                     Brush.verticalGradient(listOf(Color(0xFFFFD36B), Color(0xFFFF5A8A)), sun.y - r, sun.y + r),
-                    radius = r, center = sun, alpha = 0.75f * alpha,
+                    radius = r, center = sun, alpha = 0.6f * alpha,
                 )
                 for (k in 0 until 5) {
                     val gy = sun.y + r * (0.12f + k * 0.19f)

@@ -25,6 +25,7 @@ class BridgeService : AccessibilityService() {
 
     override fun onServiceConnected() {
         InputWatch.start(this)
+        Bridge.autoConfigure(this)
         runCatching { registerReceiver(screenOn, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON)) }
         // Frisch gestartet (Fernseher war ganz aus): ebenso, sobald die Oberfläche steht
         if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) switchToStick(firstDelay = 6_000L)

@@ -12,6 +12,12 @@
 
 </div>
 
+## 1.23.0
+
+- One-click setup: double-click `Gimbo-Einrichtung.cmd` (Mac/Linux: one line in the terminal), it finds Fire TV devices and TVs on your home network by itself and sets everything up; the Home bridge picks the input and the stick by itself
+- Nine new themed backgrounds: Retro, Galaxy, Cinema, Stadium, Deep sea, Winter, Cherry blossom, Summer night and Spooky night, some with snow, blossoms, fireflies, bubbles or spotlights
+- Blur of the title image behind continue watching is adjustable (off, light, medium, strong), now light by default
+
 ## 1.22.0
 
 - Ambient mode with movie logos: instead of the title as text, the movie or series logo appears below the clock (Jellyfin, Emby, Kodi and Plex, if the server has one)

@@ -12,6 +12,12 @@
 
 </div>
 
+## 1.23.0
+
+- Einrichtung mit einem Klick: `Gimbo-Einrichtung.cmd` doppelklicken (Mac/Linux: eine Zeile im Terminal), sie findet Fire TV und Fernseher im Heimnetz selbst und richtet alles ein; die Home-Brücke wählt Eingang und Stick selbst
+- Neun neue Hintergründe mit Themen: Retro, Galaxie, Kino, Stadion, Tiefsee, Winter, Kirschblüte, Sommernacht und Gruselnacht, teils mit Schnee, Blüten, Glühwürmchen, Luftblasen oder Scheinwerfern
+- Unschärfe des Titelbilds hinter Weiterschauen einstellbar (aus, leicht, mittel, stark), jetzt standardmäßig leicht
+
 ## 1.22.0
 
 - Ruhemodus mit Filmlogo: Statt des Titels als Text steht das Logo des Films oder der Serie unter der Uhr (Jellyfin, Emby, Kodi und Plex, wenn der Server eins hat)

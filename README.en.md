@@ -29,32 +29,45 @@ For Fire TV Stick, Cube and Fire TV televisions from Fire OS 5 · free · no ads
 
 ## Setup
 
-Fire OS only allows a third-party launcher after a one-time permission via ADB. The setup script does it in one step:
-connect, download and install the latest version, set every permission that fits the Fire OS version, precompile,
-start and check.
+Fire OS only allows a third-party launcher after a one-time permission via ADB. Setup does everything in one click: it
+finds Fire TV devices and TVs on your home network by itself, downloads the latest version, sets every permission that
+fits the Fire OS version, precompiles, starts and checks. If the stick sits in an Android TV television, that TV gets
+the Home bridge and the "Fire TV Stick" tile as well.
 
-1. On the Fire TV: turn on *Settings › My Fire TV › Developer options › ADB debugging*. The IP address is under
-   *My Fire TV › About › Network*.
-2. Run the script on your computer (if ADB is missing, the script offers to download it):
+1. On the Fire TV turn on *Settings › My Fire TV › Developer options › ADB debugging* (on an Android TV television,
+   *USB debugging*).
+2. Start setup on your computer, if ADB is missing it downloads it by itself:
+   - **Windows:** download [`Gimbo-Einrichtung.cmd`](../../releases/latest/download/Gimbo-Einrichtung.cmd) and double-click it.
+   - **Mac / Linux:** in the terminal
 
-**Windows** (PowerShell)
+     ```sh
+     curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash
+     ```
+3. Confirm *Allow USB debugging* on the TV (tick *Always allow*) and press Enter on the computer. Done: the Home button
+   now opens Gimbo Launcher.
+
+Gimbo shows whether everything is in place under *Gear › System › Check setup*. You can run setup again at any time,
+for example after a Fire OS update.
+
+<details>
+<summary><b>Just one device (with IP address)</b></summary>
+
+<br>
+
+The IP address is on the Fire TV under *My Fire TV › About › Network*.
 
 ```powershell
 irm https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.ps1 -OutFile gimbo-setup.ps1
 powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP-of-the-Fire-TV>
 ```
 
-**Mac / Linux**
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP-of-the-Fire-TV>
 ```
 
-3. Confirm *Allow USB debugging* once on the TV (tick *Always allow*). Done: the Home button now opens Gimbo Launcher.
+Extras: `-Fast` / `--fast` halves the system animations, `-Apk` / `--apk` installs your own APK file.
 
-Gimbo shows whether everything is in place under *Gear › System › Check setup*. You can run the script again at any
-time, for example after a Fire OS update. Extras: `-Fast` / `--fast` halves the system animations, `-Apk` / `--apk`
-installs your own APK file.
+</details>
 
 <details>
 <summary><b>Prefer doing it by hand via ADB</b></summary>
@@ -117,7 +130,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 |---|---|
 | **Tiles** | Any app, with name, color and style per tile (Icon, Glass, own image, Banner if the app has one, Gimbo tiles for Jellyfin and SmartTube), freely movable |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
-| **Backgrounds** | 13 to choose from, including Time of day following the real position of the sun and your own image, previewed while choosing |
+| **Backgrounds** | 22 to choose from, calm to themed (Retro, Cinema, Stadium, Winter, Cherry blossom, Spooky night …), plus Time of day following the real sun and your own image |
 | **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently used" with apps like Netflix or Disney+ |
 | **Ambient mode** | Gimbo's screensaver: clock and weather on black, your background or a slideshow from continue watching |
 | **All apps** | Every installed app, custom order, rename, hide and uninstall |
@@ -170,6 +183,8 @@ Controls: **☰** or **long-press OK** opens the menu of a tile or app (edit, mo
 ![Backgrounds](docs/en/hintergruende-galerie.png)
 
 Under *Gear › Background*. While browsing, the launcher shows each background right away, OK applies, Back discards.
+The themed backgrounds move gently: Retro with a grid and sun, Cinema and Stadium with spotlights, Deep sea with
+bubbles, Winter with snow, Cherry blossom and Spooky night with falling leaves, Summer night with fireflies.
 **Time of day** follows the real position of the sun at the weather location: night with stars, dawn, sunrise, blue
 sky, sunset and dusk blend smoothly into each other. **Follows tile** takes the colors of the selected tile, **Plain**
 stays calm, plus **your own image** (optionally blurred). The color fields drift slowly and hold still while you use
@@ -199,7 +214,8 @@ After 5, 10 (default) or 30 minutes without a key press, Gimbo becomes a screens
 
 Each source gets its own row below the tiles. When a row has focus, clock and weather shrink and the title's image
 fills the background; with two or more rows the home screen glides up as you scroll down.
-Set up, reorder and switch off under *Gear › Continue watching*.
+Set up, reorder and switch off under *Gear › Continue watching*, where you can also set the **blur** of the title
+image (off, light, medium, strong).
 
 | Source | Setup | Opens |
 |---|---|---|
@@ -245,7 +261,8 @@ powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP-of-the-TV> -Bridge
 curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP-of-the-TV> --bridge
 ```
 
-Then pick the stick's input and the stick it found on the TV, and test with "Send Home to the stick".
+The bridge picks the stick's input and the stick on the network by itself (otherwise pick them on the TV); test with
+"Send Home to the stick".
 
 If the TV comes up on its own home screen when switched on, the bridge switches to the stick by itself (can be turned
 off under *When the TV turns on*). The script also installs the small **Fire TV Stick** app: a tile that switches

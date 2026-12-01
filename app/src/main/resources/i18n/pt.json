@@ -369,7 +369,18 @@
   "Fire OS then never turns the screen off; moving clock protects against burn-in": "O Fire OS deixa de desligar o ecrã; o relógio em movimento protege contra queimadura",
   "Log access missing": "Falta acesso ao registo",
   "Shows the images of your continue watching titles one after another": "Mostra uma a uma as imagens dos teus títulos para continuar",
-  "Couldn't load the picture": "Não foi possível carregar a imagem"
+  "Couldn't load the picture": "Não foi possível carregar a imagem",
+  "Light": "Leve",
+  "Strong": "Forte",
+  "Retro": "Retrô",
+  "Galaxy": "Galáxia",
+  "Cinema": "Cinema",
+  "Stadium": "Estádio",
+  "Deep sea": "Mar profundo",
+  "Winter": "Inverno",
+  "Cherry blossom": "Flor de cerejeira",
+  "Summer night": "Noite de verão",
+  "Spooky night": "Noite assustadora"
  },
  "wordclock": {
   "prefix": "",

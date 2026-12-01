@@ -182,7 +182,7 @@ internal object Scenes {
             Blob(c(0xFF5B3FE8), 0.40f, 0.70f, 0.15f, 0.50f),
             Blob(c(0xFF22105A), 0.45f, 0.20f, 0.10f, 0.45f),
         ),
-        glow = Glow(c(0xFFFF6AA8), 0.22f, 0.50f, 0.62f, 0.45f),
+        glow = Glow(c(0xFFFF6AA8), 0.22f, 0.50f, 0.76f, 0.45f),
         stars = 0.5f,
         motif = Motif.Grid, motifColor = c(0xFFE85CD8),
     )
@@ -219,7 +219,7 @@ internal object Scenes {
             Blob(c(0xFF0B1A2E), 0.45f, 0.20f, 0.20f, 0.45f),
         ),
         glow = Glow(c(0xFFEAF6FF), 0.10f, 0.50f, 0.00f, 0.60f),
-        motif = Motif.Rays, motifColor = c(0xFFEAF6FF), motifAlpha = 0.9f,
+        motif = Motif.Rays, motifColor = c(0xFFEAF6FF), motifAlpha = 0.55f,
     )
     val Tiefsee = Scene(
         c(0xFF03263A), c(0xFF010B16),

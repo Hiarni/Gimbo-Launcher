@@ -78,6 +78,8 @@ jobs:
           # Die Home-Brücke (nur für Android-TV-Fernseher mit Fire TV Stick, siehe README) erst danach hochladen:
           # Launcher bis 1.18 nehmen beim Update die erste APK im Release
           gh release upload "$tag" "$bridge" "$stick"
+          # Ein-Klick-Einrichtung zum Herunterladen (holt sich das aktuelle Skript selbst)
+          gh release upload "$tag" setup/Gimbo-Einrichtung.cmd
           for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
             [ "$t" = "$tag" ] || gh release delete "$t" --yes --cleanup-tag
           done
