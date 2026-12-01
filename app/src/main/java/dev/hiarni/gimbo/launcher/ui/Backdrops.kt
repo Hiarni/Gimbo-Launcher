@@ -47,6 +47,10 @@ internal class Scene(
     val glow: Glow = Glow(Color.White, 0f, 0.5f, 0.5f, 0.3f),
     val stars: Float = 0f,
     val vignette: Float = 0.42f,
+    // Thema über der Szene (siehe Motifs.kt)
+    val motif: Motif = Motif.None,
+    val motifColor: Color = Color.White,
+    val motifAlpha: Float = 1f,
 )
 
 private fun c(v: Long) = Color(v)
@@ -66,6 +70,14 @@ internal fun mix(a: Scene, b: Scene, t: Float): Scene {
         ),
         stars = lerp(a.stars, b.stars, t),
         vignette = lerp(a.vignette, b.vignette, t),
+        // Gleiches Motiv: weich mischen; anderes Motiv: altes aus-, neues einblenden
+        motif = if (a.motif == b.motif || t >= 0.5f) b.motif else a.motif,
+        motifColor = if (a.motif == b.motif) lerp(a.motifColor, b.motifColor, t) else if (t < 0.5f) a.motifColor else b.motifColor,
+        motifAlpha = when {
+            a.motif == b.motif -> lerp(a.motifAlpha, b.motifAlpha, t)
+            t < 0.5f -> a.motifAlpha * (1f - 2f * t)
+            else -> b.motifAlpha * (2f * t - 1f)
+        },
     )
 }
 
@@ -161,6 +173,112 @@ internal object Scenes {
             Blob(c(0xFF0F2A6B), 0.40f, 0.15f, 0.15f, 0.45f),
         ),
     )
+    // --- Themen ---
+    val Retro = Scene(
+        c(0xFF0E0422), c(0xFF3E0C4A),
+        listOf(
+            Blob(c(0xFFE040C8), 0.36f, 0.20f, 0.55f, 0.50f),
+            Blob(c(0xFFFF7A4A), 0.30f, 0.80f, 0.55f, 0.48f),
+            Blob(c(0xFF5B3FE8), 0.40f, 0.70f, 0.15f, 0.50f),
+            Blob(c(0xFF22105A), 0.45f, 0.20f, 0.10f, 0.45f),
+        ),
+        glow = Glow(c(0xFFFF6AA8), 0.22f, 0.50f, 0.62f, 0.45f),
+        stars = 0.5f,
+        motif = Motif.Grid, motifColor = c(0xFFE85CD8),
+    )
+    val Galaxie = Scene(
+        c(0xFF020309), c(0xFF07081C),
+        listOf(
+            Blob(c(0xFFB0379E), 0.38f, 0.30f, 0.45f, 0.42f),
+            Blob(c(0xFF3A4BD8), 0.36f, 0.62f, 0.38f, 0.46f),
+            Blob(c(0xFF19A9C4), 0.24f, 0.78f, 0.62f, 0.36f),
+            Blob(c(0xFF6B2FB0), 0.30f, 0.45f, 0.55f, 0.30f),
+        ),
+        glow = Glow(c(0xFFFFE3F6), 0.14f, 0.50f, 0.47f, 0.16f),
+        stars = 1f,
+        vignette = 0.55f,
+    )
+    val Kino = Scene(
+        c(0xFF070203), c(0xFF26070C),
+        listOf(
+            Blob(c(0xFF8C0F22), 0.48f, 0.20f, 0.80f, 0.55f),
+            Blob(c(0xFF6A0A1A), 0.45f, 0.80f, 0.80f, 0.55f),
+            Blob(c(0xFFD49A3C), 0.18f, 0.50f, 1.05f, 0.45f),
+            Blob(c(0xFF2A0510), 0.45f, 0.50f, 0.10f, 0.50f),
+        ),
+        glow = Glow(c(0xFFFFD9A0), 0.14f, 0.50f, 1.00f, 0.50f),
+        vignette = 0.55f,
+        motif = Motif.Rays, motifColor = c(0xFFFFE7BF),
+    )
+    val Stadion = Scene(
+        c(0xFF03070C), c(0xFF0A2A16),
+        listOf(
+            Blob(c(0xFF1F8A3E), 0.45f, 0.30f, 1.00f, 0.55f),
+            Blob(c(0xFF2FA650), 0.36f, 0.75f, 1.02f, 0.55f),
+            Blob(c(0xFF123A6B), 0.35f, 0.70f, 0.15f, 0.50f),
+            Blob(c(0xFF0B1A2E), 0.45f, 0.20f, 0.20f, 0.45f),
+        ),
+        glow = Glow(c(0xFFEAF6FF), 0.10f, 0.50f, 0.00f, 0.60f),
+        motif = Motif.Rays, motifColor = c(0xFFEAF6FF), motifAlpha = 0.9f,
+    )
+    val Tiefsee = Scene(
+        c(0xFF03263A), c(0xFF010B16),
+        listOf(
+            Blob(c(0xFF0FA3C4), 0.40f, 0.30f, 0.10f, 0.55f),
+            Blob(c(0xFF1E5FD8), 0.34f, 0.78f, 0.30f, 0.50f),
+            Blob(c(0xFF0A3E5A), 0.45f, 0.70f, 0.90f, 0.55f),
+            Blob(c(0xFF0B6B7A), 0.30f, 0.15f, 0.80f, 0.45f),
+        ),
+        glow = Glow(c(0xFF9FE6FF), 0.20f, 0.45f, -0.08f, 0.55f),
+        motif = Motif.Bubbles, motifColor = c(0xFFBFEFFF),
+    )
+    val Winter = Scene(
+        c(0xFF0A1830), c(0xFF2B4A6E),
+        listOf(
+            Blob(c(0xFF6FA8DC), 0.36f, 0.25f, 0.85f, 0.55f),
+            Blob(c(0xFFBFD8F0), 0.22f, 0.75f, 0.95f, 0.50f),
+            Blob(c(0xFF3A5A9A), 0.40f, 0.80f, 0.25f, 0.50f),
+            Blob(c(0xFF1A2E5A), 0.40f, 0.15f, 0.20f, 0.45f),
+        ),
+        glow = Glow(c(0xFFE8F2FF), 0.16f, 0.70f, 0.05f, 0.40f),
+        motif = Motif.Snow, motifColor = Color.White,
+    )
+    val Kirschbluete = Scene(
+        c(0xFF22122E), c(0xFF5A2A4A),
+        listOf(
+            Blob(c(0xFFF08AB8), 0.38f, 0.25f, 0.80f, 0.55f),
+            Blob(c(0xFFC46AD0), 0.32f, 0.78f, 0.30f, 0.50f),
+            Blob(c(0xFFFFB3C8), 0.22f, 0.70f, 0.95f, 0.45f),
+            Blob(c(0xFF3A1E5A), 0.42f, 0.15f, 0.15f, 0.45f),
+        ),
+        glow = Glow(c(0xFFFFD6E4), 0.16f, 0.30f, 0.05f, 0.45f),
+        motif = Motif.Petals, motifColor = c(0xFFFFC2D6),
+    )
+    val Sommernacht = Scene(
+        c(0xFF020A10), c(0xFF0A2218),
+        listOf(
+            Blob(c(0xFF1E6B3E), 0.40f, 0.25f, 0.95f, 0.55f),
+            Blob(c(0xFF0E4A5A), 0.36f, 0.78f, 0.85f, 0.50f),
+            Blob(c(0xFF1B2A6B), 0.40f, 0.70f, 0.15f, 0.50f),
+            Blob(c(0xFF0A1A2A), 0.40f, 0.20f, 0.20f, 0.45f),
+        ),
+        glow = Glow(c(0xFFCFE0FF), 0.10f, 0.80f, 0.12f, 0.25f),
+        stars = 0.7f,
+        motif = Motif.Fireflies, motifColor = c(0xFFE8F57A),
+    )
+    val Gruselnacht = Scene(
+        c(0xFF05030C), c(0xFF1A0A20),
+        listOf(
+            Blob(c(0xFF4A1A6B), 0.42f, 0.25f, 0.85f, 0.55f),
+            Blob(c(0xFF1E4A2E), 0.36f, 0.78f, 0.95f, 0.50f),
+            Blob(c(0xFFB3501A), 0.20f, 0.50f, 1.05f, 0.40f),
+            Blob(c(0xFF120A2A), 0.42f, 0.20f, 0.20f, 0.45f),
+        ),
+        glow = Glow(c(0xFFE8F0D0), 0.30f, 0.78f, 0.18f, 0.18f),
+        stars = 0.4f,
+        motif = Motif.Petals, motifColor = c(0xFFC8621E), motifAlpha = 0.8f,
+    )
+
     // Schlicht: ruhiger Grund mit einem sanften Licht von oben, ohne Bewegung
     val Plain = Scene(
         c(0xFF0F1117), c(0xFF0F1117),
@@ -203,6 +321,15 @@ internal object Scenes {
         Backdrop.Mitternacht -> Mitternacht
         Backdrop.Wueste -> Wueste
         Backdrop.Neon -> Neon
+        Backdrop.Retro -> Retro
+        Backdrop.Galaxie -> Galaxie
+        Backdrop.Kino -> Kino
+        Backdrop.Stadion -> Stadion
+        Backdrop.Tiefsee -> Tiefsee
+        Backdrop.Winter -> Winter
+        Backdrop.Kirschbluete -> Kirschbluete
+        Backdrop.Sommernacht -> Sommernacht
+        Backdrop.Gruselnacht -> Gruselnacht
         else -> null
     }
 }
@@ -466,6 +593,7 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
                 )
             }
         }
+        drawMotif(scene.motif, scene.motifColor, scene.motifAlpha, t)
     }
 }
 
@@ -482,5 +610,6 @@ internal fun SceneSwatch(scene: Scene, modifier: Modifier = Modifier) {
                 drawCircle(Color.White.copy(alpha = a * scene.stars * 0.7f), radius = 0.9f, center = Offset(x * size.width, y * size.height))
             }
         }
+        drawMotif(scene.motif, scene.motifColor, scene.motifAlpha, 0.15f)
     }
 }

@@ -104,7 +104,7 @@ object MediaImages {
 
     fun peek(url: String): Bitmap? = cache.get(url)
 
-    fun peekBackdrop(url: String): Bitmap? = cache.get("soft:$url")
+    fun peekBackdrop(url: String, blur: Int): Bitmap? = cache.get("soft$blur:$url")
 
     fun put(url: String, bitmap: Bitmap) {
         cache.put(url, bitmap)
@@ -123,12 +123,14 @@ object MediaImages {
         } ?: cached
     }
 
-    suspend fun backdrop(context: Context, url: String): Bitmap? {
-        val key = "soft:$url"
+    // Titelbild für den Hintergrund, je nach Einstellung weichgezeichnet (0 = scharf … 3 = stark)
+    suspend fun backdrop(context: Context, url: String, blur: Int): Bitmap? {
+        val key = "soft$blur:$url"
         cache.get(key)?.let { return it }
         val sharp = cache.get(url) ?: withContext(Dispatchers.IO) { load(context, url) } ?: return null
+        if (blur <= 0) return sharp.also { cache.put(key, it) }
         return withContext(Dispatchers.Default) {
-            runCatching { TileImages.soften(sharp, width = 960, radius = 3, passes = 2) }.getOrDefault(sharp)
+            runCatching { TileImages.soften(sharp, width = 960, radius = blur, passes = 2) }.getOrDefault(sharp)
         }.also {
             it.prepareToDraw()
             cache.put(key, it)

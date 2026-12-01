@@ -505,7 +505,7 @@ fun LauncherScreen(
     ) {
         if (!ambientFull) {
             BackdropLayer(config, focusedTile, weather)
-            if (config.jellyfinBackdrop) MediaBackdrop(focusedItem.takeIf { shelfHasFocus && sheets.isEmpty() })
+            if (config.jellyfinBackdrop) MediaBackdrop(focusedItem.takeIf { shelfHasFocus && sheets.isEmpty() }, config.mediaBlur)
             FocusGlow(glowTarget, glowVisible)
         }
 

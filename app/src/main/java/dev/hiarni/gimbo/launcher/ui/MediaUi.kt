@@ -305,16 +305,16 @@ private fun ShelfCard(
 
 // Titel-Hintergrund
 @Composable
-fun MediaBackdrop(item: MediaItem?) {
+fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
     val context = LocalContext.current
     val url = item?.takeIf { it.source != Source.Recent }?.let { it.backdropUrl ?: it.thumbUrl }
     // Das bisherige Bild bleibt stehen, bis das neue da ist (sonst blitzt kurz der Hintergrund auf); beim schnellen
     // Durchscrollen lädt erst die Karte, auf der man kurz stehen bleibt
-    val image by produceState(url?.let(MediaImages::peekBackdrop)?.asImageBitmap(), url, MediaImages.generation) {
+    val image by produceState(url?.let { MediaImages.peekBackdrop(it, blur) }?.asImageBitmap(), url, blur, MediaImages.generation) {
         if (url == null) return@produceState
-        MediaImages.peekBackdrop(url)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap(); return@produceState }
+        MediaImages.peekBackdrop(url, blur)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap(); return@produceState }
         kotlinx.coroutines.delay(200)
-        MediaImages.backdrop(context, url)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap() }
+        MediaImages.backdrop(context, url, blur)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap() }
     }
     val alpha by animateFloatAsState(if (url != null && image != null) 1f else 0f, tween(700), label = "mediaBackdrop")
     val shown = image ?: return

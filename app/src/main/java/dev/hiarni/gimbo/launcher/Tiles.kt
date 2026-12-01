@@ -69,6 +69,15 @@ enum class Backdrop(private val de: String, private val en: String, val a: Long 
     Wald("Wald", "Forest", 0xFF2E9E63, 0xFF0E5B6B),
     Mitternacht("Mitternacht", "Midnight", 0xFF1B2A6B, 0xFF233A8C),
     Neon("Neon", "Neon", 0xFF19D3E0, 0xFFE040C8),
+    Retro("Retro", "Retro", 0xFFE040C8, 0xFFFF7A4A),
+    Galaxie("Galaxie", "Galaxy", 0xFFB0379E, 0xFF3A4BD8),
+    Kino("Kino", "Cinema", 0xFF8C0F22, 0xFFD49A3C),
+    Stadion("Stadion", "Stadium", 0xFF1F8A3E, 0xFF123A6B),
+    Tiefsee("Tiefsee", "Deep sea", 0xFF0FA3C4, 0xFF0A3E5A),
+    Winter("Winter", "Winter", 0xFF6FA8DC, 0xFFBFD8F0),
+    Kirschbluete("Kirschblüte", "Cherry blossom", 0xFFF08AB8, 0xFFC46AD0),
+    Sommernacht("Sommernacht", "Summer night", 0xFF1E6B3E, 0xFFE8F57A),
+    Gruselnacht("Gruselnacht", "Spooky night", 0xFF4A1A6B, 0xFFC8621E),
     Schlicht("Schlicht", "Plain"),
     Bild("Eigenes Bild", "Own image");
 
@@ -134,6 +143,8 @@ data class LauncherConfig(
     val rowOrder: List<Source> = Source.DefaultOrder,
     val rowOff: Set<Source> = emptySet(),
     val jellyfinBackdrop: Boolean = true,
+    // Unschärfe des Titelbilds hinter Weiterschauen: 0 aus, 1 leicht, 2 mittel, 3 stark (bis 1.22 immer stark)
+    val mediaBlur: Int = 1,
     val appOrder: List<String> = emptyList(),
     val hiddenApps: List<String> = emptyList(),
     val clockStyle: ClockStyle = ClockStyle.Klassisch,
@@ -279,6 +290,7 @@ object TileStore {
             .put("rowOrder", JSONArray(config.rowOrder.map { it.name }))
             .put("rowOff", JSONArray(config.rowOff.map { it.name }))
             .put("jellyfinBackdrop", config.jellyfinBackdrop)
+            .put("mediaBlur", config.mediaBlur)
             .put("appOrder", JSONArray(config.appOrder))
             .put("hiddenApps", JSONArray(config.hiddenApps))
             .put("clockStyle", config.clockStyle.name)
@@ -357,6 +369,7 @@ object TileStore {
                 (0 until a.length()).mapNotNull { runCatching { Source.valueOf(a.getString(it)) }.getOrNull() }.toSet()
             } ?: if (root.optBoolean("jellyfinEnabled", true)) emptySet() else setOf(Source.Jellyfin),
             jellyfinBackdrop = root.optBoolean("jellyfinBackdrop", true),
+            mediaBlur = root.optInt("mediaBlur", 1).coerceIn(0, 3),
             clockStyle = runCatching { ClockStyle.valueOf(root.getString("clockStyle")) }.getOrDefault(ClockStyle.Klassisch),
             weatherStyle = runCatching { WeatherStyle.valueOf(root.getString("weatherStyle")) }.getOrDefault(WeatherStyle.Dezent),
             colorIcons = root.optBoolean("colorIcons", true),

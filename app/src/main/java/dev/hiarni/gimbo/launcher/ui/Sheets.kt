@@ -429,6 +429,13 @@ fun SettingsSheet(
             SheetRow(source.label, value = sourceStatus(context, config, source)) { onSource(source) }
         }
         ToggleRow(tr("Hintergrund zeigt den Titel", "Background shows the title"), config.jellyfinBackdrop) { onChange(config.copy(jellyfinBackdrop = it)) }
+        if (config.jellyfinBackdrop) {
+            SheetSection(tr("Unschärfe", "Blur"))
+            ChoiceRow(
+                listOf(tr("Aus", "Off"), tr("Leicht", "Light"), tr("Mittel", "Medium"), tr("Stark", "Strong")),
+                config.mediaBlur.coerceIn(0, 3),
+            ) { onChange(config.copy(mediaBlur = it)) }
+        }
 
         if (inputs.isNotEmpty()) {
             SheetSection(tr("HDMI-Eingänge", "HDMI inputs"))
