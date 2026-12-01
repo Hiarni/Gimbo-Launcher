@@ -127,6 +127,11 @@ internal fun rememberClockInfo(): ClockInfo {
     }
     val now by produceState(System.currentTimeMillis(), zone, tick) {
         while (true) {
+            // Zeitzone jede Minute frisch lesen: manche Fernseher (Xiaomi, Fire OS 8) stellen sie nach dem Hochfahren
+            // erst spät oder ohne Meldung um, dann stünde die Uhr sonst bis zum nächsten Gimbo-Start falsch
+            val before = java.util.TimeZone.getDefault().id
+            java.util.TimeZone.setDefault(null)
+            if (java.util.TimeZone.getDefault().id != before) zone++
             val ms = System.currentTimeMillis()
             value = ms
             delay(60_000L - ms % 60_000L + 25L)

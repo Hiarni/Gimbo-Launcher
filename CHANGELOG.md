@@ -18,7 +18,7 @@
 - Home-Brücke und Kachel „Fire TV Stick“ mit gestochen scharfen Kacheln in jeder Größe und Symbolen im Gimbo-Stil
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-5.svg" alt="5 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -26,7 +26,9 @@
 |:--|:--|
 | <picture><img src="https://img.shields.io/badge/Einschalten-3B82F6?style=flat-square" alt="Einschalten"></picture> | Nach dem Aufwachen (z. B. Fernseher an per HDMI) bleibt nicht mehr die Amazon-Startseite stehen, Gimbo kommt nach wenigen Sekunden |
 | <picture><img src="https://img.shields.io/badge/Hochfahren-F59E0B?style=flat-square" alt="Hochfahren"></picture> | Nach einem Neustart prüft Gimbo mehrmals, ob die Amazon-Startseite sich wieder nach vorne geschoben hat; eine schon gestartete App bleibt |
-| <picture><img src="https://img.shields.io/badge/Kacheln-8B5CF6?style=flat-square" alt="Kacheln"></picture> | Banner und Symbole der Home-Brücke und der Kachel „Fire TV Stick“ in allen Bildschirmdichten statt einer Größe, dadurch nicht mehr pixelig; die Symbole haben jetzt Form und Rand wie das Gimbo-Symbol |
+| <picture><img src="https://img.shields.io/badge/Uhr-14B8A6?style=flat-square" alt="Uhr"></picture> | Die Uhr übernimmt eine geänderte Zeitzone spätestens nach einer Minute, auch wenn der Fernseher die Umstellung nicht meldet |
+| <picture><img src="https://img.shields.io/badge/Kacheln-8B5CF6?style=flat-square" alt="Kacheln"></picture> | Banner und Symbole der Home-Brücke und der Kachel „Fire TV Stick“ in allen Bildschirmdichten statt einer Größe, dadurch nicht mehr pixelig |
+| <picture><img src="https://img.shields.io/badge/Men%C3%BCs-0EA5E9?style=flat-square" alt="Menüs"></picture> | Auswahlknöpfe trennen Wörter nicht mehr mitten drin (z. B. „Transparent“), die Schrift wird stattdessen passend kleiner |
 
 </details>
 

@@ -448,21 +448,46 @@ fun ChoiceRow(options: List<String>, selected: Int, autoFocus: Boolean = false, 
                     .tvClickable { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) {
-                BasicText(
-                    label,
-                    style = RowValue.copy(
-                        fontWeight = FontWeight.Medium,
-                        color = lerp(if (active) Color.White else Palette.TextDim, Palette.Base, p),
-                        fontSize = if (label.length > 14) RowValue.fontSize * 0.85f else RowValue.fontSize,
-                        lineHeight = RowValue.fontSize * 1.05f,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    ),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 6.dp),
-                )
+                ChoiceLabel(label, lerp(if (active) Color.White else Palette.TextDim, Palette.Base, p))
             }
         }
+    }
+}
+
+// Beschriftung eines Auswahlknopfs: so groß wie möglich, höchstens zwei Zeilen und nie mitten im Wort getrennt
+// (z. B. „Transparent“ in einem schmalen Knopf). Die Schrift wird stufenweise kleiner, bis jedes Wort in eine Zeile passt.
+@Composable
+private fun ChoiceLabel(label: String, color: Color) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val maxW = constraints.maxWidth
+        val words = remember(label) { label.split(' ').filter { it.isNotEmpty() } }
+        val scale = remember(label, maxW) {
+            val steps = floatArrayOf(1f, 0.92f, 0.85f, 0.78f, 0.72f, 0.66f)
+            steps.firstOrNull { f ->
+                val st = RowValue.copy(fontWeight = FontWeight.Medium, fontSize = RowValue.fontSize * f)
+                val wordsFit = words.all { measurer.measure(it, st, maxLines = 1, softWrap = false).size.width <= maxW }
+                wordsFit && !measurer.measure(
+                    label, st.copy(lineHeight = RowValue.fontSize * f * 1.1f),
+                    maxLines = 2, constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxW),
+                ).hasVisualOverflow
+            } ?: steps.last()
+        }
+        BasicText(
+            label,
+            style = RowValue.copy(
+                fontWeight = FontWeight.Medium,
+                color = color,
+                fontSize = RowValue.fontSize * scale,
+                lineHeight = RowValue.fontSize * scale * 1.1f,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            ),
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
