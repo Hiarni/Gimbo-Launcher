@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.24.1
+
+- Geht der Fokus in die Reihen, rücken Kacheln und Reihen unter die kleine Uhr nach, statt eine Lücke zu lassen; Uhr klein/groß gleitet flüssiger
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Startseite-0EA5E9?style=flat-square" alt="Startseite"></picture> | Mit Fokus in Weiterschauen blieb unter der verkleinerten Uhr eine große Lücke; Kacheln und Reihen gleiten jetzt mit nach oben, Größen bleiben gleich |
+| <picture><img src="https://img.shields.io/badge/Startseite-0EA5E9?style=flat-square" alt="Startseite"></picture> | Die Uhr wird beim Verkleinern nicht mehr in jedem Bild neu gesetzt, sondern als Ebene skaliert: flüssiger auf schwachen Sticks, am Ende wieder scharf |
+| <picture><img src="https://img.shields.io/badge/Einstellungen-F59E0B?style=flat-square" alt="Einstellungen"></picture> | Der Regler für die Anzahl von „Neu hinzugefügt“ stand doppelt; jetzt nur noch unter „Einträge je Reihe“ neben dem für Weiterschauen |
+
+</details>
+
 ## 1.24.0
 
 - **Neu hinzugefügt:** neue, noch nicht gesehene Filme und Folgen aus Jellyfin (oder Emby), wahlweise neben Weiterschauen, als eigene Reihe oder per Umschalter; als Plakate oder Querformat; die Anzahl für Weiterschauen und Neu hinzugefügt getrennt per Schieberegler (1–30)

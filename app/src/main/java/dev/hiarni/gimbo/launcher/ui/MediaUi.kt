@@ -644,8 +644,7 @@ fun SourceSheet(
                         dev.hiarni.gimbo.launcher.LatestLayout.Umschalter -> tr("In der ersten Reihe; nach oben zu den Überschriften und dort wechseln.", "In the first row; go up to the headings and switch there.")
                     })
                     ToggleRow(tr("Plakate statt Querformat", "Posters instead of landscape"), config.latestPosters) { onChange(config.copy(latestPosters = it)) }
-                    SheetSection(tr("Anzahl", "Number of titles"))
-                    CountSlider(tr("Einträge", "Titles"), config.latestCount, Shelves.CountRange) { onChange(config.copy(latestCount = it)) }
+                    // Die Anzahl steht in den Einstellungen unter „Einträge je Reihe“ (neben der für Weiterschauen)
                 }
             }
             else -> {

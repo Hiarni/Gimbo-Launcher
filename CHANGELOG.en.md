@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.24.1
+
+- When focus moves into the rows, tiles and rows slide up under the small clock instead of leaving a gap; the clock shrinks and grows more smoothly
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Home_screen-0EA5E9?style=flat-square" alt="Home screen"></picture> | With focus in Continue watching a large gap remained under the shrunken clock; tiles and rows now slide up with it, sizes stay the same |
+| <picture><img src="https://img.shields.io/badge/Home_screen-0EA5E9?style=flat-square" alt="Home screen"></picture> | The clock is no longer re-set in every frame while shrinking but scaled as a layer: smoother on weak sticks, sharp again at the end |
+| <picture><img src="https://img.shields.io/badge/Settings-F59E0B?style=flat-square" alt="Settings"></picture> | The slider for the number of Recently added titles appeared twice; now only under Titles per row next to the one for Continue watching |
+
+</details>
+
 ## 1.24.0
 
 - **Recently added:** new, unwatched movies and episodes from Jellyfin (or Emby), next to Continue watching, as a row of its own or with a switcher; as posters or landscape; the number for Continue watching and Recently added set separately with sliders (1–30)

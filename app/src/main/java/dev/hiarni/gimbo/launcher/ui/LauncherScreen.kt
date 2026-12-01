@@ -64,6 +64,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.layout
+import kotlin.math.roundToInt
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -1308,11 +1310,17 @@ internal fun Header(
     modifier: Modifier = Modifier,
 ) {
     val size = config.weatherScale
-    val scale by animateFloatAsState(
-        if (collapsed) 0.6f * config.clockScale else config.clockScale,
-        tween(400, easing = FastOutSlowInEasing),
-        label = "headerScale",
-    )
+    // Uhr klein/groß: einmal in der größeren der beiden Größen setzen und während der Bewegung nur als Ebene skalieren
+    // (Schrift in jedem Bild neu zu setzen ruckelt auf schwachen Sticks); am Ende in der Zielgröße, wieder scharf.
+    // Die gemeldete Höhe folgt der Bewegung, so gleiten Kacheln und Reihen gleichmäßig mit.
+    val target = if (collapsed) 0.6f * config.clockScale else config.clockScale
+    val anim = remember { androidx.compose.animation.core.Animatable(target) }
+    var render by remember { androidx.compose.runtime.mutableFloatStateOf(target) }
+    LaunchedEffect(target) {
+        render = maxOf(target, anim.value)
+        anim.animateTo(target, tween(400, easing = FastOutSlowInEasing))
+        render = target
+    }
     val hourTick by produceState(System.currentTimeMillis() / 3_600_000L) {
         while (true) {
             val now = System.currentTimeMillis()
@@ -1323,7 +1331,23 @@ internal fun Header(
     val current = weather?.takeIf { hourTick * 3_600_000L - it.fetchedAt < 6 * 3_600_000L }
     CompositionLocalProvider(LocalPanels provides config.panelStyle) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Scaled(scale) { ClockFace(config.clockStyle, accent, current) }
+        Box(
+            Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val k = anim.value / render
+                val w = (placeable.width * k).roundToInt()
+                val h = (placeable.height * k).roundToInt()
+                layout(w, h) {
+                    placeable.placeWithLayer((w - placeable.width) / 2, 0) {
+                        scaleX = k
+                        scaleY = k
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0f)
+                    }
+                }
+            },
+        ) {
+            Scaled(render) { ClockFace(config.clockStyle, accent, current) }
+        }
         if (current != null) key(hourTick) {
             val weather = current
             AnimatedVisibility(visible = !collapsed) {
