@@ -82,6 +82,7 @@ class HomeWatchService : Service() {
         runCatching { unregisterReceiver(screenOn) }
         main.removeCallbacks(pendingHome)
         main.removeCallbacks(instantHome)
+        main.removeCallbacks(backHome)
         running = false
         RemoteHome.stop()
         process?.destroy()
@@ -124,7 +125,10 @@ class HomeWatchService : Service() {
     private fun watchLoop() {
         while (running) {
             try {
-                val p = ProcessBuilder("logcat", "-b", "system", "-v", "brief", "-T", "1", "ActivityManager:I", "ActivityTaskManager:I", "*:S")
+                val p = ProcessBuilder(
+                    "logcat", "-b", "system", "-b", "events", "-v", "brief", "-T", "1",
+                    "ActivityManager:I", "ActivityTaskManager:I", "am_resume_activity:I", "wm_resume_activity:I", "am_on_resume_called:I", "wm_on_resume_called:I", "*:S",
+                )
                     .redirectErrorStream(true)
                     .start()
                 process = p
@@ -152,7 +156,19 @@ class HomeWatchService : Service() {
     // der Startseite, unter Fire OS 8 als Zwischenschritt -> von der Einstellungen-App gestartet: nichts tun.
     // Andere Apps: kurz warten und nichts tun, wenn gleich danach etwas anderes startet.
     private fun handleLine(line: String) {
+        // Ereignis-Protokoll: das System (…_resume_activity) oder die Startseite selbst (…_on_resume_called, wenn sie
+        // gerade neu gestartet wurde) meldet, dass sie wieder vorne ist
+        if (line.contains("_resume_activity") || line.contains("_on_resume_called")) {
+            if (line.contains(AMAZON_LAUNCHER) && line.contains(AMAZON_HOME_ACTIVITY)) {
+                main.removeCallbacks(backHome)
+                main.postDelayed(backHome, BACK_HOME_DELAY_MS)
+            }
+            return
+        }
         if (!line.contains("START")) return
+        // Jeder Start (auch interne der Amazon-Startseite) erklärt ein folgendes Wiederaufnehmen selbst
+        lastStartLine = SystemClock.uptimeMillis()
+        main.removeCallbacks(backHome)
         if (isAmazonHomeStart(line)) {
             lastStartedPkg = AMAZON_LAUNCHER
             main.removeCallbacks(pendingHome)
@@ -199,10 +215,26 @@ class HomeWatchService : Service() {
             line.contains("android.intent.category.HOME")
     }
 
+    // Die Amazon-Startseite kommt ohne Start wieder nach vorne: Zurück aus einer App, die sich „über der Startseite“
+    // öffnet (Jellyfin), oder Aufwachen. Keine Home-Taste, also keine 5-s-Sperre: Gimbo sofort öffnen. Nicht, wenn
+    // gerade ein Start lief (Home-Ablauf, Einstellungen über die Startseite) oder die Amazon-Startseite gewollt ist.
+    private val backHome = Runnable {
+        val now = SystemClock.uptimeMillis()
+        if (MainActivity.visible || HomeOverlay.isShowing || now < allowAmazonUntil) return@Runnable
+        if (now - lastStartLine < BACK_HOME_QUIET_MS || now - lastTrigger < BACK_HOME_QUIET_MS) return@Runnable
+        // Nach der Home-Taste übernimmt der Home-Ablauf (Einblendung, Start nach der 5-s-Sperre)
+        if (now - lastHomeKey < 6_000L) return@Runnable
+        lastTrigger = now
+        openLauncher(this)
+    }
+    @Volatile private var lastStartLine = 0L
+    @Volatile private var lastHomeKey = 0L
+
     private fun onAmazonHome() {
         val now = SystemClock.uptimeMillis()
         if (now < allowAmazonUntil || now - lastTrigger < 400) return
         lastTrigger = now
+        lastHomeKey = now
         HomeOverlay.show(this)
         launcherAfterHome(this)
     }
@@ -235,6 +267,9 @@ class HomeWatchService : Service() {
         private val UID = Regex("""from uid (\d+)""")
         private val CMP = Regex("""cmp=([\w.]+)/([\w.$]+)""")
         private const val AMAZON_LAUNCHER = "com.amazon.tv.launcher"
+        private const val AMAZON_HOME_ACTIVITY = "HomeActivity"
+        private const val BACK_HOME_DELAY_MS = 350L
+        private const val BACK_HOME_QUIET_MS = 1_200L
         private const val APP_HOME_DELAY_MS = 600L
         private const val APP_SWITCH_DELAY_MS = 5_150L
         private val SETTINGS_PACKAGES = listOf("com.amazon.tv.settings.v2", "com.amazon.tv.settings", "com.amazon.tv.devicecontrolsettings")

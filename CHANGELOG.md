@@ -12,6 +12,21 @@
 
 </div>
 
+## 1.23.6
+
+- Zurück aus einer App landet sofort wieder in Gimbo statt auf der Amazon-Startseite (z. B. aus Jellyfin oder den Fire-TV-Einstellungen)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Zur%C3%BCck--Taste-3B82F6?style=flat-square" alt="Zurück-Taste"></picture> | Manche Apps (z. B. Jellyfin) und die Fire-TV-Einstellungen kehren mit Zurück zur Amazon-Startseite zurück, ohne dass Fire OS einen Start meldet; Gimbo erkennt das jetzt und ist in einer halben Sekunde da (ohne 5-Sekunden-Sperre) |
+
+</details>
+
 ## 1.23.5
 
 - Deutlich flüssiger auf Fire-TV-Fernsehern: Der bewegte Hintergrund wird nicht mehr auf dem Haupt-Thread gerechnet (auf dem Xiaomi vorher jedes Bild ruckelig, jetzt keines)

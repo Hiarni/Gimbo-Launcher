@@ -12,6 +12,21 @@
 
 </div>
 
+## 1.23.6
+
+- Back from an app returns straight to Gimbo instead of the Amazon home screen (e.g. from Jellyfin or the Fire TV settings)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Back_button-3B82F6?style=flat-square" alt="Back button"></picture> | Some apps (e.g. Jellyfin) and the Fire TV settings return to the Amazon home screen on Back without Fire OS reporting a start; Gimbo now notices and is there within half a second (no 5-second lock) |
+
+</details>
+
 ## 1.23.5
 
 - Much smoother on Fire TV televisions: the moving background is no longer calculated on the main thread (on the Xiaomi every frame stuttered before, now none does)
