@@ -14,12 +14,12 @@
 
 ## 1.24.0
 
-- **Neu hinzugefügt:** neue, noch nicht gesehene Filme und Folgen aus Jellyfin (oder Emby), wahlweise neben Weiterschauen, als eigene Reihe oder per Umschalter; als Plakate oder Querformat, Anzahl je Reihe wählbar
+- **Neu hinzugefügt:** neue, noch nicht gesehene Filme und Folgen aus Jellyfin (oder Emby), wahlweise neben Weiterschauen, als eigene Reihe oder per Umschalter; als Plakate oder Querformat; die Anzahl für Weiterschauen und Neu hinzugefügt getrennt per Schieberegler (1–30)
 - **Eigene Fotos im Ruhemodus:** aus der Fotobibliothek von Jellyfin oder den Bildern am Fire TV, mit Album und Datum
 - **Gimbo als Bildschirmschoner von Fire OS:** der Ruhemodus erscheint dann auch über Apps, zum Beispiel bei einem pausierten Film
 - **App-Updates:** SmartTube und Jellyfin aus ihren GitHub-Releases aktuell halten, mit Hinweis auf der Kachel und Installation per Klick
 - **Speicher im Blick:** *Einrichtung prüfen* zeigt freien Platz und die Apps, die am meisten belegen; einstellbare Fläche hinter den Reihen
-- Schnellerer Start auf dem Stick (1,3 statt 4 Sekunden), Zurück aus Apps führt sofort zu Gimbo
+- Einstellungen nach Wichtigkeit geordnet (Kacheln, Weiterschauen, Aussehen, Ruhemodus, Updates, System, Sicherung); schnellerer Start auf dem Stick (1,3 statt 4 Sekunden), Zurück aus Apps führt sofort zu Gimbo
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-4.svg" alt="4 Fehlerbehebungen – Liste anzeigen"></picture></summary>

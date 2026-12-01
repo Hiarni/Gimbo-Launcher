@@ -223,7 +223,7 @@ Nach 5, 10 (Standard) oder 30 Minuten ohne Tastendruck wird Gimbo zum Bildschirm
 Jede Quelle bekommt eine eigene Reihe unter den Kacheln. Steht der Fokus in einer Reihe, werden Uhr und Wetter klein und
 das Bild des Titels füllt den Hintergrund; ab zwei Reihen gleitet die Startseite beim Hinunterscrollen nach oben.
 Einrichten, umsortieren und abschalten unter *Zahnrad › Weiterschauen*, dort auch die **Unschärfe** des Titelbilds
-(aus, leicht, mittel, stark), die **Anzahl** der Einträge und eine dunkle **Fläche hinter den Reihen**.
+(aus, leicht, mittel, stark), die **Anzahl** der Einträge (für Weiterschauen und Neu hinzugefügt getrennt, 1–30) und eine dunkle **Fläche hinter den Reihen**.
 
 **Neu hinzugefügt** zeigt neue, noch nicht gesehene Filme und Folgen deines Jellyfin- oder Emby-Servers: neben
 Weiterschauen (mit dem Steuerkreuz am Rand hinüber), als eigene Reihe darunter oder per Umschalter in derselben Reihe,

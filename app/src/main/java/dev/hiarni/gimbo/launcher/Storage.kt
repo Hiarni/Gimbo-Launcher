@@ -38,7 +38,7 @@ object Storage {
             runCatching {
                 val s = stats.queryStatsForPackage(StorageManager.UUID_DEFAULT, pkg, user)
                 val label = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-                AppUse(pkg, label, s.appBytes + s.dataBytes + s.cacheBytes, s.cacheBytes)
+                AppUse(pkg, label, s.appBytes + s.dataBytes, s.cacheBytes)   // dataBytes enthält den Cache schon
             }.getOrNull()
         }.sortedByDescending { it.totalBytes }.take(count)
     }

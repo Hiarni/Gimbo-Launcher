@@ -170,18 +170,23 @@ fun ShelfStack(
                     }
                 } else if (index == 0 && companion != null) {
                     // Umschalter: eine Reihe, oben zwischen beiden wechseln (von den Karten aus nach oben)
+                    // Die Überschriften bleiben beim Wechsel bestehen (sonst ginge ihr Fokus verloren); nur die Reihe wechselt
                     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
                     val shown = if (tab == 0) row else companion
-                    key(shown.source) {
-                        MediaShelf(
-                            row = shown, first = true, focusEnabled = focusEnabled, listState = stateFor(shown.source),
-                            firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
-                            onFocused = onFocused, onClick = onClick, modifier = sized,
-                            poster = tab == 1 && posters, upToHeader = true,
-                            header = {
-                                ShelfTabs(listOf(row.source.heading, companion.source.heading), tab, focusEnabled, onUp) { tab = it }
-                            },
-                        )
+                    val tabRequesters = remember { listOf(FocusRequester(), FocusRequester()) }
+                    Column(sized) {
+                        ShelfTabs(listOf(row.source.heading, companion.source.heading), tab, focusEnabled, onUp, tabRequesters) { tab = it }
+                        key(shown.source) {
+                            MediaShelf(
+                                row = shown, first = true, focusEnabled = focusEnabled, listState = stateFor(shown.source),
+                                firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
+                                onFocused = onFocused, onClick = onClick,
+                                poster = tab == 1 && posters,
+                                header = {},
+                                // Nach oben von jeder Karte aus zur gerade gezeigten Überschrift
+                                onUpToHeader = { runCatching { tabRequesters[tab].requestFocus() }.isSuccess },
+                            )
+                        }
                     }
                 } else {
                     MediaShelf(
@@ -205,7 +210,14 @@ fun ShelfStack(
 
 // Umschalter über der Reihe: zwei Überschriften als Knöpfe; nach oben geht es weiter zu den Kacheln
 @Composable
-private fun ShelfTabs(titles: List<String>, selected: Int, focusEnabled: Boolean, onUp: () -> Unit, onSelect: (Int) -> Unit) {
+private fun ShelfTabs(
+    titles: List<String>,
+    selected: Int,
+    focusEnabled: Boolean,
+    onUp: () -> Unit,
+    requesters: List<FocusRequester>,
+    onSelect: (Int) -> Unit,
+) {
     Row(
         Modifier.padding(start = 60.dp, bottom = 2.dp).onPreviewKeyEvent { e ->
             if (e.key != Key.DirectionUp) return@onPreviewKeyEvent false
@@ -219,6 +231,7 @@ private fun ShelfTabs(titles: List<String>, selected: Int, focusEnabled: Boolean
             val active = i == selected
             Box(
                 Modifier
+                    .focusRequester(requesters[i])
                     .clip(RoundedCornerShape(16.dp))
                     .background(
                         when {
@@ -268,8 +281,8 @@ private fun MediaShelf(
     passLeft: Boolean = false,
     passRight: Boolean = false,
     header: (@Composable () -> Unit)? = null,
-    // Nach oben zur eigenen Überschrift (Umschalter) statt gleich zu den Kacheln
-    upToHeader: Boolean = false,
+    // Nach oben zur eigenen Überschrift (Umschalter) statt gleich zu den Kacheln; true: Fokus dorthin gesetzt
+    onUpToHeader: (() -> Boolean)? = null,
 ) {
     val items = row.items
     var focusedKey by remember { mutableStateOf<String?>(null) }
@@ -294,8 +307,10 @@ private fun MediaShelf(
                     val index = items.indexOfFirst { it.key == focusedKey }
                     return@onPreviewKeyEvent if (e.key == Key.DirectionLeft) index == 0 && !passLeft else index == items.lastIndex && !passRight
                 }
-                if (e.key != Key.DirectionUp || !first || upToHeader) return@onPreviewKeyEvent false
-                if (e.type == KeyEventType.KeyDown) onUp()
+                if (e.key != Key.DirectionUp || !first) return@onPreviewKeyEvent false
+                if (e.type == KeyEventType.KeyDown) {
+                    if (onUpToHeader == null || !onUpToHeader()) onUp()
+                }
                 true
             },
     ) {
@@ -630,9 +645,7 @@ fun SourceSheet(
                     })
                     ToggleRow(tr("Plakate statt Querformat", "Posters instead of landscape"), config.latestPosters) { onChange(config.copy(latestPosters = it)) }
                     SheetSection(tr("Anzahl", "Number of titles"))
-                    ChoiceRow(Shelves.CountChoices.map { it.toString() }, Shelves.CountChoices.indexOf(config.latestCount).coerceAtLeast(0)) {
-                        onChange(config.copy(latestCount = Shelves.CountChoices[it]))
-                    }
+                    CountSlider(tr("Einträge", "Titles"), config.latestCount, Shelves.CountRange) { onChange(config.copy(latestCount = it)) }
                 }
             }
             else -> {

@@ -439,7 +439,10 @@
   "{0} free of {1}": "{0} свободно из {1}",
   "{0} new episodes": "Новых серий: {0}",
   "{0} photos found": "Найдено фото: {0}",
-  "{0} · cache {1}": "{0} · кэш {1}"
+  "{0} · cache {1}": "{0} · кэш {1}",
+  "Titles": "Названия",
+  "On this Fire TV, Fire OS manages the screensaver itself.": "На этом Fire TV заставкой управляет сама Fire OS.",
+  "Backup": "Резервная копия"
  },
  "wordclock": {
   "prefix": "сейчас ",

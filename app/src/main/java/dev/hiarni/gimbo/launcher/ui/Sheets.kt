@@ -352,7 +352,10 @@ fun AmbientSheet(
         }
         // Auch über Apps (z. B. pausierter Film): als Bildschirmschoner von Fire OS
         SheetSection(tr("Bildschirmschoner von Fire OS", "Fire OS screensaver"))
-        if (dev.hiarni.gimbo.launcher.Screensaver.canSwitch(context)) {
+        // Fire OS 5–7 starten ihren Bildschirmschoner selbst und übergehen einen eingetragenen (auf dem Stick 4K geprüft)
+        if (android.os.Build.VERSION.SDK_INT < 30) {
+            Hint(tr("Auf diesem Fire TV verwaltet Fire OS den Bildschirmschoner selbst.", "On this Fire TV, Fire OS manages the screensaver itself."))
+        } else if (dev.hiarni.gimbo.launcher.Screensaver.canSwitch(context)) {
             ToggleRow(tr("Gimbo als Bildschirmschoner", "Gimbo as screensaver"), saverOn) {
                 if (dev.hiarni.gimbo.launcher.Screensaver.set(context, it)) saverOn = it
             }
@@ -495,14 +498,45 @@ fun SettingsSheet(
     val inputs by produceState(HdmiInputs.lastKnown()) { value = withContext(Dispatchers.IO) { HdmiInputs.list(context) } }
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
     SideSheet(title = "Launcher") {
-        SheetSection(tr("Größe", "Size"))
+        // Reihenfolge nach Häufigkeit: Kacheln und Reihen zuerst, dann Aussehen, Ruhemodus, Eingänge, Updates, System,
+        // Sicherung und Info am Ende
+        SheetSection(tr("Kacheln", "Tiles"))
+        SheetRow(tr("App hinzufügen", "Add app"), autoFocus = true, onClick = onAddApp)
         SheetRow(
             tr("Größen", "Sizes"),
             value = trf("Kacheln {0} %", "Tiles {0}%", (config.tileScale * 100).roundToInt()),
-            autoFocus = true,
             onClick = onPickSizes,
         )
-        SheetRow(tr("App hinzufügen", "Add app"), onClick = onAddApp)
+
+        SheetSection(tr("Weiterschauen", "Continue watching"))
+        dev.hiarni.gimbo.launcher.Shelves.revision
+        config.rowOrder.forEach { source ->
+            SheetRow(source.label, value = sourceStatus(context, config, source)) { onSource(source) }
+        }
+        SheetSection(tr("Einträge je Reihe", "Titles per row"))
+        CountSlider(tr("Weiterschauen", "Continue watching"), config.shelfCount, dev.hiarni.gimbo.launcher.Shelves.CountRange) {
+            onChange(config.copy(shelfCount = it))
+        }
+        if (config.rowOn(dev.hiarni.gimbo.launcher.Source.Latest) &&
+            dev.hiarni.gimbo.launcher.Shelves.connected(context, dev.hiarni.gimbo.launcher.Source.Latest)
+        ) {
+            CountSlider(tr("Neu hinzugefügt", "Recently added"), config.latestCount, dev.hiarni.gimbo.launcher.Shelves.CountRange) {
+                onChange(config.copy(latestCount = it))
+            }
+        }
+        ToggleRow(tr("Hintergrund zeigt den Titel", "Background shows the title"), config.jellyfinBackdrop) { onChange(config.copy(jellyfinBackdrop = it)) }
+        if (config.jellyfinBackdrop) {
+            SheetSection(tr("Unschärfe", "Blur"))
+            ChoiceRow(
+                listOf(tr("Aus", "Off"), tr("Leicht", "Light"), tr("Mittel", "Medium"), tr("Stark", "Strong")),
+                config.mediaBlur.coerceIn(0, 3),
+            ) { onChange(config.copy(mediaBlur = it)) }
+        }
+        SheetSection(tr("Fläche hinter den Reihen", "Panel behind the rows"))
+        ChoiceRow(
+            listOf(tr("Aus", "Off"), tr("Leicht", "Light"), tr("Mittel", "Medium"), tr("Kräftig", "Strong")),
+            config.shelfPanel.coerceIn(0, 3),
+        ) { onChange(config.copy(shelfPanel = it)) }
 
         SheetSection(tr("Hintergrund", "Background"))
         SheetRow(
@@ -530,29 +564,13 @@ fun SettingsSheet(
             }
         }
 
-        SheetSection(tr("Weiterschauen", "Continue watching"))
-        dev.hiarni.gimbo.launcher.Shelves.revision
-        config.rowOrder.forEach { source ->
-            SheetRow(source.label, value = sourceStatus(context, config, source)) { onSource(source) }
-        }
-        SheetSection(tr("Einträge je Reihe", "Titles per row"))
-        ChoiceRow(
-            dev.hiarni.gimbo.launcher.Shelves.CountChoices.map { it.toString() },
-            dev.hiarni.gimbo.launcher.Shelves.CountChoices.indexOf(config.shelfCount).coerceAtLeast(0),
-        ) { onChange(config.copy(shelfCount = dev.hiarni.gimbo.launcher.Shelves.CountChoices[it])) }
-        SheetSection(tr("Fläche hinter den Reihen", "Panel behind the rows"))
-        ChoiceRow(
-            listOf(tr("Aus", "Off"), tr("Leicht", "Light"), tr("Mittel", "Medium"), tr("Kräftig", "Strong")),
-            config.shelfPanel.coerceIn(0, 3),
-        ) { onChange(config.copy(shelfPanel = it)) }
-        ToggleRow(tr("Hintergrund zeigt den Titel", "Background shows the title"), config.jellyfinBackdrop) { onChange(config.copy(jellyfinBackdrop = it)) }
-        if (config.jellyfinBackdrop) {
-            SheetSection(tr("Unschärfe", "Blur"))
-            ChoiceRow(
-                listOf(tr("Aus", "Off"), tr("Leicht", "Light"), tr("Mittel", "Medium"), tr("Stark", "Strong")),
-                config.mediaBlur.coerceIn(0, 3),
-            ) { onChange(config.copy(mediaBlur = it)) }
-        }
+        SheetSection(tr("Ruhemodus", "Ambient mode"))
+        SheetRow(
+            tr("Ruhemodus", "Ambient mode"),
+            value = if (config.ambientMinutes <= 0) tr("Aus", "Off")
+            else trf("nach {0} Min · {1}", "after {0} min · {1}", config.ambientMinutes, config.ambientBackground.label),
+            onClick = onAmbient,
+        )
 
         if (inputs.isNotEmpty()) {
             SheetSection(tr("HDMI-Eingänge", "HDMI inputs"))
@@ -563,34 +581,8 @@ fun SettingsSheet(
             )
         }
 
-        SheetSection(tr("Ruhemodus", "Ambient mode"))
-        SheetRow(
-            tr("Ruhemodus", "Ambient mode"),
-            value = if (config.ambientMinutes <= 0) tr("Aus", "Off")
-            else trf("nach {0} Min · {1}", "after {0} min · {1}", config.ambientMinutes, config.ambientBackground.label),
-            onClick = onAmbient,
-        )
-
-        SheetSection(tr("System", "System"))
-        SheetRow(tr("Sprache", "Language"), value = config.language.label, focusKey = "language", onClick = onPickLanguage)
-        ToggleRow(tr("Töne", "Sounds"), config.sounds) { onChange(config.copy(sounds = it)) }
-        ToggleRow(tr("Nach Home zur ersten Kachel", "Go to the first tile after Home"), config.homeToFirst) { onChange(config.copy(homeToFirst = it)) }
-        SheetRow(tr("Einstellungen sichern", "Back up settings"), value = tr("Download-Ordner", "Download folder"), onClick = onExport)
-        SheetRow(tr("Sicherung wiederherstellen", "Restore backup"), onClick = onImport)
-        SheetRow(tr("Fire-TV-Einstellungen", "Fire TV settings"), onClick = onFireTvSettings)
-        SheetRow(
-            tr("Einrichtung prüfen", "Check setup"),
-            value = when {
-                remember { dev.hiarni.gimbo.launcher.Storage.summary().freeBytes < dev.hiarni.gimbo.launcher.Storage.LOW_BYTES } -> tr("Speicher knapp", "Storage low")
-                remember { dev.hiarni.gimbo.launcher.Setup.complete(context) } -> tr("Vollständig", "Complete")
-                else -> tr("Unvollständig", "Incomplete")
-            },
-            onClick = onSetup,
-        )
-
-        SheetSection(tr("Info", "Info"))
-        SheetRow(tr("Version", "Version"), value = version) {}
-        SheetRow(tr("Updates", "Updates"), value = updateStatus(Updater.state)) {
+        SheetSection(tr("Updates", "Updates"))
+        SheetRow("Gimbo Launcher", value = updateStatus(Updater.state)) {
             if (Updater.available != null) onOpenUpdate() else if (!Updater.busy) onCheckUpdates()
         }
         ToggleRow(tr("Automatisch nach Updates suchen", "Check for updates automatically"), config.autoUpdate) {
@@ -603,6 +595,28 @@ fun SettingsSheet(
             },
             onClick = onAppUpdates,
         )
+
+        SheetSection(tr("System", "System"))
+        SheetRow(tr("Sprache", "Language"), value = config.language.label, focusKey = "language", onClick = onPickLanguage)
+        ToggleRow(tr("Nach Home zur ersten Kachel", "Go to the first tile after Home"), config.homeToFirst) { onChange(config.copy(homeToFirst = it)) }
+        ToggleRow(tr("Töne", "Sounds"), config.sounds) { onChange(config.copy(sounds = it)) }
+        SheetRow(
+            tr("Einrichtung prüfen", "Check setup"),
+            value = when {
+                remember { dev.hiarni.gimbo.launcher.Storage.summary().freeBytes < dev.hiarni.gimbo.launcher.Storage.LOW_BYTES } -> tr("Speicher knapp", "Storage low")
+                remember { dev.hiarni.gimbo.launcher.Setup.complete(context) } -> tr("Vollständig", "Complete")
+                else -> tr("Unvollständig", "Incomplete")
+            },
+            onClick = onSetup,
+        )
+        SheetRow(tr("Fire-TV-Einstellungen", "Fire TV settings"), onClick = onFireTvSettings)
+
+        SheetSection(tr("Sicherung", "Backup"))
+        SheetRow(tr("Einstellungen sichern", "Back up settings"), value = tr("Download-Ordner", "Download folder"), onClick = onExport)
+        SheetRow(tr("Sicherung wiederherstellen", "Restore backup"), onClick = onImport)
+
+        SheetSection(tr("Info", "Info"))
+        SheetRow(tr("Version", "Version"), value = version) {}
         SheetRow(tr("Wetterdaten", "Weather data"), value = "Open-Meteo.com · CC BY 4.0") {}
         SheetRow(tr("Lizenzen", "Licenses"), value = "MIT", onClick = onLicenses)
     }

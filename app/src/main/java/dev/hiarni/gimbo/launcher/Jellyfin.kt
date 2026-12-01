@@ -272,7 +272,7 @@ open class MediaServerClient(
                 subtitle = "",
                 progress = 0f,
                 thumbUrl = null,
-                backdropUrl = "${account.server}/Items/$id/Images/Primary?maxWidth=1920&quality=88" + (tag?.let { "&tag=$it" } ?: "") + key,
+                backdropUrl = "${account.server}/Items/$id/Images/Primary?maxWidth=1600&maxHeight=900&quality=88" + (tag?.let { "&tag=$it" } ?: "") + key,
                 source = source,
             )
         }

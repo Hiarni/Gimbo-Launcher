@@ -14,12 +14,12 @@
 
 ## 1.24.0
 
-- **Recently added:** new, unwatched movies and episodes from Jellyfin (or Emby), next to Continue watching, as a row of its own or with a switcher; as posters or landscape, number per row selectable
+- **Recently added:** new, unwatched movies and episodes from Jellyfin (or Emby), next to Continue watching, as a row of its own or with a switcher; as posters or landscape; the number for Continue watching and Recently added set separately with sliders (1–30)
 - **Your own photos in ambient mode:** from the Jellyfin photo library or the pictures on the Fire TV, with album and date
 - **Gimbo as the Fire OS screensaver:** ambient mode then also appears over apps, for example a paused movie
 - **App updates:** keep SmartTube and Jellyfin current from their GitHub releases, with a note on the tile and one-click install
 - **Storage at a glance:** *Check setup* shows free space and the apps using the most; adjustable panel behind the rows
-- Faster start on the stick (1.3 instead of 4 seconds), Back from apps leads straight to Gimbo
+- Settings ordered by importance (tiles, continue watching, appearance, ambient mode, updates, system, backup); faster start on the stick (1.3 instead of 4 seconds), Back from apps leads straight to Gimbo
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-4.svg" alt="4 bug fixes – Show list"></picture></summary>

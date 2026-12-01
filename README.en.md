@@ -222,7 +222,7 @@ After 5, 10 (default) or 30 minutes without a key press, Gimbo becomes a screens
 Each source gets its own row below the tiles. When a row has focus, clock and weather shrink and the title's image
 fills the background; with two or more rows the home screen glides up as you scroll down.
 Set up, reorder and switch off under *Gear › Continue watching*, where you can also set the **blur** of the title
-image (off, light, medium, strong), plus the **number** of titles and a dark **panel behind the rows**.
+image (off, light, medium, strong), plus the **number** of titles (separately for Continue watching and Recently added, 1–30) and a dark **panel behind the rows**.
 
 **Recently added** shows new, unwatched movies and episodes from your Jellyfin or Emby server: next to Continue watching
 (move across at the edge with the D-pad), as its own row below or with a switcher in the same row, as posters or landscape.

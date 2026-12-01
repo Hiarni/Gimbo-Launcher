@@ -131,8 +131,11 @@ object MediaImages {
         if (cached != null && (loadedFor[url] ?: maxWidth) >= maxWidth) return@withContext cached
         load(context, url, maxWidth = maxWidth)?.also {
             it.prepareToDraw()
-            cache.put(url, it)
-            loadedFor[url] = maxWidth
+            // Sehr große Bilder (Fotos im Ruhemodus) nicht ablegen: sie würden alle Kartenbilder aus dem Speicher drängen
+            if (it.byteCount <= cache.maxSize() / 4) {
+                cache.put(url, it)
+                loadedFor[url] = maxWidth
+            }
         } ?: cached
     }
 
@@ -142,15 +145,25 @@ object MediaImages {
         val uri = android.net.Uri.parse(url.substringBefore(AmbientPhotos.ROTATION))
         val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
-        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
-        if (longSide <= 0) return@runCatching null
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+        // Rahmen in Bildschirm-Proportion (z. B. 1600 × 900); hochkant gedrehte Fotos passen ihn mit vertauschten Seiten an
+        val turned = rot % 180 != 0
+        val boxW = maxWidth
+        val boxH = maxWidth * 9 / 16
+        val w = if (turned) bounds.outHeight else bounds.outWidth
+        val h = if (turned) bounds.outWidth else bounds.outHeight
         var sample = 1
-        while (longSide / (sample * 2) >= maxWidth) sample *= 2
+        while (w / (sample * 2) >= boxW || h / (sample * 2) >= boxH) sample *= 2
         val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
         val bmp = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
             ?: return@runCatching null
-        if (rot % 360 == 0) bmp else {
-            val m = android.graphics.Matrix().apply { postRotate(rot.toFloat()) }
+        // Genau einpassen und drehen in einem Schritt (spart Speicher gegenüber einer vollen Zwischenkopie)
+        val scale = minOf(1f, minOf(boxW.toFloat() / (if (turned) bmp.height else bmp.width), boxH.toFloat() / (if (turned) bmp.width else bmp.height)))
+        if (rot % 360 == 0 && scale >= 1f) bmp else {
+            val m = android.graphics.Matrix().apply {
+                postScale(scale, scale)
+                postRotate(rot.toFloat())
+            }
             Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true).also { if (it !== bmp) bmp.recycle() }
         }
     }.getOrNull()
@@ -207,8 +220,8 @@ object MediaImages {
 object Shelves {
     private const val PREFS = "shelves"
     // Abgerufen wird immer die größte wählbare Anzahl; gezeigt so viele, wie eingestellt (wirkt sofort)
-    private const val LIMIT = 20
-    val CountChoices = listOf(5, 10, 15, 20)
+    private const val LIMIT = 30
+    val CountRange = 1..30
 
     var items by mutableStateOf<Map<Source, List<MediaItem>>>(emptyMap())
         private set
@@ -272,7 +285,9 @@ object Shelves {
             Source.Recent -> Unit
         }
         set(context, source, emptyList())
-        if (source == Source.Jellyfin || source == Source.Emby) set(context, Source.Latest, emptyList())
+        if ((source == Source.Jellyfin || source == Source.Emby) && items[Source.Latest]?.firstOrNull()?.ref == source.name) {
+            set(context, Source.Latest, emptyList())
+        }
         changed()
     }
 

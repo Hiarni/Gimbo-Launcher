@@ -439,7 +439,10 @@
   "{0} free of {1}": "{0} libres sur {1}",
   "{0} new episodes": "{0} nouveaux épisodes",
   "{0} photos found": "{0} photos trouvées",
-  "{0} · cache {1}": "{0} · cache {1}"
+  "{0} · cache {1}": "{0} · cache {1}",
+  "Titles": "Titres",
+  "On this Fire TV, Fire OS manages the screensaver itself.": "Sur ce Fire TV, Fire OS gère lui-même l'économiseur d'écran.",
+  "Backup": "Sauvegarde"
  },
  "wordclock": {
   "prefix": "il est ",

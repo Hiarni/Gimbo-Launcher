@@ -640,6 +640,8 @@ fun SliderRow(
     range: ClosedFloatingPointRange<Float>,
     step: Float = 0.05f,
     autoFocus: Boolean = false,
+    // Anzeige rechts (Standard: Prozent), z. B. eine Anzahl
+    label: ((Float) -> String)? = null,
     onChange: (Float) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -673,7 +675,7 @@ fun SliderRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicText(title, style = RowText.copy(color = fg), modifier = Modifier.weight(1f))
             BasicText(
-                trf("◀  {0} %  ▶", "◀  {0}%  ▶", kotlin.math.round(value * 100).toInt()),
+                label?.let { "◀  ${it(value)}  ▶" } ?: trf("◀  {0} %  ▶", "◀  {0}%  ▶", kotlin.math.round(value * 100).toInt()),
                 style = RowValue.copy(color = lerp(Palette.TextDim, Palette.Base.copy(alpha = 0.7f), p)),
             )
         }
@@ -699,5 +701,13 @@ fun SliderRow(
                 drawCircle(accent, radius = 7.dp.toPx() * p, center = androidx.compose.ui.geometry.Offset(size.width * f, y))
             }
         }
+    }
+}
+
+// Anzahl per Schieberegler (Steuerkreuz links/rechts, 1er-Schritte)
+@Composable
+fun CountSlider(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    SliderRow(title, value.toFloat(), range.first.toFloat()..range.last.toFloat(), step = 1f, label = { it.toInt().toString() }) {
+        onChange(it.toInt())
     }
 }

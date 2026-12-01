@@ -370,13 +370,15 @@ object AppUpdates {
         }.getOrDefault(invalid)
     }
 
+    // Beide anfordern: vor Android 11 füllt getPackageArchiveInfo signingInfo nicht zuverlässig (Fire OS 7), dann zählt signatures
+    @Suppress("DEPRECATION")
     private fun signatureFlags(): Int =
-        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else @Suppress("DEPRECATION") PackageManager.GET_SIGNATURES
+        if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES else PackageManager.GET_SIGNATURES
 
     private fun sameSigner(installed: PackageInfo, archive: PackageInfo): Boolean {
-        if (Build.VERSION.SDK_INT >= 28) {
-            val a = installed.signingInfo ?: return false
-            val b = archive.signingInfo ?: return false
+        val a = if (Build.VERSION.SDK_INT >= 28) installed.signingInfo else null
+        val b = if (Build.VERSION.SDK_INT >= 28) archive.signingInfo else null
+        if (Build.VERSION.SDK_INT >= 28 && a != null && b != null) {
             val mine = a.apkContentsSigners?.toSet().orEmpty()
             val theirs = b.apkContentsSigners?.toSet().orEmpty()
             if (mine.isEmpty() || theirs.isEmpty()) return false

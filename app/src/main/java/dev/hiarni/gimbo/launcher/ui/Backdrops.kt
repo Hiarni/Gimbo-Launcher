@@ -599,6 +599,8 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
             .conflate()
             .collect { (scene, time, _) ->
                 shown = withContext(Dispatchers.Default) { frame.renderNext(scene, time) }
+                // Erst nach dem Zeichnen in den anderen Puffer rechnen (der vorige wird bis dahin noch gezeigt)
+                androidx.compose.runtime.withFrameNanos { }
             }
     }
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {

@@ -39,15 +39,20 @@ object Screensaver {
                 val current = Settings.Secure.getString(cr, COMPONENTS)
                 if (current?.contains(context.packageName) != true) {
                     prefs.edit()
-                        .putString("components", current ?: AMAZON)
+                        .putBoolean("saved", true)
+                        .putString("components", current)
                         .putInt("enabled", Settings.Secure.getInt(cr, ENABLED, 1))
                         .apply()
                 }
                 Settings.Secure.putString(cr, COMPONENTS, GimboDream.COMPONENT)
                 Settings.Secure.putInt(cr, ENABLED, 1)
-            } else {
-                Settings.Secure.putString(cr, COMPONENTS, prefs.getString("components", null) ?: AMAZON)
+            } else if (prefs.getBoolean("saved", false) || prefs.contains("enabled")) {   // „enabled“: gemerkt von 1.24-Testständen
+                Settings.Secure.putString(cr, COMPONENTS, prefs.getString("components", null))
                 Settings.Secure.putInt(cr, ENABLED, prefs.getInt("enabled", 1))
+            } else {
+                // Gemerkter Zustand fehlt (z. B. nach Neuinstallation): nur den Standard-Bildschirmschoner eintragen
+                val fallback = Settings.Secure.getString(cr, "screensaver_default_component") ?: AMAZON
+                Settings.Secure.putString(cr, COMPONENTS, fallback)
             }
             true
         }.getOrDefault(false)
