@@ -510,8 +510,22 @@ fun SettingsSheet(
 
         SheetSection(tr("Weiterschauen", "Continue watching"))
         dev.hiarni.gimbo.launcher.Shelves.revision
-        config.rowOrder.forEach { source ->
+        // Je Dienst eine Gruppe, durch feine Linien getrennt; „Neu hinzugefügt“ ist keine eigene Quelle und steht
+        // eingerückt unter dem Server, von dem es kommt (Jellyfin, sonst Emby)
+        val latest = dev.hiarni.gimbo.launcher.Source.Latest
+        val latestParent = if (dev.hiarni.gimbo.launcher.Jellyfin.account(context) == null &&
+            dev.hiarni.gimbo.launcher.Emby.account(context) != null
+        ) dev.hiarni.gimbo.launcher.Source.Emby else dev.hiarni.gimbo.launcher.Source.Jellyfin
+        config.rowOrder.filter { it != latest }.forEachIndexed { i, source ->
+            if (i > 0) SheetDivider()
             SheetRow(source.label, value = sourceStatus(context, config, source)) { onSource(source) }
+            if (source == latestParent) {
+                SheetRow(
+                    latest.label,
+                    value = sourceStatus(context, config, latest),
+                    leading = { BasicText("↳", style = RowValue.copy(color = Palette.TextDim)) },
+                ) { onSource(latest) }
+            }
         }
         SheetSection(tr("Einträge je Reihe", "Titles per row"))
         CountSlider(tr("Weiterschauen", "Continue watching"), config.shelfCount, dev.hiarni.gimbo.launcher.Shelves.CountRange) {
@@ -1245,6 +1259,9 @@ fun StylePickerSheet(
     val preview by rememberUpdatedState(onPreview)
     val discard by rememberUpdatedState(onDiscard)
     val initial = rememberSaveable { selected }
+    // Jedes Öffnen beginnt beim eingestellten Eintrag: kein gemerkter Fokus vom letzten Durchblättern (der würde sofort
+    // als Vorschau erscheinen, z. B. ein anderer Hintergrund)
+    val opening = remember { System.nanoTime() }
     DisposableEffect(Unit) {
         val back: () -> Boolean = {
             discard?.invoke() ?: preview(initial)
@@ -1270,6 +1287,7 @@ fun StylePickerSheet(
                 title = if (leading != null) label else "${i + 1}   $label",
                 value = if (i == selected) "✓" else null,
                 autoFocus = i == initial,
+                focusKey = "pick:$opening:$i",
                 leading = leading?.let { l -> { l(i) } },
                 onFocus = { preview(i) },
                 onClick = onDone,
@@ -1374,4 +1392,10 @@ fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) 
             "Only installed if the file is signed by the same developers as the installed app. Fire OS asks before installing.",
         ))
     }
+}
+
+// Feine Trennlinie zwischen Gruppen einer Einstellungsseite
+@Composable
+private fun SheetDivider() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.08f)))
 }

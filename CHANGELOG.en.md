@@ -15,9 +15,10 @@
 ## 1.24.1
 
 - When focus moves into the rows, tiles and rows slide up under the small clock instead of leaving a gap; the clock shrinks and grows more smoothly
+- Continue watching in the settings grouped by service: Recently added sits indented under Jellyfin, the services are separated by fine lines
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-4.svg" alt="4 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -26,6 +27,7 @@
 | <picture><img src="https://img.shields.io/badge/Home_screen-0EA5E9?style=flat-square" alt="Home screen"></picture> | With focus in Continue watching a large gap remained under the shrunken clock; tiles and rows now slide up with it, sizes stay the same |
 | <picture><img src="https://img.shields.io/badge/Home_screen-0EA5E9?style=flat-square" alt="Home screen"></picture> | The clock is no longer re-set in every frame while shrinking but scaled as a layer: smoother on weak sticks, sharp again at the end |
 | <picture><img src="https://img.shields.io/badge/Settings-F59E0B?style=flat-square" alt="Settings"></picture> | The slider for the number of Recently added titles appeared twice; now only under Titles per row next to the one for Continue watching |
+| <picture><img src="https://img.shields.io/badge/Settings-F59E0B?style=flat-square" alt="Settings"></picture> | The background, clock and weather style pickers start at the current choice instead of the last one browsed (which showed up as a preview right away) |
 
 </details>
 

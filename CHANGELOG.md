@@ -15,9 +15,10 @@
 ## 1.24.1
 
 - Geht der Fokus in die Reihen, rücken Kacheln und Reihen unter die kleine Uhr nach, statt eine Lücke zu lassen; Uhr klein/groß gleitet flüssiger
+- Weiterschauen in den Einstellungen nach Diensten gegliedert: „Neu hinzugefügt“ steht eingerückt unter Jellyfin, die Dienste sind durch feine Linien getrennt
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-4.svg" alt="4 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -26,6 +27,7 @@
 | <picture><img src="https://img.shields.io/badge/Startseite-0EA5E9?style=flat-square" alt="Startseite"></picture> | Mit Fokus in Weiterschauen blieb unter der verkleinerten Uhr eine große Lücke; Kacheln und Reihen gleiten jetzt mit nach oben, Größen bleiben gleich |
 | <picture><img src="https://img.shields.io/badge/Startseite-0EA5E9?style=flat-square" alt="Startseite"></picture> | Die Uhr wird beim Verkleinern nicht mehr in jedem Bild neu gesetzt, sondern als Ebene skaliert: flüssiger auf schwachen Sticks, am Ende wieder scharf |
 | <picture><img src="https://img.shields.io/badge/Einstellungen-F59E0B?style=flat-square" alt="Einstellungen"></picture> | Der Regler für die Anzahl von „Neu hinzugefügt“ stand doppelt; jetzt nur noch unter „Einträge je Reihe“ neben dem für Weiterschauen |
+| <picture><img src="https://img.shields.io/badge/Einstellungen-F59E0B?style=flat-square" alt="Einstellungen"></picture> | Die Auswahl von Hintergrund, Uhr- und Wetter-Stil beginnt beim eingestellten Eintrag statt beim zuletzt angesehenen (der sofort als Vorschau erschien) |
 
 </details>
 
