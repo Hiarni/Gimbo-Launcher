@@ -12,6 +12,21 @@
 
 </div>
 
+## 1.24.3
+
+- “Side by side”: moving right from Continue watching always goes to the first item of Recently added again
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | After reaching the end of Recently added and going up to the tiles, the next move right from Continue watching jumped back to the end instead of the first item |
+
+</details>
+
 ## 1.24.2
 
 - Thoroughly checked: fixes for focus, updates, messages, backup and setup, less memory use on weak sticks

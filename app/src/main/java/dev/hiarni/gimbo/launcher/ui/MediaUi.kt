@@ -322,12 +322,14 @@ private fun MediaShelf(
                 if (!it.hasFocus && hasFocus) lostAt = android.os.SystemClock.uptimeMillis()
                 hasFocus = it.hasFocus
             }
-            // Aus der Reihe daneben zurück: auf die zuletzt gewählte Karte statt auf die nächstliegende
+            // Nur die linke Reihe: aus „Neu hinzugefügt“ zurück auf die Karte, von der man hinübergewechselt ist (sofern sie
+            // noch sichtbar ist). Nach rechts hinein geht es immer zum Anfang; das übernimmt die normale Fokussuche.
             .focusProperties {
                 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
                 enter = {
                     val key = focusedKey
-                    if (pairActive && key != null && key in order) requesterFor(key) else FocusRequester.Default
+                    val visible = key != null && listState.layoutInfo.visibleItemsInfo.any { it.key == key }
+                    if (passRight && pairActive && visible) requesterFor(key!!) else FocusRequester.Default
                 }
             }
             .focusGroup()

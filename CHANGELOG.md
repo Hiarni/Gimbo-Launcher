@@ -12,6 +12,21 @@
 
 </div>
 
+## 1.24.3
+
+- „Nebeneinander“: Von Weiterschauen nach rechts geht es wieder immer zum ersten Eintrag von „Neu hinzugefügt“
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | War man in „Neu hinzugefügt“ am Ende und dann bei den Kacheln, sprang der nächste Wechsel von Weiterschauen nach rechts wieder ans Ende statt zum ersten Eintrag |
+
+</details>
+
 ## 1.24.2
 
 - Gründlich durchgeprüft: Fehler bei Fokus, Updates, Meldungen, Sicherung und Einrichtung behoben, weniger Speicherverbrauch auf schwachen Sticks
