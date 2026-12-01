@@ -155,6 +155,9 @@ data class LauncherConfig(
     // Neu hinzugefügt: Anordnung und Plakate statt Querformat
     val latestLayout: LatestLayout = LatestLayout.Daneben,
     val latestPosters: Boolean = true,
+    // Anzahl der Einträge je Reihe (Weiterschauen bzw. Neu hinzugefügt)
+    val shelfCount: Int = 10,
+    val latestCount: Int = 15,
     // Dunkle Fläche hinter den Reihen für bessere Lesbarkeit: 0 aus … 3 kräftig
     val shelfPanel: Int = 0,
     val appOrder: List<String> = emptyList(),
@@ -310,6 +313,8 @@ object TileStore {
             .put("mediaBlur", config.mediaBlur)
             .put("latestLayout", config.latestLayout.name)
             .put("latestPosters", config.latestPosters)
+            .put("shelfCount", config.shelfCount)
+            .put("latestCount", config.latestCount)
             .put("shelfPanel", config.shelfPanel)
             .put("appOrder", JSONArray(config.appOrder))
             .put("hiddenApps", JSONArray(config.hiddenApps))
@@ -394,6 +399,8 @@ object TileStore {
             mediaBlur = root.optInt("mediaBlur", 1).coerceIn(0, 3),
             latestLayout = runCatching { LatestLayout.valueOf(root.optString("latestLayout")) }.getOrDefault(LatestLayout.Daneben),
             latestPosters = root.optBoolean("latestPosters", true),
+            shelfCount = root.optInt("shelfCount", 10).coerceIn(3, 30),
+            latestCount = root.optInt("latestCount", 15).coerceIn(3, 30),
             shelfPanel = root.optInt("shelfPanel", 0).coerceIn(0, 3),
             clockStyle = runCatching { ClockStyle.valueOf(root.getString("clockStyle")) }.getOrDefault(ClockStyle.Klassisch),
             weatherStyle = runCatching { WeatherStyle.valueOf(root.getString("weatherStyle")) }.getOrDefault(WeatherStyle.Dezent),

@@ -1,5 +1,7 @@
 package dev.hiarni.gimbo.launcher.ui
 
+import androidx.compose.ui.draw.drawWithContent
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -134,21 +136,37 @@ fun ShelfStack(
             key(row.source) {
                 val sized = if (index == 0) Modifier.onSizeChanged { onFirstRowHeight(it.height) } else Modifier
                 if (index == 0 && companion != null && layout == dev.hiarni.gimbo.launcher.LatestLayout.Daneben) {
-                    // Nebeneinander: links die erste Reihe, rechts „Neu hinzugefügt“; das Steuerkreuz wechselt am Rand hinüber
-                    Row(sized.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        MediaShelf(
-                            row = row, first = true, focusEnabled = focusEnabled, listState = stateFor(row.source),
-                            firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
-                            onFocused = onFocused, onClick = onClick, modifier = Modifier.weight(0.58f),
-                            startPad = 64.dp, endPad = 14.dp, passRight = true,
-                        )
-                        Box(Modifier.padding(top = 40.dp).width(1.dp).height(150.dp).background(Color.White.copy(alpha = 0.14f)))
-                        MediaShelf(
-                            row = companion, first = true, focusEnabled = focusEnabled, listState = stateFor(companion.source),
-                            firstRequester = firstRequesterFor(companion.source), requesterFor = requesterFor, onUp = onUp,
-                            onFocused = onFocused, onClick = onClick, modifier = Modifier.weight(0.42f),
-                            startPad = 14.dp, endPad = 64.dp, passLeft = true, poster = posters,
-                        )
+                    // Nebeneinander: links die erste Reihe, rechts „Neu hinzugefügt“; das Steuerkreuz wechselt am Rand hinüber.
+                    // Die linke Hälfte ist genau so breit, dass ganze Karten hineinpassen (rund 60 % der Breite): so endet sie
+                    // immer sauber vor der Trennlinie, mit gleichem Abstand wie rechts.
+                    androidx.compose.foundation.layout.BoxWithConstraints(sized.fillMaxWidth()) {
+                        val step = CardWidth + 18.dp
+                        val leftPad = 64.dp
+                        val rightPad = 41.dp
+                        val fit = (((maxWidth * 0.6f) - leftPad - rightPad + 18.dp) / step).toInt().coerceAtLeast(1)
+                        val leftWidth = leftPad + step * fit - 18.dp + rightPad
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+                            MediaShelf(
+                                row = row, first = true, focusEnabled = focusEnabled, listState = stateFor(row.source),
+                                firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
+                                onFocused = onFocused, onClick = onClick, modifier = Modifier.width(leftWidth),
+                                // Die gewählte Karte wächst um 10 % (rund 11 dp je Seite): so bleibt der Abstand zur Linie
+                                // auch mit gewählter Karte so groß wie rechts
+                                startPad = leftPad, endPad = rightPad, passRight = true,
+                            )
+                            // Trennlinie, oben und unten weich auslaufend
+                            Box(
+                                Modifier.padding(top = 44.dp).width(1.dp).height(140.dp).background(
+                                    Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent)),
+                                ),
+                            )
+                            MediaShelf(
+                                row = companion, first = true, focusEnabled = focusEnabled, listState = stateFor(companion.source),
+                                firstRequester = firstRequesterFor(companion.source), requesterFor = requesterFor, onUp = onUp,
+                                onFocused = onFocused, onClick = onClick, modifier = Modifier.weight(1f),
+                                startPad = 30.dp, endPad = 64.dp, passLeft = true, poster = posters,
+                            )
+                        }
                     }
                 } else if (index == 0 && companion != null) {
                     // Umschalter: eine Reihe, oben zwischen beiden wechseln (von den Karten aus nach oben)
@@ -289,10 +307,11 @@ private fun MediaShelf(
                 BasicText(it.uppercase(), style = RowTag, modifier = Modifier.alignByBaseline(), maxLines = 1)
             }
         }
-        KeepInsideEdges(minOf(startPad, endPad)) {
+        KeepInsideEdges(maxOf(minOf(startPad, endPad), 30.dp)) {
             LazyRow(
                 state = listState,
-                modifier = Modifier.fillMaxWidth(),
+                // Nebeneinander: zur Trennlinie hin weich ausblenden, damit dort keine angeschnittene Karte hervorblitzt
+                modifier = Modifier.fillMaxWidth().then(if (passLeft || passRight) Modifier.fadeEdge(passLeft, passRight) else Modifier),
                 horizontalArrangement = Arrangement.spacedBy(if (poster) 14.dp else 18.dp),
                 contentPadding = PaddingValues(start = startPad, end = endPad, top = 12.dp, bottom = 12.dp),
             ) {
@@ -315,6 +334,34 @@ private fun MediaShelf(
         }
     }
 }
+
+// Rand an der Trennlinie: der äußerste Streifen ist ganz durchsichtig, davor läuft es kurz weich aus. Die Maße passen zu
+// den Karten: links endet die letzte ganze Karte 41 dp vor der Linie und wächst gewählt um 11 dp, die nächste beginnt
+// erst 23 dp davor; rechts beginnen die Plakate 30 dp nach der Linie, das vorige endet 16 dp danach.
+private fun Modifier.fadeEdge(start: Boolean, end: Boolean): Modifier = this
+    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        if (start) {
+            val clear = 16.dp.toPx()
+            val soft = 8.dp.toPx()
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), startX = clear, endX = clear + soft),
+                size = androidx.compose.ui.geometry.Size(clear + soft, size.height),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
+        if (end) {
+            val clear = 25.dp.toPx()
+            val soft = 5.dp.toPx()
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = size.width - clear - soft, endX = size.width - clear),
+                topLeft = androidx.compose.ui.geometry.Offset(size.width - clear - soft, 0f),
+                size = androidx.compose.ui.geometry.Size(clear + soft, size.height),
+                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+            )
+        }
+    }
 
 private suspend fun LazyListState.alignTo(index: Int) {
     val info = layoutInfo
@@ -582,6 +629,10 @@ fun SourceSheet(
                         dev.hiarni.gimbo.launcher.LatestLayout.Umschalter -> tr("In der ersten Reihe; nach oben zu den Überschriften und dort wechseln.", "In the first row; go up to the headings and switch there.")
                     })
                     ToggleRow(tr("Plakate statt Querformat", "Posters instead of landscape"), config.latestPosters) { onChange(config.copy(latestPosters = it)) }
+                    SheetSection(tr("Anzahl", "Number of titles"))
+                    ChoiceRow(Shelves.CountChoices.map { it.toString() }, Shelves.CountChoices.indexOf(config.latestCount).coerceAtLeast(0)) {
+                        onChange(config.copy(latestCount = Shelves.CountChoices[it]))
+                    }
                 }
             }
             else -> {

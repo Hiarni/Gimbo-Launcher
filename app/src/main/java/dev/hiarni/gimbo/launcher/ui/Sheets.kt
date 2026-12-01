@@ -428,6 +428,11 @@ fun SettingsSheet(
         config.rowOrder.forEach { source ->
             SheetRow(source.label, value = sourceStatus(context, config, source)) { onSource(source) }
         }
+        SheetSection(tr("Einträge je Reihe", "Titles per row"))
+        ChoiceRow(
+            dev.hiarni.gimbo.launcher.Shelves.CountChoices.map { it.toString() },
+            dev.hiarni.gimbo.launcher.Shelves.CountChoices.indexOf(config.shelfCount).coerceAtLeast(0),
+        ) { onChange(config.copy(shelfCount = dev.hiarni.gimbo.launcher.Shelves.CountChoices[it])) }
         SheetSection(tr("Fläche hinter den Reihen", "Panel behind the rows"))
         ChoiceRow(
             listOf(tr("Aus", "Off"), tr("Leicht", "Light"), tr("Mittel", "Medium"), tr("Kräftig", "Strong")),

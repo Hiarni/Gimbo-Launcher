@@ -186,7 +186,9 @@ object MediaImages {
 // Reihen: Laden, Zwischenspeicher, Öffnen
 object Shelves {
     private const val PREFS = "shelves"
-    private const val LIMIT = 10
+    // Abgerufen wird immer die größte wählbare Anzahl; gezeigt so viele, wie eingestellt (wirkt sofort)
+    private const val LIMIT = 20
+    val CountChoices = listOf(5, 10, 15, 20)
 
     var items by mutableStateOf<Map<Source, List<MediaItem>>>(emptyMap())
         private set
@@ -225,7 +227,12 @@ object Shelves {
 
     fun rows(context: Context, config: LauncherConfig, all: Map<Source, List<MediaItem>> = items): List<MediaRow> =
         config.rowOrder.filter { config.rowOn(it) && connected(context, it) }
-            .mapNotNull { s -> all[s]?.takeIf { it.isNotEmpty() }?.let { MediaRow(s, if (s == Source.Recent) named(it, config) else it) } }
+            .mapNotNull { s ->
+                all[s]?.takeIf { it.isNotEmpty() }?.let { list ->
+                    val shown = list.take(if (s == Source.Latest) config.latestCount else config.shelfCount)
+                    MediaRow(s, if (s == Source.Recent) named(shown, config) else shown)
+                }
+            }
 
     // Zuletzt genutzte Apps mit den eigenen Namen aus der App-Übersicht
     private fun named(items: List<MediaItem>, config: LauncherConfig): List<MediaItem> =
@@ -277,7 +284,7 @@ object Shelves {
 
     private suspend fun fetch(context: Context, source: Source): List<MediaItem>? = when (source) {
         Source.Jellyfin -> Jellyfin.fetchItems(context, LIMIT)
-        Source.Latest -> if (Jellyfin.account(context) != null) Jellyfin.fetchLatest(context, 16) else Emby.fetchLatest(context, 16)
+        Source.Latest -> if (Jellyfin.account(context) != null) Jellyfin.fetchLatest(context, LIMIT) else Emby.fetchLatest(context, LIMIT)
         Source.Emby -> Emby.fetchItems(context, LIMIT)
         Source.Plex -> Plex.fetchItems(context, LIMIT)
         Source.Kodi -> Kodi.fetchItems(context, LIMIT)
