@@ -179,6 +179,23 @@ private sealed interface Sheet {
     data class InputEdit(val id: String) : Sheet
 }
 
+// Screenshot-Test: Namen aus Shot.sheets in Seiten übersetzen (im Release ist die Liste immer leer)
+private fun shotSheet(s: String): Sheet = when {
+    s == "settings" -> Sheet.Settings
+    s == "apps" -> Sheet.AllApps
+    s == "clock" -> Sheet.ClockStyles
+    s == "backdrops" -> Sheet.Backdrops
+    s == "setup" -> Sheet.Setup
+    s == "ambient" -> Sheet.Ambient
+    s == "weather" -> Sheet.WeatherStyles
+    s == "sizes" -> Sheet.Sizes
+    s == "inputs" -> Sheet.Inputs
+    s == "inputsettings" -> Sheet.InputSettings
+    s.startsWith("edit:") -> Sheet.Edit(s.removePrefix("edit:"))
+    s.startsWith("menu:") -> Sheet.Menu(s.removePrefix("menu:"))
+    else -> Sheet.SourceInfo(Source.valueOf(s.removePrefix("source:")))
+}
+
 // Startseite
 @Composable
 fun LauncherScreen(
@@ -219,9 +236,9 @@ fun LauncherScreen(
         BuiltIn.artKey(t.packageName)?.let { Color(BuiltIn.accent(it).first) } ?: Color(t.color)
     } ?: Color(0xFFC9A8FF)
     val accent = remember(accentTarget) { lerp(accentTarget, Color.White, 0.15f) }
-    var sheets by remember { mutableStateOf(listOf<Sheet>()) }
+    var sheets by remember { mutableStateOf(Shot.sheets.map(::shotSheet)) }
     var movingId by remember { mutableStateOf<String?>(null) }
-    var focusedItem by remember { mutableStateOf<MediaItem?>(null) }
+    var focusedItem by remember { mutableStateOf<MediaItem?>(Shot.focusItem?.let { k -> rows.flatMap { it.items }.firstOrNull { it.key == k } }) }
     val tileListState = rememberLazyListState()
     val rowStates = remember { mutableMapOf<Source, LazyListState>() }
     fun rowState(source: Source) = rowStates.getOrPut(source) { LazyListState() }
@@ -229,7 +246,7 @@ fun LauncherScreen(
     fun firstRequester(source: Source) = firstRequesters.getOrPut(source) { FocusRequester() }
     val shelfRequesters = remember { mutableMapOf<String, FocusRequester>() }
     val firstRowHeight = remember { mutableIntStateOf(0) }
-    var shelfHasFocus by remember { mutableStateOf(false) }
+    var shelfHasFocus by remember { mutableStateOf(Shot.shelfFocus) }
     var contentHasFocus by remember { mutableStateOf(false) }
     val pageScroll = rememberScrollState()
     val glowTarget = remember { mutableStateOf<GlowTarget?>(null) }
@@ -247,7 +264,7 @@ fun LauncherScreen(
 
     val tilePackages = remember(config.tiles) { config.tiles.map { it.packageName }.toSet() }
     val installed = remember(tilePackages, refreshKey, dev.hiarni.gimbo.launcher.ImageCache.generation.intValue) {
-        tilePackages.filter { InstalledApps.isInstalled(context.packageManager, it) }.toSet()
+        tilePackages.filter { Shot.allInstalled || InstalledApps.isInstalled(context.packageManager, it) }.toSet()
     }
 
     val sheetStates = rememberSaveableStateHolder()
@@ -322,7 +339,7 @@ fun LauncherScreen(
     }
 
     var lastInput by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
-    var ambient by remember { mutableStateOf(false) }
+    var ambient by remember { mutableStateOf(Shot.ambient) }
     var importing by remember { mutableStateOf(false) }
     var swallowWake by remember { mutableStateOf(false) }
     fun resetForHome() {
@@ -1067,7 +1084,7 @@ private fun HomeTile(
     onMove: (Int) -> Unit,
     onMoveDone: () -> Unit,
 ) {
-    var focused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(Shot.focusTile == tile.id) }
     val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val p by animateFloatAsState(
         targetValue = if (focused) 1f else 0f,

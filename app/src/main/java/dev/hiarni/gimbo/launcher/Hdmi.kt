@@ -53,7 +53,7 @@ data class HdmiInput(
 }
 
 object HdmiInputs {
-    @Volatile private var cached: List<HdmiInput> = emptyList()
+    @Volatile internal var cached: List<HdmiInput> = emptyList()
 
     // Eigene Namen und ausgeblendete Eingänge aus den Launcher-Einstellungen
     @Volatile var names: Map<String, String> = emptyMap()
@@ -75,6 +75,8 @@ object HdmiInputs {
     private fun nameFor(id: String, deviceName: String?) = names[id]?.takeIf { it.isNotBlank() } ?: deviceName
 
     fun list(context: Context): List<HdmiInput> {
+        // Screenshot-Test (nur Debug, im Release immer null)
+        dev.hiarni.gimbo.launcher.ui.Shot.inputs?.let { cached = it; return it }
         val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return emptyList()
         val hdmi = runCatching { manager.tvInputList }.getOrNull().orEmpty()
             .filter { it.type == TvInputInfo.TYPE_HDMI && it.isPassthroughInput }

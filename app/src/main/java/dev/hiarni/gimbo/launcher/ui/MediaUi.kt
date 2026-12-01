@@ -401,7 +401,7 @@ private fun ShelfCard(
             value = null
         }
     }
-    var focused by remember { mutableStateOf(false) }
+    var focused by remember { mutableStateOf(Shot.focusItem == item.key) }
     val p by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "card")
     val shape = RoundedCornerShape(12.dp)
     if (poster) {
