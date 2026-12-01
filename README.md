@@ -38,6 +38,7 @@ gleich die Home-Brücke und die Kachel „Fire TV Stick“ dazu.
    Android-TV-Fernseher das *USB-Debugging*).
 2. Am PC die Einrichtung starten, fehlt ADB, lädt sie es selbst:
    - **Windows:** [`Gimbo-Einrichtung.cmd`](../../releases/latest/download/Gimbo-Einrichtung.cmd) laden und doppelklicken.
+     Fragt Windows nach (SmartScreen), *Weitere Informationen › Trotzdem ausführen* wählen.
    - **Mac / Linux:** im Terminal
 
      ```sh

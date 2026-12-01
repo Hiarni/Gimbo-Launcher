@@ -22,6 +22,7 @@ param(
     [switch]$Auto
 )
 $ErrorActionPreference = 'Stop'
+$ProgressPreference = 'SilentlyContinue'   # Fortschrittsbalken macht Downloads in PowerShell 5.1 sehr langsam
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $Repo = 'Hiarni/Gimbo-Launcher'
 $Pkg = 'dev.hiarni.gimbo.launcher'
@@ -57,16 +58,23 @@ function Find-Adb {
 }
 
 $adbExe = Find-Adb
-function A { & $adbExe -s $script:Target @args 2>&1 | ForEach-Object { "$_" } }
+if (-not $adbExe -or -not (Test-Path $adbExe)) { Fail 'ADB konnte nicht geladen werden.' }
+# adb schreibt Meldungen wie "device unauthorized" nach stderr; mit 'Stop' würde PowerShell daran abbrechen
+function AdbRun { $ErrorActionPreference = 'Continue'; & $adbExe @args 2>&1 | ForEach-Object { "$_" } }
+function A { AdbRun -s $script:Target @args }
 function Sh($c) { (A shell $c) -join "`n" }
 
 # ===== Ohne IP: Geräte im Heimnetz selbst finden und alles einrichten =====
 # Sucht im eigenen Netz (/24) nach offenem ADB-Port 5555, fragt jedes Gerät, was es ist, und ruft sich dann je Gerät
 # selbst auf: Fire TV (Stick, Cube, Fire-TV-Fernseher) bekommt Gimbo, ein Android-TV-Fernseher die Home-Brücke.
 function Find-Devices {
-    $nets = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
-        Where-Object { $_.IPAddress -notmatch '^(127\.|169\.254\.)' -and $_.PrefixLength -ge 16 } |
-        ForEach-Object { ($_.IPAddress -split '\.')[0..2] -join '.' } | Select-Object -Unique)
+    if (Get-Command Get-NetIPAddress -ErrorAction SilentlyContinue) {
+        $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.PrefixLength -ge 16 } | ForEach-Object { $_.IPAddress })
+    } else {
+        $ips = @(ipconfig | Select-String -Pattern '(\d+\.){3}\d+' -AllMatches | ForEach-Object { $_.Matches.Value } | Where-Object { $_ -notmatch '^255\.' })
+    }
+    $nets = @($ips | Where-Object { $_ -notmatch '^(127\.|169\.254\.|0\.)' } |
+        ForEach-Object { ($_ -split '\.')[0..2] -join '.' } | Select-Object -Unique)
     $hits = @()
     foreach ($net in $nets) {
         $tries = foreach ($i in 1..254) {
@@ -83,10 +91,11 @@ function Find-Devices {
 }
 
 function Get-Kind($target) {
-    $s = { param($c) ((& $adbExe -s $target shell $c 2>&1) -join "`n").Trim() }
+    $s = { param($c) ((AdbRun -s $target shell $c) -join "`n").Trim() }
     if ((& $s 'pm list packages com.amazon.tv.launcher') -match 'com\.amazon\.tv\.launcher') { return 'launcher' }
     if ((& $s 'getprop ro.product.manufacturer') -match '^Amazon') { return 'launcher' }
-    if ((& $s 'pm list features') -match 'android\.software\.leanback') { return 'bridge' }
+    # Brücke nur für Fernseher mit HDMI-Eingängen (nicht für Streaming-Boxen wie Shield oder Chromecast)
+    if ((& $s 'pm list features') -match 'android\.software\.leanback' -and (& $s 'dumpsys tv_input') -match '(?i)hdmi') { return 'bridge' }
     return $null
 }
 
@@ -102,18 +111,20 @@ if (-not $Ip) {
         $plan = @()
         foreach ($ip in $found) {
             $t = "${ip}:5555"
-            & $adbExe connect $t | Out-Null
+            AdbRun connect $t | Out-Null
             $warned = $false
             for ($i = 0; $i -lt 40; $i++) {
-                $st = (& $adbExe -s $t get-state 2>&1) -join ''
+                $st = (AdbRun -s $t get-state) -join ''
                 if ($st -match '^device') { break }
-                if (-not $warned -and $st -match 'unauthorized') { Warn "$ip`: am Fernseher ""Zulassen"" wählen (Haken bei ""Immer zulassen"")."; $warned = $true }
+                if ($st -match 'unauthori[sz]ed|authoriz') {
+                    if (-not $warned) { Warn "$ip`: am Fernseher ""Zulassen"" wählen (Haken bei ""Immer zulassen"")."; $warned = $true }
+                } elseif ($i -ge 2) { break }   # kein Android-Gerät (z. B. NAS) oder aus: nicht 80 s warten
                 Start-Sleep 2
-                & $adbExe connect $t | Out-Null
+                AdbRun connect $t | Out-Null
             }
-            if (((& $adbExe -s $t get-state 2>&1) -join '') -notmatch '^device') { Warn "$ip`: keine Freigabe, übersprungen"; continue }
+            if (((AdbRun -s $t get-state) -join '') -notmatch '^device') { AdbRun disconnect $t | Out-Null; Warn "$ip`: keine Freigabe, übersprungen"; continue }
             $kind = Get-Kind $t
-            $name = ((& $adbExe -s $t shell 'getprop ro.product.model' 2>&1) -join '').Trim()
+            $name = ((AdbRun -s $t shell 'getprop ro.product.model') -join '').Trim()
             if ($kind) { $plan += [pscustomobject]@{ Ip = $ip; Kind = $kind; Name = $name } }
         }
         # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
@@ -126,6 +137,7 @@ if (-not $Ip) {
         $go = Read-Host 'Enter = alles einrichten, n = abbrechen / Enter = set up all'
         if ($go -match '^[nN]') { exit 0 }
         $self = $PSCommandPath
+        $failed = @()
         # Erst die Fire TVs (dort antwortet dann Gimbo), danach die Fernseher mit der Brücke
         foreach ($p in @($plan | Where-Object Kind -eq 'launcher') + @($plan | Where-Object Kind -eq 'bridge')) {
             Say ''
@@ -134,25 +146,30 @@ if (-not $Ip) {
             if ($p.Kind -eq 'bridge') { $args2 += '-Bridge' }
             if ($Fast) { $args2 += '-Fast' }
             & powershell @args2
+            if ($LASTEXITCODE -ne 0) { $failed += "$($p.Name) ($($p.Ip))" }
         }
         Say ''
+        if ($failed) { Fail ("Nicht fertig: " + ($failed -join ', ') + ' – Meldungen oben ansehen und erneut starten.') }
         Ok 'Alles eingerichtet. / All set.'
         exit 0
     }
 }
+$Ip = "$Ip".Trim()
+if (-not $Ip) { Fail 'Keine IP-Adresse angegeben.' }
 $script:Target = if ($Ip -match ':\d+$') { $Ip } else { "${Ip}:5555" }
 
 Say ''
 Say "Verbinde mit $script:Target ... (am Fernseher ggf. 'USB-Debugging zulassen' bestätigen)"
-& $adbExe connect $script:Target | Out-Null
+AdbRun connect $script:Target | Out-Null
+$warned = $false
 for ($i = 0; $i -lt 30; $i++) {
-    $state = (& $adbExe -s $script:Target get-state 2>&1) -join ''
+    $state = (AdbRun -s $script:Target get-state) -join ''
     if ($state -match '^device') { break }
-    if ($i -eq 0 -and $state -match 'unauthorized') { Warn 'Bitte am Fernseher "Zulassen" wählen (Haken bei "Immer zulassen").' }
+    if (-not $warned -and $state -match 'unauthori[sz]ed|authoriz') { Warn 'Bitte am Fernseher "Zulassen" wählen (Haken bei "Immer zulassen").'; $warned = $true }
     Start-Sleep 2
-    & $adbExe connect $script:Target | Out-Null
+    AdbRun connect $script:Target | Out-Null
 }
-if (((& $adbExe -s $script:Target get-state 2>&1) -join '') -notmatch '^device') {
+if (((AdbRun -s $script:Target get-state) -join '') -notmatch '^device') {
     Fail 'Keine Verbindung. ADB-Debugging am Gerät eingeschaltet? (Mein Fire TV > Entwickleroptionen)'
 }
 $sdk = [int]((Sh 'getprop ro.build.version.sdk').Trim())
@@ -161,6 +178,12 @@ $fireos = (Sh 'getprop ro.build.version.name').Trim()
 if (-not $fireos) { $fireos = 'Android ' + (Sh 'getprop ro.build.version.release').Trim() }
 Ok "$model · $fireos · API $sdk"
 if ($sdk -lt 22) { Fail 'Zu alt: Gimbo braucht mindestens Fire OS 5 (Android 5.1).' }
+
+function Has-Logs($pkg) {
+    $d = Sh "dumpsys package $pkg"
+    if ($d -match 'READ_LOGS: granted=true') { return $true }
+    return ($sdk -lt 23 -and $d -match '(?s)grantedPermissions:.*?android\.permission\.READ_LOGS')
+}
 
 # --- APK besorgen ---
 function Get-ReleaseApk($prefix) {
@@ -186,8 +209,7 @@ if ($Bridge) {
     if ($cur -eq 'null' -or -not $cur) { $new = $svc } elseif ($cur -notmatch [regex]::Escape($svc)) { $new = "${cur}:$svc" } else { $new = $cur }
     Sh "settings put secure enabled_accessibility_services $new" | Out-Null
     Sh 'settings put secure accessibility_enabled 1' | Out-Null
-    $logs = (Sh "dumpsys package $BridgePkg") -match 'READ_LOGS: granted=true|android\.permission\.READ_LOGS'
-    if ($logs) { Ok 'Eingangserkennung (Protokoll lesen)' } else { Warn 'Eingangserkennung nicht freigegeben' }
+    if (Has-Logs $BridgePkg) { Ok 'Eingangserkennung (Protokoll lesen)' } else { Warn 'Eingangserkennung nicht freigegeben' }
     if ((Sh 'settings get secure enabled_accessibility_services') -match [regex]::Escape($svc)) { Ok 'Bedienungshilfe aktiv' } else { Warn 'Bedienungshilfe nicht aktiv' }
     # Kachel „Fire TV Stick“ für die Startseite des Fernsehers (schaltet direkt auf den Eingang des Sticks)
     $stickOk = $false
@@ -238,13 +260,14 @@ Say 'Prüfung:'
 $v = (Sh "dumpsys package $Pkg | grep versionName").Trim() -replace 'versionName=', ''
 Ok "Gimbo $v"
 # Ab Android 6 als "READ_LOGS: granted=true", davor in der Liste "grantedPermissions"
-if ((Sh "dumpsys package $Pkg") -match 'READ_LOGS: granted=true|android\.permission\.READ_LOGS') { Ok 'Home-Taste (Protokoll lesen)' } else { Warn 'Home-Taste: Freigabe fehlt' }
+if (Has-Logs $Pkg) { Ok 'Home-Taste (Protokoll lesen)' } else { Warn 'Home-Taste: Freigabe fehlt' }
 function Op($op, $label) {
     $o = Sh "appops get $Pkg $op"
     if ($o -match 'allow') { Ok $label } else { Warn "$label`: $o" }
 }
 if ($sdk -ge 23) { Op 'SYSTEM_ALERT_WINDOW' 'Einblendung nach Home' }
-if ((Sh 'appops help') -match 'appops|usage') { Op 'GET_USAGE_STATS' 'Zuletzt genutzt' } else { Warn 'Zuletzt genutzt: auf diesem Fire OS nicht freigebbar' }
+$help = Sh 'appops help'
+if ($help -match '(?i)usage|appops' -and $help -notmatch '(?i)not found|inaccessible') { Op 'GET_USAGE_STATS' 'Zuletzt genutzt' } else { Warn 'Zuletzt genutzt: auf diesem Fire OS nicht freigebbar' }
 if ($sdk -ge 26) { Op 'REQUEST_INSTALL_PACKAGES' 'Updates aus der App' }
 if ($sdk -ge 30) { Op 'MANAGE_EXTERNAL_STORAGE' 'Sicherung nach Neuinstallation' }
 Say ''

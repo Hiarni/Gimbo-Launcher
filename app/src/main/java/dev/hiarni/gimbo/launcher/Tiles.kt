@@ -222,10 +222,15 @@ object TileStore {
     private const val PREFS = "gimbo"
     private const val KEY_CONFIG = "launcher_config"
 
+    // true, wenn die gespeicherten Einstellungen gelesen wurden (nicht die Standardwerte nach einem Fehler)
+    @Volatile var loadedFromStore = false
+        private set
+
     fun load(context: Context): LauncherConfig {
+        loadedFromStore = false
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CONFIG, null)
             ?: return defaults(context).also(::applyRuntime)
-        return runCatching { parse(json) }.getOrElse {
+        return runCatching { parse(json).also { loadedFromStore = true } }.getOrElse {
             // Kaputte Einstellungen nicht stillschweigend überschreiben lassen: Rohtext zur Rettung beiseitelegen
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("${KEY_CONFIG}_broken", json).apply()
             defaults(context)
@@ -639,7 +644,7 @@ object TileImages {
     }
 
     fun thumbnail(context: Context, uri: Uri, width: Int = 320): Bitmap? =
-        decodeSampled(context, uri, width, width * 9 / 16)?.let { runCatching { rotated(it, orientation(context, uri)) }.getOrNull() }
+        orientation(context, uri).let { deg -> decodeSampled(context, uri, width, width * 9 / 16, deg)?.let { runCatching { rotated(it, deg) }.getOrNull() } }
 
     // Schneidet auf 16:9 zu und speichert unter files/tiles. Alte Bilder der Kachel räumt sweep() auf, sobald die
     // Einstellungen auf das neue zeigen (sonst kann ein abgebrochener oder doppelter Import das gültige Bild löschen).
@@ -651,7 +656,8 @@ object TileImages {
     }
 
     private fun importNow(context: Context, uri: Uri, tileId: String, width: Int, height: Int): String? {
-        val src = decodeSampled(context, uri, width, height)?.let { rotated(it, orientation(context, uri)) } ?: return null
+        val deg = orientation(context, uri)
+        val src = decodeSampled(context, uri, width, height, deg)?.let { rotated(it, deg) } ?: return null
         val targetRatio = 16f / 9f
         val srcRatio = src.width.toFloat() / src.height
         val crop = if (srcRatio > targetRatio) {
@@ -766,15 +772,17 @@ object TileImages {
 
     // Verkleinert beim Dekodieren so weit, dass beide Seiten noch das Ziel abdecken (auch hochkant gespeicherte Fotos),
     // und höchstens ~8 Megapixel im Speicher landen: Fire OS 5/6 haben die Bilder im knappen Java-Speicher
-    private fun decodeSampled(context: Context, uri: Uri, width: Int, height: Int): Bitmap? = runCatching {
+    private fun decodeSampled(context: Context, uri: Uri, width: Int, height: Int, degrees: Int = 0): Bitmap? = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        val w = max(bounds.outWidth, 1)
-        val h = max(bounds.outHeight, 1)
-        val long = max(width, height)
-        val short = minOf(width, height)
+        val turned = degrees % 180 != 0
+        val w = max(if (turned) bounds.outHeight else bounds.outWidth, 1)
+        val h = max(if (turned) bounds.outWidth else bounds.outHeight, 1)
+        // Breite des Ausschnitts im Seitenverhältnis des Ziels; der muss nach dem Verkleinern noch die Zielbreite haben
+        val ratio = width.toFloat() / height
+        fun cropWidth(s: Int) = minOf(w / (s * 2f), h / (s * 2f) * ratio)
         var sample = 1
-        while (max(w, h) / (sample * 2) >= long && minOf(w, h) / (sample * 2) >= short) sample *= 2
+        while (cropWidth(sample) >= width) sample *= 2
         while (w.toLong() * h / (sample.toLong() * sample) > 8_000_000L) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
         context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }

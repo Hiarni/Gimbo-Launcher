@@ -67,7 +67,7 @@ object I18n {
     var code by mutableStateOf(systemCode())
         private set
 
-    val locale: Locale get() = Locale(code)
+    val locale: Locale get() = Locale.getDefault().takeIf { it.language == code } ?: Locale(code)
 
     fun apply(language: AppLanguage) {
         code = language.code ?: systemCode()

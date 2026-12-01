@@ -12,6 +12,30 @@
 
 </div>
 
+## 1.23.1
+
+- Important for older Fire TVs: Gimbo starts again on Fire OS 5 (crashed on start since 1.21.2), plus a thorough final check of setup, Home bridge and display
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-10.svg" alt="10 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Fire_OS_5-EF4444?style=flat-square" alt="Fire OS 5"></picture> | Gimbo no longer crashes on start on Fire OS 5; newer Android calls without a check now already stop the build |
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | Windows setup no longer aborts on devices that are not allowed yet, the Mac/Linux one-liner with an IP runs through again |
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | Honest message if a device was not finished; the permission check is correct; other network devices (e.g. NAS) are skipped quickly; Git Bash finds devices |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-8B5CF6?style=flat-square" alt="Home bridge"></picture> | On power-on it only switches from the TV home screen to the stick; apps, Cast or other HDMI devices stay, pressing Home cancels |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-8B5CF6?style=flat-square" alt="Home bridge"></picture> | Only the setup page picks the stick on the network, the "Fire TV Stick" tile finds the input even without setup |
+| <picture><img src="https://img.shields.io/badge/Pictures-EC4899?style=flat-square" alt="Pictures"></picture> | Portrait photos are taken over sharply; damaged settings no longer delete your own pictures |
+| <picture><img src="https://img.shields.io/badge/Ambient_mode-14B8A6?style=flat-square" alt="Ambient mode"></picture> | When the picture changes, the previous movie's logo no longer shows briefly |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | With blur "Off" the title image is shown in full resolution |
+| <picture><img src="https://img.shields.io/badge/Backgrounds-10B981?style=flat-square" alt="Backgrounds"></picture> | Snow, fireflies and bubbles without a jolt every 90 seconds, less work on weak sticks |
+| <picture><img src="https://img.shields.io/badge/Languages-3B82F6?style=flat-square" alt="Languages"></picture> | Long translations are no longer cut off in menu rows and choice buttons, dates follow the region (e.g. en-GB), blur levels and "Today" fit linguistically |
+
+</details>
+
 ## 1.23.0
 
 - One-click setup: double-click `Gimbo-Einrichtung.cmd` (Mac/Linux: one line in the terminal), it finds Fire TV devices and TVs on your home network by itself and sets everything up; the Home bridge picks the input and the stick by itself

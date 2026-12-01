@@ -120,7 +120,7 @@ class MainActivity : ComponentActivity() {
 
         config = TileStore.load(this)
         // Verwaiste Bilddateien (ersetzte Bilder, Rücksicherung) aufräumen
-        config.let { c -> lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { TileImages.sweep(applicationContext, c) } }
+        if (TileStore.loadedFromStore) config.let { c -> lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { TileImages.sweep(applicationContext, c) } }
         Shelves.restore(this)
         Updater.restore(this)
         refresh()

@@ -67,7 +67,8 @@ class SettingsActivity : Activity() {
             text(getString(R.string.setup_hint), 15f, DIM, top = 10)
             if (!logs) text("adb shell pm grant $packageName android.permission.READ_LOGS", 15f, Color.WHITE, mono = true, top = 6)
             if (!service) {
-                text("adb shell settings put secure enabled_accessibility_services $packageName/$packageName.BridgeService", 15f, Color.WHITE, mono = true, top = 6)
+                // hängt die Brücke an, statt andere Bedienungshilfen (z. B. TalkBack) abzuschalten
+                text("adb shell 'settings put secure enabled_accessibility_services \"$(settings get secure enabled_accessibility_services | sed s/^null$//):$packageName/$packageName.BridgeService\"'", 15f, Color.WHITE, mono = true, top = 6)
                 text("adb shell settings put secure accessibility_enabled 1", 15f, Color.WHITE, mono = true, top = 6)
             }
         }

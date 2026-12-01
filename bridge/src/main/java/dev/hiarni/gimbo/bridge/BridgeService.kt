@@ -18,15 +18,25 @@ class BridgeService : AccessibilityService() {
     // ein zweites Mal prüfen (die Startseite kann sich nach dem Aufwachen noch einmal nach vorne schieben).
     private val screenOn = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
-            if (intent.action == android.content.Intent.ACTION_SCREEN_ON) switchToStick()
+            when (intent.action) {
+                android.content.Intent.ACTION_SCREEN_ON -> switchToStick()
+                android.content.Intent.ACTION_SCREEN_OFF -> awake = 0L   // geplantes Umschalten verwerfen
+            }
         }
     }
     private var awake = 0L
 
     override fun onServiceConnected() {
         InputWatch.start(this)
-        Bridge.autoConfigure(this)
-        runCatching { registerReceiver(screenOn, android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON)) }
+        // Beim Start nur den Eingang selbst wählen; den Stick im Netz wählt die Einrichtungsseite (sichtbar für dich),
+        // sonst könnte ein anderer Stick im Haus, der zufällig als einziger wach ist, dauerhaft gewählt werden
+        Bridge.autoConfigure(this, pickTarget = false)
+        runCatching {
+            registerReceiver(screenOn, android.content.IntentFilter().apply {
+                addAction(android.content.Intent.ACTION_SCREEN_ON)
+                addAction(android.content.Intent.ACTION_SCREEN_OFF)
+            })
+        }
         // Frisch gestartet (Fernseher war ganz aus): ebenso, sobald die Oberfläche steht
         if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) switchToStick(firstDelay = 6_000L)
     }
@@ -40,17 +50,18 @@ class BridgeService : AccessibilityService() {
 
     // Direkt nach dem Aufwachen nimmt der Fernseher den Wechsel oft noch nicht an: danach zweimal nachsehen und,
     // steht noch seine Startseite vorne, erneut schalten
+    // Nur wenn wirklich die Startseite des Fernsehers vorne ist: Weckt eine App (Netflix-Taste, Cast) oder ein anderes
+    // Gerät per HDMI-CEC den Fernseher, bleibt es dabei. Ein Home-Druck oder Ausschalten verwirft das Umschalten.
     private fun switchToStick(firstDelay: Long = 1_500L) {
         if (!Bridge.autoSwitch(this) || Bridge.config(this).inputId == null) return
         val stamp = SystemClock.uptimeMillis()
         awake = stamp
-        main.postDelayed({ if (awake == stamp) Bridge.openInput(this) }, firstDelay)
-        for (extra in longArrayOf(2_000L, 4_500L)) {
+        for (delay in longArrayOf(firstDelay, firstDelay + 2_000L, firstDelay + 4_500L)) {
             main.postDelayed({
                 if (awake != stamp) return@postDelayed
                 val home = Bridge.homePackage(this)
                 if (home != null && foreground?.packageName == home) Bridge.openInput(this)
-            }, firstDelay + extra)
+            }, delay)
         }
     }
 
@@ -67,6 +78,8 @@ class BridgeService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
+        // Wer selbst Home drückt, will dorthin: geplantes Umschalten zum Stick verwerfen
+        if (event.keyCode == KeyEvent.KEYCODE_HOME) awake = 0L
         if (event.keyCode != KeyEvent.KEYCODE_HOME || !forwarding()) return false
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
             val now = SystemClock.uptimeMillis()

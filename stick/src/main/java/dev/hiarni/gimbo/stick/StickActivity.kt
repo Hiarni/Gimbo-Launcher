@@ -37,7 +37,7 @@ class StickActivity : Activity() {
 
     companion object {
         private const val BRIDGE = "dev.hiarni.gimbo.bridge"
-        private val NAMES = listOf("fire", "amazon", "aft")
+        private val NAMES = listOf("fire tv", "firetv", "amazon")
 
         // HDMI-Anschluss, an dem ein per CEC erkanntes Fire TV hängt (Unter-Eingang mit dessen Namen)
         fun findStickInput(context: Context): String? {

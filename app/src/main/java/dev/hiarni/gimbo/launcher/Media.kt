@@ -88,7 +88,7 @@ object MediaImages {
     }
 
     // Adressen, deren Bild zuletzt nicht geladen werden konnte (Netz, Server weg, 404)
-    private val missed = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private val missed = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<String, Boolean>())
 
     private fun recentlyFailed(url: String): Boolean {
         val at = failed[url] ?: return false
@@ -99,7 +99,7 @@ object MediaImages {
 
     fun forget(url: String) {
         cache.remove(url)
-        cache.remove("soft:$url")
+        for (level in 0..3) cache.remove("soft$level:$url")
     }
 
     fun peek(url: String): Bitmap? = cache.get(url)
@@ -127,7 +127,7 @@ object MediaImages {
     suspend fun backdrop(context: Context, url: String, blur: Int): Bitmap? {
         val key = "soft$blur:$url"
         cache.get(key)?.let { return it }
-        val sharp = cache.get(url) ?: withContext(Dispatchers.IO) { load(context, url) } ?: return null
+        val sharp = image(context, url) ?: return null
         if (blur <= 0) return sharp.also { cache.put(key, it) }
         return withContext(Dispatchers.Default) {
             runCatching { TileImages.soften(sharp, width = 960, radius = blur, passes = 2) }.getOrDefault(sharp)
@@ -233,7 +233,7 @@ object Shelves {
     }
 
     private val refreshing = kotlinx.coroutines.sync.Mutex()
-    private val down = java.util.concurrent.ConcurrentHashMap.newKeySet<Source>()
+    private val down = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Source, Boolean>())
 
     suspend fun refresh(context: Context, config: LauncherConfig) = refreshing.withLock { refreshNow(context, config) }
 

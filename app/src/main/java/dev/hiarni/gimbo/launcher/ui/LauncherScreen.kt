@@ -749,9 +749,8 @@ fun LauncherScreen(
                                                 if (it.id == forId) it.copy(imagePath = path, style = TileStyle.Image) else it
                                             })
                                         }
+                                        // Das ersetzte Bild räumt der nächste Start weg, wenn die Einstellungen sicher gespeichert sind
                                         onConfigChange(next)
-                                        // Ersetzte Bilder erst jetzt wegräumen, wo die Einstellungen aufs neue zeigen
-                                        withContext(Dispatchers.IO) { TileImages.sweep(context, next) }
                                     }
                                     if (sheets.lastOrNull() == Sheet.PickImage(forId)) pop()
                                 }

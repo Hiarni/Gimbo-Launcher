@@ -196,7 +196,8 @@ private fun AmbientTitle(item: dev.hiarni.gimbo.launcher.MediaItem) {
         item.logoUrl?.let(dev.hiarni.gimbo.launcher.MediaImages::peek)?.asImageBitmap(), item.logoUrl,
     ) {
         val url = item.logoUrl
-        value = if (url == null) null else dev.hiarni.gimbo.launcher.MediaImages.image(context, url, maxWidth = 600)?.asImageBitmap()
+        value = url?.let(dev.hiarni.gimbo.launcher.MediaImages::peek)?.asImageBitmap()
+        if (url != null) value = dev.hiarni.gimbo.launcher.MediaImages.image(context, url, maxWidth = 600)?.asImageBitmap()
     }
     androidx.compose.animation.Crossfade(
         targetState = item.title to logo, animationSpec = tween(2_000), label = "ambientTitle",

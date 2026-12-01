@@ -9,8 +9,10 @@ import android.os.Bundle
 class StickActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Noch kein Eingang gewählt: den mit dem Fire TV selbst suchen, sonst die Einrichtung öffnen
+        if (Bridge.config(this).inputId == null) Bridge.findStickInput(this)?.let { Bridge.setInput(this, it) }
         if (!Bridge.openInput(this)) {
-            startActivity(Intent(this, SettingsActivity::class.java))
+            startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         finish()
     }

@@ -38,6 +38,7 @@ the Home bridge and the "Fire TV Stick" tile as well.
    *USB debugging*).
 2. Start setup on your computer, if ADB is missing it downloads it by itself:
    - **Windows:** download [`Gimbo-Einrichtung.cmd`](../../releases/latest/download/Gimbo-Einrichtung.cmd) and double-click it.
+     If Windows asks (SmartScreen), choose *More info › Run anyway*.
    - **Mac / Linux:** in the terminal
 
      ```sh

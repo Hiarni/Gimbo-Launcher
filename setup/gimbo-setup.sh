@@ -9,6 +9,7 @@
 #   bash gimbo-setup.sh <IP des Fernsehers> --bridge   Home-Brücke auf einem Android-TV-Fernseher
 #
 # Direkt aus dem Netz: curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP>
+main() {
 set -u
 REPO=Hiarni/Gimbo-Launcher
 PKG=dev.hiarni.gimbo.launcher
@@ -16,7 +17,7 @@ BRIDGE=dev.hiarni.gimbo.bridge
 IP=""; APK=""; MODE=launcher; FAST=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --apk) APK="$2"; shift ;;
+    --apk) APK="${2:-}"; shift ;;
     --bridge) MODE=bridge ;;
     --fast) FAST=1 ;;
     *) IP="$1" ;;
@@ -38,8 +39,10 @@ if [ -z "$ADB" ]; then
     echo "Lade die offiziellen Platform-Tools von Google (ca. 7 MB) ..."
   fi
   case "$(uname -s)" in Darwin) os=darwin ;; Linux) os=linux ;; *) os=windows ;; esac
-  curl -fsSL "https://dl.google.com/android/repository/platform-tools-latest-$os.zip" -o /tmp/pt.zip && unzip -qo /tmp/pt.zip -d "$HOME" && rm /tmp/pt.zip
+  ptz=$(mktemp 2>/dev/null || echo "/tmp/pt-$$.zip")
+  curl -fsSL "https://dl.google.com/android/repository/platform-tools-latest-$os.zip" -o "$ptz" && unzip -qo "$ptz" -d "$HOME"; rm -f "$ptz"
   ADB="$HOME/platform-tools/adb"
+  [ -x "$ADB" ] || [ -x "$ADB.exe" ] || fail "ADB konnte nicht geladen werden (curl und unzip nötig): https://developer.android.com/tools/releases/platform-tools"
 fi
 TMPD=$(mktemp -d 2>/dev/null || echo /tmp)
 
@@ -47,11 +50,14 @@ TMPD=$(mktemp -d 2>/dev/null || echo /tmp)
 # Sucht im eigenen Netz (/24) nach offenem ADB-Port 5555, fragt jedes Gerät, was es ist, und ruft sich dann je Gerät
 # selbst auf: Fire TV bekommt Gimbo, ein Android-TV-Fernseher die Home-Brücke.
 local_nets() {
-  { ifconfig 2>/dev/null || ip -4 addr 2>/dev/null; } | grep -oE 'inet (addr:)?([0-9]+\.){3}[0-9]+' | grep -oE '([0-9]+\.){3}[0-9]+' \
-    | grep -vE '^(127\.|169\.254\.)' | sed -E 's/\.[0-9]+$//' | sort -u
+  {
+    { ifconfig 2>/dev/null || ip -4 addr 2>/dev/null; } | grep -oE 'inet (addr:)?([0-9]+\.){3}[0-9]+'
+    ipconfig 2>/dev/null | grep -oE 'IPv4[^:]*: *([0-9]+\.){3}[0-9]+'   # Git Bash unter Windows
+  } | grep -oE '([0-9]+\.){3}[0-9]+' | grep -vE '^(127\.|169\.254\.|0\.)' | sed -E 's/\.[0-9]+$//' | sort -u
 }
 port_open() {
   if command -v nc >/dev/null 2>&1; then nc -z -w 1 "$1" 5555 >/dev/null 2>&1
+  elif command -v timeout >/dev/null 2>&1; then timeout 1 bash -c "exec 3<>/dev/tcp/$1/5555" >/dev/null 2>&1
   else (exec 3<>"/dev/tcp/$1/5555") >/dev/null 2>&1; fi
 }
 if [ -z "$IP" ]; then
@@ -63,18 +69,23 @@ if [ -z "$IP" ]; then
   else
     LAUNCH=""; BRIDGES=""
     for h in $HITS; do
-      t="$h:5555"; "$ADB" connect "$t" >/dev/null 2>&1; warned=0
+      t="$h:5555"; "$ADB" connect "$t" >/dev/null 2>&1 </dev/null; warned=0
       for i in $(seq 1 40); do
-        st=$("$ADB" -s "$t" get-state 2>&1 | tr -d '\r'); [ "$st" = device ] && break
-        if [ $warned = 0 ] && echo "$st" | grep -q unauthorized; then warn "$h: am Fernseher \"Zulassen\" wählen (Haken bei \"Immer zulassen\")."; warned=1; fi
-        sleep 2; "$ADB" connect "$t" >/dev/null 2>&1
+        st=$("$ADB" -s "$t" get-state 2>&1 </dev/null | tr -d '\r'); [ "$st" = device ] && break
+        if echo "$st" | grep -qiE 'unauthori[sz]ed|authoriz'; then
+          [ $warned = 0 ] && { warn "$h: am Fernseher \"Zulassen\" wählen (Haken bei \"Immer zulassen\")."; warned=1; }
+        elif [ "$i" -ge 3 ]; then break   # kein Android-Gerät (z. B. NAS) oder aus: nicht 80 s warten
+        fi
+        sleep 2; "$ADB" connect "$t" >/dev/null 2>&1 </dev/null
       done
-      [ "$("$ADB" -s "$t" get-state 2>&1 | tr -d '\r')" = device ] || { warn "$h: keine Freigabe, übersprungen"; continue; }
-      name=$("$ADB" -s "$t" shell getprop ro.product.model 2>/dev/null | tr -d '\r')
-      if "$ADB" -s "$t" shell pm list packages com.amazon.tv.launcher 2>/dev/null | grep -q com.amazon.tv.launcher \
-        || "$ADB" -s "$t" shell getprop ro.product.manufacturer 2>/dev/null | grep -q '^Amazon'; then
+      [ "$("$ADB" -s "$t" get-state 2>&1 </dev/null | tr -d '\r')" = device ] || { "$ADB" disconnect "$t" >/dev/null 2>&1; warn "$h: keine Freigabe, übersprungen"; continue; }
+      name=$("$ADB" -s "$t" shell getprop ro.product.model 2>/dev/null </dev/null | tr -d '\r')
+      if "$ADB" -s "$t" shell pm list packages com.amazon.tv.launcher 2>/dev/null </dev/null | grep -q com.amazon.tv.launcher \
+        || "$ADB" -s "$t" shell getprop ro.product.manufacturer 2>/dev/null </dev/null | grep -q '^Amazon'; then
         LAUNCH="$LAUNCH $h"; printf '  %-16s %-24s Gimbo Launcher\n' "$h" "$name"
-      elif "$ADB" -s "$t" shell pm list features 2>/dev/null | grep -q android.software.leanback; then
+      # Brücke nur für Fernseher mit HDMI-Eingängen (nicht für Streaming-Boxen wie Shield oder Chromecast)
+      elif "$ADB" -s "$t" shell pm list features 2>/dev/null </dev/null | grep -q android.software.leanback \
+        && "$ADB" -s "$t" shell dumpsys tv_input 2>/dev/null </dev/null | grep -qi hdmi; then
         BRIDGES="$BRIDGES $h"; printf '  %-16s %-24s Home-Brücke + Kachel „Fire TV Stick“\n' "$h" "$name"
       fi
     done
@@ -85,24 +96,30 @@ if [ -z "$IP" ]; then
     case "$go" in [nN]*) exit 0 ;; esac
     SELF="$0"; [ -f "$SELF" ] || { SELF="$TMPD/gimbo-setup.sh"; curl -fsSL "https://raw.githubusercontent.com/$REPO/main/setup/gimbo-setup.sh" -o "$SELF"; }
     EXTRA=""; [ "$FAST" = 1 ] && EXTRA="--fast"
-    for h in $LAUNCH; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" $EXTRA; done
-    for h in $BRIDGES; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" --bridge; done
-    echo; ok "Alles eingerichtet. / All set."
+    FAILED=""
+    for h in $LAUNCH; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" $EXTRA </dev/tty || FAILED="$FAILED $h"; done
+    for h in $BRIDGES; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" --bridge </dev/tty || FAILED="$FAILED $h"; done
+    echo
+    [ -n "$FAILED" ] && fail "Nicht fertig:$FAILED – Meldungen oben ansehen und erneut starten."
+    ok "Alles eingerichtet. / All set."
     exit 0
   fi
 fi
+IP=$(printf '%s' "$IP" | tr -d ' \r')
+[ -z "$IP" ] && fail "Keine IP-Adresse angegeben."
 case "$IP" in *:*) T="$IP" ;; *) T="$IP:5555" ;; esac
-A()  { "$ADB" -s "$T" "$@" 2>&1 | tr -d '\r'; }
+A()  { "$ADB" -s "$T" "$@" 2>&1 </dev/null | tr -d '\r'; }
 sh_() { A shell "$1"; }
 
 echo
 echo "Verbinde mit $T ... (am Fernseher ggf. 'USB-Debugging zulassen' bestätigen)"
 "$ADB" connect "$T" >/dev/null 2>&1
+warned=0
 for i in $(seq 1 30); do
-  st=$("$ADB" -s "$T" get-state 2>&1 | tr -d '\r')
+  st=$("$ADB" -s "$T" get-state 2>&1 </dev/null | tr -d '\r')
   [ "$st" = device ] && break
-  [ "$i" = 1 ] && echo "$st" | grep -q unauthorized && warn 'Bitte am Fernseher "Zulassen" wählen (Haken bei "Immer zulassen").'
-  sleep 2; "$ADB" connect "$T" >/dev/null 2>&1
+  if [ $warned = 0 ] && echo "$st" | grep -qiE 'unauthori[sz]ed|authoriz'; then warn 'Bitte am Fernseher "Zulassen" wählen (Haken bei "Immer zulassen").'; warned=1; fi
+  sleep 2; "$ADB" connect "$T" >/dev/null 2>&1 </dev/null
 done
 [ "$("$ADB" -s "$T" get-state 2>&1 | tr -d '\r')" = device ] || fail "Keine Verbindung. ADB-Debugging am Gerät eingeschaltet? (Mein Fire TV > Entwickleroptionen)"
 SDK=$(sh_ 'getprop ro.build.version.sdk')
@@ -111,19 +128,22 @@ FIREOS=$(sh_ 'getprop ro.build.version.name'); [ -z "$FIREOS" ] && FIREOS="Andro
 ok "$MODEL · $FIREOS · API $SDK"
 [ "$SDK" -lt 22 ] && fail "Zu alt: Gimbo braucht mindestens Fire OS 5 (Android 5.1)."
 
+# Läuft in $(…): Fehler deshalb nach stderr und mit return 1, die Aufrufer brechen dann ab
 release_apk() {
   local json url name
-  json=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest") || fail "GitHub nicht erreichbar"
+  json=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest") || { warn "GitHub nicht erreichbar (oder Abruf-Limit)" >&2; return 1; }
   url=$(printf '%s' "$json" | grep -o "\"browser_download_url\": *\"[^\"]*/$1[^\"]*\.apk\"" | head -1 | sed 's/.*: *"//; s/"$//')
-  [ -z "$url" ] && fail "Keine $1-APK im neuesten Release gefunden."
+  [ -z "$url" ] && { warn "Keine $1-APK im neuesten Release gefunden." >&2; return 1; }
   name=$(basename "$url")
   echo "Lade $name ..." >&2
-  curl -fsSL "$url" -o "$TMPD/$name" || fail "Download fehlgeschlagen"
+  curl -fsSL "$url" -o "$TMPD/$name" || { warn "Download fehlgeschlagen" >&2; return 1; }
   printf '%s' "$TMPD/$name"
 }
+# READ_LOGS: nur echte Freigabe zählt (ab Android 6 „granted=true“, davor die Liste grantedPermissions)
+has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $1" | sed -n '/grantedPermissions:/,/^ *[a-zA-Z]*:$/p' | grep -q 'android.permission.READ_LOGS'; }
 
 if [ "$MODE" = bridge ]; then
-  [ -z "$APK" ] && APK=$(release_apk Gimbo-TV-Home-Bridge)
+  if [ -z "$APK" ]; then APK=$(release_apk Gimbo-TV-Home-Bridge) || fail "Home-Brücke nicht geladen"; fi
   echo "Installiere die Home-Brücke ..."
   A install -r "$APK" | grep -q Success || fail "Installation fehlgeschlagen"
   ok "Installiert"
@@ -133,7 +153,7 @@ if [ "$MODE" = bridge ]; then
   if [ -z "$CUR" ] || [ "$CUR" = null ]; then NEW="$SVC"; elif echo "$CUR" | grep -qF "$SVC"; then NEW="$CUR"; else NEW="$CUR:$SVC"; fi
   sh_ "settings put secure enabled_accessibility_services $NEW" >/dev/null
   sh_ "settings put secure accessibility_enabled 1" >/dev/null
-  if sh_ "dumpsys package $BRIDGE" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $BRIDGE" | grep -q 'android.permission.READ_LOGS'; then ok "Eingangserkennung (Protokoll lesen)"; else warn "Eingangserkennung nicht freigegeben"; fi
+  if has_logs "$BRIDGE"; then ok "Eingangserkennung (Protokoll lesen)"; else warn "Eingangserkennung nicht freigegeben"; fi
   sh_ 'settings get secure enabled_accessibility_services' | grep -qF "$SVC" && ok "Bedienungshilfe aktiv" || warn "Bedienungshilfe nicht aktiv"
   # Kachel „Fire TV Stick“ für die Startseite des Fernsehers (schaltet direkt auf den Eingang des Sticks)
   STICK_APK=$(release_apk Gimbo-TV-Stick-Tile 2>/dev/null) && A install -r "$STICK_APK" | grep -q Success \
@@ -143,7 +163,7 @@ if [ "$MODE" = bridge ]; then
   exit 0
 fi
 
-[ -z "$APK" ] && APK=$(release_apk Gimbo-Launcher)
+if [ -z "$APK" ]; then APK=$(release_apk Gimbo-Launcher) || fail "Gimbo nicht geladen"; fi
 echo "Installiere Gimbo ..."
 A install -r "$APK" | grep -q Success || fail "Installation fehlgeschlagen"
 ok "Installiert"
@@ -169,11 +189,14 @@ sh_ "am start -n $PKG/.MainActivity" >/dev/null
 
 echo; echo "Prüfung:"
 ok "Gimbo $(sh_ "dumpsys package $PKG" | grep -m1 versionName | sed 's/.*versionName=//')"
-has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $1" | sed -n '/grantedPermissions:/,/^ *[a-zA-Z]*:$/p' | grep -q 'android.permission.READ_LOGS'; }
 has_logs "$PKG" && ok "Home-Taste (Protokoll lesen)" || warn "Home-Taste: Freigabe fehlt"
 op() { sh_ "appops get $PKG $1" | grep -q allow && ok "$2" || warn "$2: $(sh_ "appops get $PKG $1")"; }
 [ "$SDK" -ge 23 ] && op SYSTEM_ALERT_WINDOW "Einblendung nach Home"
-if sh_ "appops help" 2>&1 | grep -qi 'usage\|appops'; then op GET_USAGE_STATS "Zuletzt genutzt"; else warn "Zuletzt genutzt: auf diesem Fire OS nicht freigebbar"; fi
+HELP=$(sh_ "appops help" 2>&1)
+if echo "$HELP" | grep -qiE 'usage|appops' && ! echo "$HELP" | grep -qiE 'not found|inaccessible'; then op GET_USAGE_STATS "Zuletzt genutzt"; else warn "Zuletzt genutzt: auf diesem Fire OS nicht freigebbar"; fi
 [ "$SDK" -ge 26 ] && op REQUEST_INSTALL_PACKAGES "Updates aus der App"
 [ "$SDK" -ge 30 ] && op MANAGE_EXTERNAL_STORAGE "Sicherung nach Neuinstallation"
 echo; echo "Fertig: Die Home-Taste öffnet jetzt den Gimbo Launcher. Updates holt er sich künftig selbst."
+}
+
+main "$@"

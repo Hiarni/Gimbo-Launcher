@@ -12,6 +12,30 @@
 
 </div>
 
+## 1.23.1
+
+- Wichtig für ältere Fire TVs: Gimbo startet wieder auf Fire OS 5 (stürzte seit 1.21.2 beim Start ab), dazu eine gründliche Abschlussprüfung von Einrichtung, Home-Brücke und Darstellung
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-10.svg" alt="10 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Fire_OS_5-EF4444?style=flat-square" alt="Fire OS 5"></picture> | Gimbo stürzt auf Fire OS 5 nicht mehr beim Start ab; neue Android-Funktionen ohne Abfrage brechen künftig schon den Build ab |
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Die Windows-Einrichtung bricht bei noch nicht freigegebenen Geräten nicht mehr ab, der Mac/Linux-Einzeiler mit IP läuft wieder durch |
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Ehrliche Meldung, wenn ein Gerät nicht fertig wurde; die Freigabe-Prüfung stimmt; andere Geräte im Netz (z. B. NAS) werden schnell übersprungen; Git Bash findet Geräte |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-8B5CF6?style=flat-square" alt="Home-Brücke"></picture> | Beim Einschalten nur von der Startseite des Fernsehers zum Stick; Apps, Cast oder andere HDMI-Geräte bleiben, ein Home-Druck bricht ab |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-8B5CF6?style=flat-square" alt="Home-Brücke"></picture> | Den Stick im Netz wählt nur die Einrichtungsseite, die Kachel „Fire TV Stick“ findet den Eingang auch ohne Einrichtung |
+| <picture><img src="https://img.shields.io/badge/Bilder-EC4899?style=flat-square" alt="Bilder"></picture> | Hochformat-Fotos werden scharf übernommen; beschädigte Einstellungen löschen keine eigenen Bilder mehr |
+| <picture><img src="https://img.shields.io/badge/Ruhemodus-14B8A6?style=flat-square" alt="Ruhemodus"></picture> | Beim Bildwechsel steht nicht mehr kurz das Logo des vorigen Films |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Mit Unschärfe „Aus“ ist das Titelbild in voller Auflösung |
+| <picture><img src="https://img.shields.io/badge/Hintergr%C3%BCnde-10B981?style=flat-square" alt="Hintergründe"></picture> | Schnee, Glühwürmchen und Luftblasen ohne Ruck alle 90 Sekunden, weniger Rechenaufwand auf schwachen Sticks |
+| <picture><img src="https://img.shields.io/badge/Sprachen-3B82F6?style=flat-square" alt="Sprachen"></picture> | Lange Übersetzungen werden in Menüzeilen und Auswahlknöpfen nicht mehr abgeschnitten, Datum nach Region (z. B. en-GB), Unschärfe-Stufen und „Heute“ passen sprachlich |
+
+</details>
+
 ## 1.23.0
 
 - Einrichtung mit einem Klick: `Gimbo-Einrichtung.cmd` doppelklicken (Mac/Linux: eine Zeile im Terminal), sie findet Fire TV und Fernseher im Heimnetz selbst und richtet alles ein; die Home-Brücke wählt Eingang und Stick selbst

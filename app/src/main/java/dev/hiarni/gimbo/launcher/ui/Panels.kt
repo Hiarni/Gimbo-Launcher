@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -384,6 +385,7 @@ fun SheetRow(
                 style = RowValue.copy(color = lerp(Palette.TextDim, Palette.Base.copy(alpha = 0.7f), p)),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 220.dp),
             )
         }
     }
@@ -451,9 +453,13 @@ fun ChoiceRow(options: List<String>, selected: Int, autoFocus: Boolean = false, 
                     style = RowValue.copy(
                         fontWeight = FontWeight.Medium,
                         color = lerp(if (active) Color.White else Palette.TextDim, Palette.Base, p),
+                        fontSize = if (label.length > 14) RowValue.fontSize * 0.85f else RowValue.fontSize,
+                        lineHeight = RowValue.fontSize * 1.05f,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     ),
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 6.dp),
                 )
             }
         }

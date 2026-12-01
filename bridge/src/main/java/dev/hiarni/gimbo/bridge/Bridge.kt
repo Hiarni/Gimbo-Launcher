@@ -91,23 +91,34 @@ object Bridge {
 
     // Selbst einrichten, solange nichts gewählt ist: Eingang mit einem per HDMI-CEC gemeldeten Fire TV und, wenn genau
     // ein Gimbo im Netz antwortet, dieser Stick. Läuft im Hintergrund; done meldet, ob sich etwas geändert hat.
-    fun autoConfigure(context: Context, done: ((Boolean) -> Unit)? = null) {
+    fun autoConfigure(context: Context, pickTarget: Boolean = true, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         sender.execute {
             var changed = false
             val cfg = config(app)
             if (cfg.inputId == null) {
-                inputs(app).firstOrNull { i -> i.device?.lowercase()?.let { d -> STICK_NAMES.any { d.contains(it) } } == true }
-                    ?.let { setInput(app, it.id); changed = true }
+                findStickInput(app)?.let { setInput(app, it); changed = true }
             }
-            if (cfg.targetId == null) {
+            if (pickTarget && cfg.targetId == null) {
                 discover().singleOrNull()?.let { setTarget(app, it); changed = true }
             }
             done?.invoke(changed)
         }
     }
 
-    private val STICK_NAMES = listOf("fire", "amazon", "aft")
+    private val STICK_NAMES = listOf("fire tv", "firetv", "amazon")
+
+    // HDMI-Anschluss, an dem per HDMI-CEC ein Fire TV gemeldet ist (alle Unter-Eingänge, z. B. hinter einer Soundbar)
+    fun findStickInput(context: Context): String? {
+        val manager = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager ?: return null
+        val all = runCatching { manager.tvInputList }.getOrNull().orEmpty().filter { it.type == TvInputInfo.TYPE_HDMI }
+        return all.firstOrNull { info ->
+            info.parentId != null && run {
+                val custom = if (Build.VERSION.SDK_INT >= 24) runCatching { info.loadCustomLabel(context) }.getOrNull() else null
+                (custom ?: info.loadLabel(context))?.toString().orEmpty().lowercase().let { l -> STICK_NAMES.any { l.contains(it) } }
+            }
+        }?.parentId
+    }
 
     // Läuft gerade der gewählte Anschluss? Auch ein Unter-Eingang (CEC-Gerät) daran zählt.
     fun sameInput(context: Context, current: String, wanted: String): Boolean {

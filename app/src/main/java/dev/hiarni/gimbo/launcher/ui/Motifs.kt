@@ -20,6 +20,9 @@ internal enum class Motif { None, Grid, Rays, Snow, Petals, Fireflies, Bubbles }
 
 private const val TAU = (2 * PI).toFloat()
 
+// Nur auf dem Zeichen-Thread benutzt
+private val RayPath = Path()
+
 // Feste Teilchen (immer gleich, damit nichts springt): Lage, Größe, Tempo, Phase
 private class Particle(val x: Float, val y: Float, val size: Float, val speed: Int, val phase: Float)
 
@@ -72,7 +75,8 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
                 val x0 = w * (0.12f + i * 0.25f)
                 val sway = sin(t * TAU * 3f + i * 1.9f) * w * 0.08f
                 val spread = w * 0.11f
-                val path = Path().apply {
+                val path = RayPath.apply {
+                    reset()
                     moveTo(x0 - w * 0.012f, -h * 0.02f)
                     lineTo(x0 + w * 0.012f, -h * 0.02f)
                     lineTo(x0 + sway + spread, h)
@@ -84,7 +88,7 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
         }
         Motif.Snow -> Particles.forEach { p ->
             val y = (p.y + t * p.speed) % 1f
-            val x = (p.x + 0.015f * sin(t * TAU * p.speed * 0.5f + p.phase) + 1f) % 1f
+            val x = (p.x + 0.015f * sin(t * TAU * (p.speed / 2) + p.phase) + 1f) % 1f
             drawCircle(color.copy(alpha = alpha * (0.35f + 0.55f * p.size)), radius = unit * (1.2f + 2.4f * p.size), center = Offset(x * w, y * h))
         }
         Motif.Petals -> Particles.take(38).forEach { p ->
@@ -97,17 +101,19 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             }
         }
         Motif.Fireflies -> Particles.take(32).forEach { p ->
-            val x = p.x + 0.04f * sin(t * TAU * p.speed * 0.6f + p.phase)
-            val y = 0.35f + p.y * 0.62f + 0.03f * cos(t * TAU * p.speed * 0.45f + p.phase)
-            val pulse = 0.5f + 0.5f * sin(t * TAU * p.speed * 1.3f + p.phase * 3f)
+            val x = p.x + 0.04f * sin(t * TAU * (1 + p.speed % 3) + p.phase)
+            val y = 0.35f + p.y * 0.62f + 0.03f * cos(t * TAU * (1 + p.speed % 2) + p.phase)
+            val pulse = 0.5f + 0.5f * sin(t * TAU * (p.speed + 2) + p.phase * 3f)
             val c = Offset(x * w, y * h)
             val r = unit * (7f + 6f * p.size)
-            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = alpha * 0.55f * pulse), Color.Transparent), c, r), radius = r, center = c)
+            // Leuchten als zwei weiche Kreise statt eines Verlaufs je Teilchen (weniger Arbeit pro Bild)
+            drawCircle(color.copy(alpha = alpha * 0.12f * pulse), radius = r, center = c)
+            drawCircle(color.copy(alpha = alpha * 0.22f * pulse), radius = r * 0.45f, center = c)
             drawCircle(color.copy(alpha = alpha * (0.4f + 0.6f * pulse)), radius = unit * 1.4f, center = c)
         }
         Motif.Bubbles -> Particles.take(34).forEach { p ->
             val y = 1f - (p.y + t * (p.speed - 3)) % 1f
-            val x = p.x + 0.012f * sin(t * TAU * p.speed * 1.5f + p.phase)
+            val x = p.x + 0.012f * sin(t * TAU * (p.speed + p.speed / 2) + p.phase)
             val r = unit * (2.5f + 6f * p.size)
             drawCircle(color.copy(alpha = alpha * 0.45f), radius = r, center = Offset(x * w, y * h), style = Stroke(width = unit * 1.1f))
             drawCircle(color.copy(alpha = alpha * 0.35f), radius = r * 0.25f, center = Offset(x * w - r * 0.35f, y * h - r * 0.35f))
