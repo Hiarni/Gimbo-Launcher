@@ -99,14 +99,14 @@ object Kodi {
             JSONObject().put("filter", filter).put("sort", sort).put("limits", limits)
                 .put("properties", JSONArray(listOf("title", "resume", "art", "lastplayed", "runtime"))),
         )
-        if (movies.first != 200) return@withContext null
+        if (movies.first != 200 || movies.second?.has("result") != true) return@withContext null
         val episodes = rpc(
             account, "VideoLibrary.GetEpisodes",
             JSONObject().put("filter", filter).put("sort", sort).put("limits", limits)
                 .put("properties", JSONArray(listOf("title", "showtitle", "season", "episode", "resume", "art", "lastplayed"))),
         )
         // Kamen die Folgen nicht (z. B. Zeitüberschreitung), nicht nur mit Filmen speichern: alte Reihe behalten
-        if (episodes.first != 200) return@withContext null
+        if (episodes.first != 200 || episodes.second?.has("result") != true) return@withContext null
         val items = ArrayList<Pair<String, MediaItem>>()
         movies.second?.optJSONObject("result")?.optJSONArray("movies")?.let { a ->
             for (i in 0 until a.length()) {

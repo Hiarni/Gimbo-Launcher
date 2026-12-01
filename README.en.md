@@ -84,6 +84,7 @@ adb shell pm grant dev.hiarni.gimbo.launcher android.permission.READ_LOGS
 adb shell appops set dev.hiarni.gimbo.launcher SYSTEM_ALERT_WINDOW allow
 adb shell appops set dev.hiarni.gimbo.launcher GET_USAGE_STATS allow
 adb shell appops set dev.hiarni.gimbo.launcher REQUEST_INSTALL_PACKAGES allow
+adb shell pm grant dev.hiarni.gimbo.launcher android.permission.WRITE_SECURE_SETTINGS
 adb shell am force-stop dev.hiarni.gimbo.launcher
 ```
 
@@ -134,7 +135,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 |---|---|
 | **Tiles** | Any app, with name, color and style per tile (Icon, Glass, own image, Banner if the app has one, Gimbo tiles for Jellyfin and SmartTube), freely movable |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
-| **Backgrounds** | 22 to choose from, calm to themed (Retro, Cinema, Stadium, Winter, Cherry blossom, Spooky night …), plus Time of day following the real sun and your own image |
+| **Backgrounds** | 22 to choose from, calm to themed (Retro, Cinema, Stadium, Winter, Cherry blossom, Spooky night …), including Time of day following the real sun and your own image |
 | **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently added" from Jellyfin and "Recently used" with apps like Netflix or Disney+ |
 | **Ambient mode** | Gimbo's screensaver: clock and weather on black, your background, a slideshow from continue watching or your own photos; optionally also as the Fire OS screensaver over all apps |
 | **All apps** | Every installed app, custom order, rename, hide and uninstall |
@@ -340,12 +341,12 @@ No account, no ads, no tracking. Data only leaves the Fire TV for:
   Kodi user name and password) and the last loaded list are stored locally. Usage statistics for
   "Recently used" are only read on the Fire TV.
 - **Updates:** the latest version is looked up on GitHub and the APK is downloaded from there, for app updates also
-  for SmartTube and Jellyfin. Can be turned off under *Gear › Updates*.
+  for SmartTube and Jellyfin. Can be turned off under *Gear › Updates* or *Gear › Updates › App updates*.
 - **Photos in ambient mode:** only from your own Jellyfin server or the pictures on the Fire TV, nothing is uploaded.
 - **Home Bridge:** only messages within your home network between TV and stick.
 
-The system log (`READ_LOGS`) is only read to detect when the Amazon home screen starts and is neither stored nor
-transmitted. Backups stay as a file in the Download folder.
+The system log (`READ_LOGS`) is only read to detect when the Amazon home screen starts (the Home Bridge on the TV only
+reads the input currently shown from it) and is neither stored nor transmitted. Backups stay as a file in the Download folder.
 
 ## Build
 

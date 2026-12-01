@@ -84,9 +84,10 @@ object Updater {
         val p = prefs(context)
         val now = System.currentTimeMillis()
         // Nach einem Fehlschlag (kein Netz, GitHub-Limit) nicht bei jedem Home erneut fragen
-        if (now - p.getLong(KEY_FAILED, 0L) < RETRY_MS) return false
+        if (now - p.getLong(KEY_FAILED, 0L) in 0 until RETRY_MS) return false
         if (p.getString(KEY_CHECKED_VERSION, null) != currentVersion(context)) return true
-        return now - p.getLong(KEY_CHECKED, 0L) > CHECK_INTERVAL_MS
+        val age = now - p.getLong(KEY_CHECKED, 0L)
+        return age > CHECK_INTERVAL_MS || age < 0
     }
 
     // Läuft zu Ende, auch wenn die Seitenleiste vorher geschlossen wird; sonst bliebe der Zustand auf „Suche …“ hängen
@@ -148,7 +149,7 @@ object Updater {
         }
         state = UpdateState.Installing(info)
         installingSince = SystemClock.elapsedRealtime()
-        val ok = withContext(Dispatchers.IO) { runCatching { commit(app, file) }.isSuccess }
+        val ok = withContext(Dispatchers.IO) { runCatching { commit(app, file) }.isSuccess.also { file.delete() } }
         if (!ok) state = UpdateState.Failed(tr("Installation fehlgeschlagen", "Installation failed"), info)
     }
 

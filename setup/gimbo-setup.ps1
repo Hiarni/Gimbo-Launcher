@@ -207,7 +207,7 @@ if ($Bridge) {
     $svc = "$BridgePkg/$BridgePkg.BridgeService"
     $cur = (Sh 'settings get secure enabled_accessibility_services').Trim()
     if ($cur -eq 'null' -or -not $cur) { $new = $svc } elseif ($cur -notmatch [regex]::Escape($svc)) { $new = "${cur}:$svc" } else { $new = $cur }
-    Sh "settings put secure enabled_accessibility_services $new" | Out-Null
+    Sh "settings put secure enabled_accessibility_services '$new'" | Out-Null
     Sh 'settings put secure accessibility_enabled 1' | Out-Null
     if (Has-Logs $BridgePkg) { Ok 'Eingangserkennung (Protokoll lesen)' } else { Warn 'Eingangserkennung nicht freigegeben' }
     if ((Sh 'settings get secure enabled_accessibility_services') -match [regex]::Escape($svc)) { Ok 'Bedienungshilfe aktiv' } else { Warn 'Bedienungshilfe nicht aktiv' }
@@ -271,5 +271,8 @@ $help = Sh 'appops help'
 if ($help -match '(?i)usage|appops' -and $help -notmatch '(?i)not found|inaccessible') { Op 'GET_USAGE_STATS' 'Zuletzt genutzt' } else { Warn 'Zuletzt genutzt: auf diesem Fire OS nicht freigebbar' }
 if ($sdk -ge 26) { Op 'REQUEST_INSTALL_PACKAGES' 'Updates aus der App' }
 if ($sdk -ge 30) { Op 'MANAGE_EXTERNAL_STORAGE' 'Sicherung nach Neuinstallation' }
+if ($sdk -ge 30) {
+    if ((Sh "dumpsys package $Pkg") -match 'WRITE_SECURE_SETTINGS: granted=true') { Ok 'Ruhemodus als Bildschirmschoner' } else { Warn 'Ruhemodus als Bildschirmschoner: Freigabe fehlt' }
+}
 Say ''
 Say 'Fertig: Die Home-Taste öffnet jetzt den Gimbo Launcher. Updates holt er sich künftig selbst.'

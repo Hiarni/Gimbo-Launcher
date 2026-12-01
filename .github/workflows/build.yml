@@ -27,7 +27,8 @@ jobs:
 
       - name: APK bauen
         run: |
-          ./gradlew assembleRelease --no-daemon
+          # Ein kurzer Ausfall eines Maven-Servers (Plugin nicht auflösbar) soll das Release nicht verhindern: einmal wiederholen
+          ./gradlew assembleRelease --no-daemon || { echo "::warning::Build fehlgeschlagen, neuer Versuch in 30 s"; sleep 30; ./gradlew assembleRelease --no-daemon; }
           v=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           echo "VERSION=$v" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Gimbo-Launcher-v$v.apk"
@@ -46,6 +47,7 @@ jobs:
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             # Fehlen Brücke oder Stick-Kachel (Hochladen beim ersten Lauf gescheitert), werden sie nachgereicht
             assets=$(gh release view "$tag" --json assets -q '.assets[].name')
+            echo "$assets" | grep -qx "$apk" || gh release upload "$tag" "$apk"
             echo "$assets" | grep -qx "$bridge" || gh release upload "$tag" "$bridge"
             echo "$assets" | grep -qx "$stick" || gh release upload "$tag" "$stick"
             echo "$assets" | grep -qx "Gimbo-Einrichtung.cmd" || gh release upload "$tag" setup/Gimbo-Einrichtung.cmd

@@ -175,7 +175,9 @@ class HomeWatchService : Service() {
             val uid = UID.find(line)?.groupValues?.get(1)?.toIntOrNull()
             when {
                 uid == null || uid < android.os.Process.FIRST_APPLICATION_UID -> main.post(instantHome)
-                uid in settingsUids -> Unit
+                // Einstellungen-Umweg (Fire OS 8, auch per Alexa): die Startseite meldet ihr onResume auf langsamen Geräten
+                // erst spät; das darf Gimbo nicht als „zurück zur Startseite“ deuten und über die Einstellungen legen
+                uid in settingsUids -> allowAmazonUntil = SystemClock.uptimeMillis() + 3_000
                 else -> main.postDelayed(pendingHome, APP_HOME_DELAY_MS)
             }
         } else {
@@ -328,17 +330,21 @@ class HomeWatchService : Service() {
                     val now = System.currentTimeMillis()
                     // Nur seit dem Hochfahren: sonst gilt nach einem Neustart noch, was davor vorne war
                     val boot = now - SystemClock.elapsedRealtime()
-                    val events = usm.queryEvents(maxOf(now - 6 * 3_600_000L, boot), now)
-                    val e = android.app.usage.UsageEvents.Event()
-                    var top: String? = null
-                    while (events.hasNextEvent()) {
-                        events.getNextEvent(e)
-                        @Suppress("DEPRECATION")
-                        val fg = e.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND ||
-                            (Build.VERSION.SDK_INT >= 29 && e.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED)
-                        if (fg) top = e.packageName
+                    // Läuft auf dem Haupt-Thread (Aufwachen, Hochfahren): erst die letzte Viertelstunde, nur ohne Treffer weiter zurück
+                    for (span in longArrayOf(15 * 60_000L, 6 * 3_600_000L)) {
+                        val events = usm.queryEvents(maxOf(now - span, boot), now)
+                        val e = android.app.usage.UsageEvents.Event()
+                        var top: String? = null
+                        while (events.hasNextEvent()) {
+                            events.getNextEvent(e)
+                            @Suppress("DEPRECATION")
+                            val fg = e.eventType == android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND ||
+                                (Build.VERSION.SDK_INT >= 29 && e.eventType == android.app.usage.UsageEvents.Event.ACTIVITY_RESUMED)
+                            if (fg) top = e.packageName
+                        }
+                        if (top != null) return top
+                        if (now - span <= boot) break
                     }
-                    if (top != null) return top
                 }
             }
             return lastStartedPkg

@@ -63,8 +63,9 @@ object RecentApps {
         val pm = context.packageManager
         last.entries
             .asSequence()
-            .filter { it.key != context.packageName && it.key !in hidden && InstalledApps.isInstalled(pm, it.key) }
+            .filter { it.key != context.packageName && it.key !in hidden }
             .sortedByDescending { it.value }
+            .filter { InstalledApps.isInstalled(pm, it.key) }
             .take(limit)
             .map { (pkg, time) ->
                 MediaItem(

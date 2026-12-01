@@ -84,6 +84,7 @@ adb shell pm grant dev.hiarni.gimbo.launcher android.permission.READ_LOGS
 adb shell appops set dev.hiarni.gimbo.launcher SYSTEM_ALERT_WINDOW allow
 adb shell appops set dev.hiarni.gimbo.launcher GET_USAGE_STATS allow
 adb shell appops set dev.hiarni.gimbo.launcher REQUEST_INSTALL_PACKAGES allow
+adb shell pm grant dev.hiarni.gimbo.launcher android.permission.WRITE_SECURE_SETTINGS
 adb shell am force-stop dev.hiarni.gimbo.launcher
 ```
 
@@ -135,7 +136,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 |---|---|
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Icon, Glas, eigenes Bild, Banner wenn die App eines hat, Gimbo-Kacheln für Jellyfin und SmartTube), frei verschiebbar |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
-| **Hintergründe** | 22 zur Wahl, von ruhig bis thematisch (Retro, Kino, Stadion, Winter, Kirschblüte, Gruselnacht …), dazu Tageszeit nach dem echten Sonnenstand und ein eigenes Bild |
+| **Hintergründe** | 22 zur Wahl, von ruhig bis thematisch (Retro, Kino, Stadion, Winter, Kirschblüte, Gruselnacht …), darunter Tageszeit nach dem echten Sonnenstand und ein eigenes Bild |
 | **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Neu hinzugefügt“ aus Jellyfin und „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
 | **Ruhemodus** | Gimbos Bildschirmschoner: Uhr und Wetter auf Schwarz, dem Hintergrund, einer Diashow aus Weiterschauen oder eigenen Fotos; auf Wunsch auch als Bildschirmschoner von Fire OS über allen Apps |
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, umbenennen, ausblenden und deinstallieren |
@@ -341,12 +342,12 @@ Kein Konto, keine Werbung, kein Tracking. Daten verlassen den Fire TV nur für:
   werden nur Zugangsschlüssel (bei Kodi Benutzer und Passwort) und die zuletzt geladene Liste.
   Die Nutzungsstatistik für „Zuletzt genutzt“ wird nur auf dem Fire TV gelesen.
 - **Updates:** Abfrage der neuesten Version bei GitHub und Download des APK von dort, bei den App-Updates ebenso für
-  SmartTube und Jellyfin. Abschaltbar unter *Zahnrad › Updates*.
+  SmartTube und Jellyfin. Abschaltbar unter *Zahnrad › Updates* bzw. *Zahnrad › Updates › App-Updates*.
 - **Fotos im Ruhemodus:** Nur vom eigenen Jellyfin-Server oder aus den Bildern am Fire TV, nichts wird hochgeladen.
 - **Home-Brücke:** Nur Nachrichten im eigenen Heimnetz zwischen Fernseher und Stick.
 
-Das Systemprotokoll (`READ_LOGS`) wird nur gelesen, um den Start der Amazon-Startseite zu erkennen, und weder
-gespeichert noch übertragen. Sicherungen bleiben als Datei im Download-Ordner.
+Das Systemprotokoll (`READ_LOGS`) wird nur gelesen, um den Start der Amazon-Startseite zu erkennen (die Home-Brücke
+am Fernseher liest daraus nur den gerade gezeigten Eingang), und weder gespeichert noch übertragen. Sicherungen bleiben als Datei im Download-Ordner.
 
 ## Bauen
 

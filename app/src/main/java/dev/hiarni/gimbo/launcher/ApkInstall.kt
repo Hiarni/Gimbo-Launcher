@@ -55,6 +55,7 @@ object ApkInstall {
     // Schreibt die APK in eine Installer-Sitzung; beforeCommit läuft direkt vor dem Abschicken. Bei Fehlern wird die Sitzung verworfen.
     fun commit(context: Context, file: File, pkg: String, status: Intent, beforeCommit: () -> Unit = {}) {
         val installer = context.packageManager.packageInstaller
+        installer.mySessions.filter { it.appPackageName == pkg }.forEach { runCatching { installer.abandonSession(it.sessionId) } }
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
             .apply { setAppPackageName(pkg) }
         val id = installer.createSession(params)

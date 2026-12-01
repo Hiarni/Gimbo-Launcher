@@ -12,6 +12,38 @@
 
 </div>
 
+## 1.24.2
+
+- Gründlich durchgeprüft: Fehler bei Fokus, Updates, Meldungen, Sicherung und Einrichtung behoben, weniger Speicherverbrauch auf schwachen Sticks
+- „Nebeneinander“: Zwischen Weiterschauen und „Neu hinzugefügt“ hin und zurück bleibt jede Reihe, wo sie war
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-17.svg" alt="17 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | „Nebeneinander“: Beim Wechsel nach rechts sprang die linke Reihe an den Anfang; jetzt bleibt sie stehen, und zurück geht es zur zuletzt gewählten Karte |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Fällt die gewählte Karte beim Aktualisieren weg (fertig gesehen), bleibt der Fokus auf der Nachbarkarte statt zu den Kacheln zu springen |
+| <picture><img src="https://img.shields.io/badge/Einstellungen-F59E0B?style=flat-square" alt="Einstellungen"></picture> | Uhr- und Wetter-Stil: Von „Flächen“ nach unten ging es zu Stil 1, der sofort als Vorschau erschien; jetzt zum eingestellten Stil |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Fire-TV-Einstellungen per Alexa oder über die Startseite (Fire OS 8): Auf langsamen Geräten legte sich Gimbo manchmal darüber |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | App-Updates, die anders signiert sind als die installierte App (z. B. aus dem Amazon Appstore), wurden täglich angeboten und vergeblich geladen |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Nach dem Installieren bleibt keine APK-Kopie mehr im Speicher; abgebrochene Installationen werden beim nächsten Versuch weggeräumt |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Stand die Uhr beim letzten Prüfen vor, setzte die automatische Update-Suche aus, bis die Zeit aufgeholt hatte |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | Scheitert „Nächste Folge“ am Server dauerhaft (z. B. eine kaputte Serie), aktualisiert sich Weiterschauen trotzdem |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | Abgelaufene Anmeldung: Die Meldung kam doppelt, bei Emby zusätzlich ein falsches „Jellyfin-Anmeldung abgelaufen“; eine fehlerhafte Antwort bricht die Serversuche nicht mehr ab |
+| <picture><img src="https://img.shields.io/badge/Kodi-3B82F6?style=flat-square" alt="Kodi"></picture> | Meldet Kodi einen Fehler (z. B. gemeinsame Bibliothek offline), bleibt die bisherige Reihe statt einer leeren |
+| <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Nach dem Wiederherstellen erscheinen Reihen und Sprache sofort (statt nach bis zu 5 Minuten), die Zeitzone wird wie beim Einstellen angepasst |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Fotos im Ruhemodus und das scharfe Zwischenbild hinter weichen Hintergründen verdrängen die Kartenbilder nicht mehr aus dem Speicher |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | „Zuletzt genutzt“ prüft nur so viele Apps, wie die Reihe zeigt; beim Aufwachen wird zuerst nur die letzte Viertelstunde abgefragt |
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Skript für macOS/Linux: Fehlte die Launcher-APK im Release, konnte die Home-Brücke auf dem Fire TV landen; jetzt zählt nur der genaue Dateiname |
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Die Freigabe für den Bildschirmschoner steht in der Prüfung und in der Anleitung von Hand; vorhandene Bedienungshilfen bleiben beim Einrichten der Brücke sicher erhalten |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | „1 Foto gefunden“ statt „1 Fotos gefunden“; bei „Neu hinzugefügt“ von Emby nennt „… ist nicht installiert“ jetzt Emby |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Ein kurzer Ausfall eines Paket-Servers lässt den Release-Build nicht mehr scheitern; README-Pfade und Datenschutz ergänzt |
+
+</details>
+
 ## 1.24.1
 
 - Geht der Fokus in die Reihen, rücken Kacheln und Reihen unter die kleine Uhr nach, statt eine Lücke zu lassen; Uhr klein/groß gleitet flüssiger

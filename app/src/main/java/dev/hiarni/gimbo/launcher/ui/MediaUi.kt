@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -139,7 +140,8 @@ fun ShelfStack(
                     // Nebeneinander: links die erste Reihe, rechts „Neu hinzugefügt“; das Steuerkreuz wechselt am Rand hinüber.
                     // Die linke Hälfte ist genau so breit, dass ganze Karten hineinpassen (bis 62 % der Breite, bei Standardgröße drei): so endet sie
                     // immer sauber vor der Trennlinie, mit gleichem Abstand wie rechts.
-                    androidx.compose.foundation.layout.BoxWithConstraints(sized.fillMaxWidth()) {
+                    var pairFocus by remember { mutableStateOf(false) }
+                    androidx.compose.foundation.layout.BoxWithConstraints(sized.fillMaxWidth().onFocusChanged { pairFocus = it.hasFocus }) {
                         val step = CardWidth + 18.dp
                         val leftPad = 64.dp
                         val rightPad = 41.dp
@@ -152,7 +154,7 @@ fun ShelfStack(
                                 onFocused = onFocused, onClick = onClick, modifier = Modifier.width(leftWidth),
                                 // Die gewählte Karte wächst um 10 % (rund 11 dp je Seite): so bleibt der Abstand zur Linie
                                 // auch mit gewählter Karte so groß wie rechts
-                                startPad = leftPad, endPad = rightPad, passRight = true,
+                                startPad = leftPad, endPad = rightPad, passRight = true, groupFocus = pairFocus,
                             )
                             // Trennlinie, oben und unten weich auslaufend
                             Box(
@@ -164,7 +166,7 @@ fun ShelfStack(
                                 row = companion, first = true, focusEnabled = focusEnabled, listState = stateFor(companion.source),
                                 firstRequester = firstRequesterFor(companion.source), requesterFor = requesterFor, onUp = onUp,
                                 onFocused = onFocused, onClick = onClick, modifier = Modifier.weight(1f),
-                                startPad = 30.dp, endPad = 64.dp, passLeft = true, poster = posters,
+                                startPad = 30.dp, endPad = 64.dp, passLeft = true, poster = posters, groupFocus = pairFocus,
                             )
                         }
                     }
@@ -283,16 +285,33 @@ private fun MediaShelf(
     header: (@Composable () -> Unit)? = null,
     // Nach oben zur eigenen Überschrift (Umschalter) statt gleich zu den Kacheln; true: Fokus dorthin gesetzt
     onUpToHeader: (() -> Boolean)? = null,
+    // Zwei Reihen nebeneinander: Fokus irgendwo im Paar (die Reihe bleibt dann, wo sie war); null: nur diese Reihe zählt
+    groupFocus: Boolean? = null,
 ) {
     val items = row.items
     var focusedKey by remember { mutableStateOf<String?>(null) }
+    var focusedIndex by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var hasFocus by remember { mutableStateOf(false) }
+    var lostAt by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
     val relocation = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     val order = items.map { it.key }
-    LaunchedEffect(order, hasFocus) {
+    val active = groupFocus ?: hasFocus
+    val pairActive by androidx.compose.runtime.rememberUpdatedState(groupFocus == true && !hasFocus)
+    LaunchedEffect(order, active) {
+        // Die gewählte Karte ist beim Aktualisieren weggefallen (fertig gesehen): Fokus auf die Nachbarkarte statt zu den Kacheln
+        val key = focusedKey
+        if (focusEnabled && key != null && key !in order && order.isNotEmpty() && android.os.SystemClock.uptimeMillis() - lostAt < 400) {
+            val i = minOf(focusedIndex, order.lastIndex)
+            runCatching { listState.alignTo(i) }
+            androidx.compose.runtime.withFrameNanos { }
+            if (runCatching { requesterFor(order[i]).requestFocus() }.isSuccess) {
+                focusedKey = order[i]
+                return@LaunchedEffect
+            }
+        }
         val index = order.indexOf(focusedKey)
-        runCatching { listState.alignTo(if (hasFocus && index >= 0) index else 0) }
+        runCatching { listState.alignTo(if (active && index >= 0) index else 0) }
     }
     Column(
         modifier
@@ -300,8 +319,18 @@ private fun MediaShelf(
             .bringIntoViewRequester(relocation)
             .onFocusChanged {
                 if (it.hasFocus && !hasFocus) scope.launch { runCatching { relocation.bringIntoView() } }
+                if (!it.hasFocus && hasFocus) lostAt = android.os.SystemClock.uptimeMillis()
                 hasFocus = it.hasFocus
             }
+            // Aus der Reihe daneben zurück: auf die zuletzt gewählte Karte statt auf die nächstliegende
+            .focusProperties {
+                @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                enter = {
+                    val key = focusedKey
+                    if (pairActive && key != null && key in order) requesterFor(key) else FocusRequester.Default
+                }
+            }
+            .focusGroup()
             .onPreviewKeyEvent { e ->
                 if (e.key == Key.DirectionLeft || e.key == Key.DirectionRight) {
                     val index = items.indexOfFirst { it.key == focusedKey }
@@ -340,6 +369,7 @@ private fun MediaShelf(
                             .then(if (i == 0) Modifier.focusRequester(firstRequester) else Modifier),
                         onFocused = {
                             focusedKey = item.key
+                            focusedIndex = i
                             onFocused(item)
                         },
                         onClick = { onClick(item) },

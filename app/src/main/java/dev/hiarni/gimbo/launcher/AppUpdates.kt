@@ -191,6 +191,8 @@ object AppUpdates {
                         previous[k.pkg]?.let(list::add)
                         continue
                     }
+                    // Anders signiert installiert (z. B. aus dem Amazon Appstore): das GitHub-Update ließe sich nie einspielen
+                    if (p.getString(FOREIGN + k.pkg, null) == version) continue
                     try {
                         val (latest, asset) = latest(k, bodies) ?: continue
                         if (isNewer(version, latest)) {
@@ -313,7 +315,7 @@ object AppUpdates {
         setState(pkg, AppUpdateState.Installing)
         synchronized(installingSince) { installingSince[pkg] = SystemClock.elapsedRealtime() }
         val status = Intent(context, UpdateReceiver::class.java).setAction(ACTION_STATUS).putExtra(EXTRA_PKG, pkg)
-        val ok = withContext(Dispatchers.IO) { runCatching { ApkInstall.commit(context, file, pkg, status) }.isSuccess }
+        val ok = withContext(Dispatchers.IO) { runCatching { ApkInstall.commit(context, file, pkg, status) }.isSuccess.also { file.delete() } }
         if (!ok) {
             setState(pkg, AppUpdateState.Failed(tr("Installation fehlgeschlagen", "Installation failed")))
             return false
@@ -363,6 +365,8 @@ object AppUpdates {
             if (archive.packageName != pkg) return invalid
             val installed = pm.getPackageInfo(pkg, signatureFlags())
             if (!sameSigner(installed, archive)) {
+                // Bis zu einer anderen installierten Version nicht mehr anbieten (sonst täglich ein vergeblicher Download)
+                prefs(context).edit().putString(FOREIGN + pkg, installed.versionName).apply()
                 return tr("Die Datei ist anders signiert als die installierte App", "The file is signed differently than the installed app")
             }
             if (PackageInfoCompat.getLongVersionCode(archive) <= PackageInfoCompat.getLongVersionCode(installed)) return invalid
@@ -412,6 +416,7 @@ object AppUpdates {
     // Mit der jetzt installierten Version abgleichen: inzwischen aktualisierte oder entfernte Apps fallen weg
     private fun current(context: Context, list: List<AppUpdate>): List<AppUpdate> = list.mapNotNull { u ->
         val version = installedVersion(context, u.pkg) ?: return@mapNotNull null
+        if (prefs(context).getString(FOREIGN + u.pkg, null) == version) return@mapNotNull null
         if (isNewer(version, u.latestVersion)) u.copy(installedVersion = version) else null
     }
 
@@ -440,6 +445,8 @@ object AppUpdates {
             )
         }
     }.toString()
+
+    private const val FOREIGN = "foreign_signer_"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

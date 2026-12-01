@@ -126,13 +126,13 @@ object MediaImages {
     // Für welche Breite ein Bild geladen wurde: die Diashow (960) bekommt nicht das kleine Kartenbild (520)
     private val loadedFor = java.util.concurrent.ConcurrentHashMap<String, Int>()
 
-    suspend fun image(context: Context, url: String, maxWidth: Int = 960): Bitmap? = withContext(Dispatchers.IO) {
+    suspend fun image(context: Context, url: String, maxWidth: Int = 960, keep: Boolean = true): Bitmap? = withContext(Dispatchers.IO) {
         val cached = cache.get(url)
         if (cached != null && (loadedFor[url] ?: maxWidth) >= maxWidth) return@withContext cached
         load(context, url, maxWidth = maxWidth)?.also {
             it.prepareToDraw()
-            // Sehr große Bilder (Fotos im Ruhemodus) nicht ablegen: sie würden alle Kartenbilder aus dem Speicher drängen
-            if (it.byteCount <= cache.maxSize() / 4) {
+            // Fotos im Ruhemodus (über 960 breit) und sehr große Bilder nicht ablegen: sie würden alle Kartenbilder verdrängen
+            if (keep && maxWidth <= 960 && it.byteCount <= cache.maxSize() / 4) {
                 cache.put(url, it)
                 loadedFor[url] = maxWidth
             }
@@ -172,7 +172,8 @@ object MediaImages {
     suspend fun backdrop(context: Context, url: String, blur: Int): Bitmap? {
         val key = "soft$blur:$url"
         cache.get(key)?.let { return it }
-        val sharp = image(context, url) ?: return null
+        // Weichgezeichnet wird nur die weiche Fassung abgelegt; die scharfe würde sonst doppelt Platz belegen
+        val sharp = image(context, url, keep = blur <= 0) ?: return null
         if (blur <= 0) return sharp   // liegt schon unter der Adresse im Speicher, nicht doppelt ablegen
         return withContext(Dispatchers.Default) {
             runCatching { TileImages.soften(sharp, width = 960, radius = blur, passes = 2) }.getOrDefault(sharp)

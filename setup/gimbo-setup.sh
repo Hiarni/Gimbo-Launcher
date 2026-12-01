@@ -132,7 +132,7 @@ ok "$MODEL · $FIREOS · API $SDK"
 release_apk() {
   local json url name
   json=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest") || { warn "GitHub nicht erreichbar (oder Abruf-Limit)" >&2; return 1; }
-  url=$(printf '%s' "$json" | grep -o "\"browser_download_url\": *\"[^\"]*/$1[^\"]*\.apk\"" | head -1 | sed 's/.*: *"//; s/"$//')
+  url=$(printf '%s' "$json" | grep -o "\"browser_download_url\": *\"[^\"]*/download/[^/\"]*/$1[^/\"]*\.apk\"" | head -1 | sed 's/.*: *"//; s/"$//')
   [ -z "$url" ] && { warn "Keine $1-APK im neuesten Release gefunden." >&2; return 1; }
   name=$(basename "$url")
   echo "Lade $name ..." >&2
@@ -151,7 +151,7 @@ if [ "$MODE" = bridge ]; then
   SVC="$BRIDGE/$BRIDGE.BridgeService"
   CUR=$(sh_ 'settings get secure enabled_accessibility_services')
   if [ -z "$CUR" ] || [ "$CUR" = null ]; then NEW="$SVC"; elif echo "$CUR" | grep -qF "$SVC"; then NEW="$CUR"; else NEW="$CUR:$SVC"; fi
-  sh_ "settings put secure enabled_accessibility_services $NEW" >/dev/null
+  sh_ "settings put secure enabled_accessibility_services '$NEW'" >/dev/null
   sh_ "settings put secure accessibility_enabled 1" >/dev/null
   if has_logs "$BRIDGE"; then ok "Eingangserkennung (Protokoll lesen)"; else warn "Eingangserkennung nicht freigegeben"; fi
   sh_ 'settings get secure enabled_accessibility_services' | grep -qF "$SVC" && ok "Bedienungshilfe aktiv" || warn "Bedienungshilfe nicht aktiv"
@@ -197,6 +197,7 @@ HELP=$(sh_ "appops help" 2>&1)
 if echo "$HELP" | grep -qiE 'usage|appops' && ! echo "$HELP" | grep -qiE 'not found|inaccessible'; then op GET_USAGE_STATS "Zuletzt genutzt"; else warn "Zuletzt genutzt: auf diesem Fire OS nicht freigebbar"; fi
 [ "$SDK" -ge 26 ] && op REQUEST_INSTALL_PACKAGES "Updates aus der App"
 [ "$SDK" -ge 30 ] && op MANAGE_EXTERNAL_STORAGE "Sicherung nach Neuinstallation"
+if [ "$SDK" -ge 30 ]; then sh_ "dumpsys package $PKG" | grep -q 'WRITE_SECURE_SETTINGS: granted=true' && ok "Ruhemodus als Bildschirmschoner" || warn "Ruhemodus als Bildschirmschoner: Freigabe fehlt"; fi
 echo; echo "Fertig: Die Home-Taste öffnet jetzt den Gimbo Launcher. Updates holt er sich künftig selbst."
 }
 

@@ -173,19 +173,7 @@ class MainActivity : ComponentActivity() {
                 },
                 initialTileId = lastId,
                 showHomeSetup = homeSetupMissing,
-                onConfigChange = {
-                    val placeChanged = it.weatherPlace != config.weatherPlace || it.fahrenheit != config.fahrenheit ||
-                        (it.weatherEnabled && !config.weatherEnabled)
-                    val reload = it.language != config.language || it.rowOff != config.rowOff
-                    config = it
-                    TileStore.save(this, it)
-                    if (!it.weatherEnabled) ClockZone.forget(this)
-                    if (reload) lifecycleScope.launch { refreshShelves() }
-                    if (placeChanged) {
-                        weather = WeatherRepository.cached(this, it.weatherPlace, it.fahrenheit)
-                        lifecycleScope.launch { refreshWeather() }
-                    }
-                },
+                onConfigChange = ::applyConfig,
                 onLaunch = { AppLauncher.launch(this, it) },
                 onOpenFireTvSettings = { AppLauncher.openSettings(this) },
                 onOpenHomeSetup = ::showHomeSetupHint,
@@ -198,7 +186,14 @@ class MainActivity : ComponentActivity() {
                 onImport = ::importBackup,
                 rows = Shelves.rows(this, config, Shelves.items).also { Shelves.revision },
                 onOpenItem = { item ->
-                    if (!Shelves.open(this, item)) toast(trf("{0} ist nicht installiert", "{0} is not installed", if (item.source == Source.Recent) item.title else item.source.title))
+                    if (!Shelves.open(this, item)) {
+                        val app = when (item.source) {
+                            Source.Recent -> item.title
+                            Source.Latest -> if (item.ref == Source.Emby.name) Source.Emby.title else Source.Jellyfin.title
+                            else -> item.source.title
+                        }
+                        toast(trf("{0} ist nicht installiert", "{0} is not installed", app))
+                    }
                 },
                 onSourceConnected = { source ->
                     config = config.withRowOn(source, true).also { TileStore.save(this, it) }
@@ -235,6 +230,20 @@ class MainActivity : ComponentActivity() {
         HomeOverlay.hideSoon()
     }
 
+    private fun applyConfig(it: LauncherConfig) {
+        val placeChanged = it.weatherPlace != config.weatherPlace || it.fahrenheit != config.fahrenheit ||
+            (it.weatherEnabled && !config.weatherEnabled)
+        val reload = it.language != config.language || it.rowOff != config.rowOff
+        config = it
+        TileStore.save(this, it)
+        if (!it.weatherEnabled) ClockZone.forget(this)
+        if (reload) lifecycleScope.launch { refreshShelves() }
+        if (placeChanged) {
+            weather = WeatherRepository.cached(this, it.weatherPlace, it.fahrenheit)
+            lifecycleScope.launch { refreshWeather() }
+        }
+    }
+
     private suspend fun refreshWeather() {
         if (!config.weatherEnabled) return
         val id = WeatherRepository.idOf(config.weatherPlace, config.fahrenheit)
@@ -247,7 +256,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun refreshShelves() {
-        val before = Source.entries.filter { it != Source.Recent && Shelves.connected(this, it) }
+        val before = Source.entries.filter { it != Source.Recent && it != Source.Latest && Shelves.connected(this, it) }
         Shelves.refresh(this, config)
         before.filterNot { Shelves.connected(this, it) }.forEach {
             toast(trf("{0}-Anmeldung abgelaufen, bitte neu verbinden", "{0} sign-in expired, please connect again", it.title))
@@ -299,10 +308,7 @@ class MainActivity : ComponentActivity() {
         if (restored == null) {
             toast(trf("Keine Sicherung gefunden (Download/{0})", "No backup found (Download/{0})", Backup.FILE_NAME))
         } else {
-            config = restored
-            TileStore.save(this@MainActivity, restored)
-            weather = WeatherRepository.cached(this@MainActivity, restored.weatherPlace, restored.fahrenheit)
-            refreshWeather()
+            applyConfig(restored)
             toast(tr("Einstellungen wiederhergestellt", "Settings restored"))
         }
     } }

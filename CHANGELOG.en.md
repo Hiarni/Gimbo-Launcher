@@ -12,6 +12,38 @@
 
 </div>
 
+## 1.24.2
+
+- Thoroughly checked: fixes for focus, updates, messages, backup and setup, less memory use on weak sticks
+- “Side by side”: moving back and forth between Continue watching and Recently added keeps each row where it was
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-17.svg" alt="17 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | “Side by side”: moving to the right made the left row jump back to its start; it now stays put, and going back lands on the last selected card |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | If the selected card disappears on refresh (finished watching), focus moves to the next card instead of jumping up to the tiles |
+| <picture><img src="https://img.shields.io/badge/Settings-F59E0B?style=flat-square" alt="Settings"></picture> | Clock and weather style: moving down from “Panels” went to style 1, which was previewed at once; it now goes to the current style |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Fire TV settings opened by Alexa or through the home screen (Fire OS 8): on slow devices Gimbo sometimes covered them |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | App updates signed differently from the installed app (e.g. from the Amazon Appstore) were offered every day and downloaded in vain |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | No APK copy is left in storage after installing; cancelled installs are cleaned up on the next attempt |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | If the clock ran ahead at the last check, automatic update checks paused until the time caught up |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | If “Next episode” keeps failing on the server (e.g. a broken series), Continue watching still refreshes |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | Expired sign-in: the message appeared twice, with Emby also a wrong “Jellyfin sign-in expired”; one faulty reply no longer ends the server search |
+| <picture><img src="https://img.shields.io/badge/Kodi-3B82F6?style=flat-square" alt="Kodi"></picture> | If Kodi reports an error (e.g. shared library offline), the previous row stays instead of an empty one |
+| <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | After restoring, rows and language apply at once (instead of after up to 5 minutes), and the time zone is updated as in the settings |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | Ambient photos and the sharp intermediate image behind blurred backgrounds no longer push card images out of memory |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | “Recently used” only checks as many apps as the row shows; on wake-up only the last quarter hour is queried first |
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | macOS/Linux script: if the launcher APK was missing from the release, the Home bridge could be installed on the Fire TV; only the exact file name counts now |
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | The screensaver permission is shown in the check and in the manual steps; existing accessibility services are kept safely when setting up the bridge |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | “1 photo found” instead of “1 photos found”; for “Recently added” from Emby, “… is not installed” now names Emby |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | A brief package server outage no longer fails the release build; README paths and privacy notes completed |
+
+</details>
+
 ## 1.24.1
 
 - When focus moves into the rows, tiles and rows slide up under the small clock instead of leaving a gap; the clock shrinks and grows more smoothly

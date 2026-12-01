@@ -53,6 +53,8 @@ import dev.hiarni.gimbo.launcher.HdmiInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -299,7 +301,8 @@ fun AmbientSheet(
                 }
                 found?.let { n ->
                     Hint(
-                        if (n > 0) trf("{0} Fotos gefunden", "{0} photos found", n)
+                        if (n == 1) tr("1 Foto gefunden", "1 photo found")
+                        else if (n > 0) trf("{0} Fotos gefunden", "{0} photos found", n)
                         else if (config.ambientPhotoSource == dev.hiarni.gimbo.launcher.PhotoSource.Jellyfin) tr(
                             "Keine Fotos gefunden. In Jellyfin eine Bibliothek vom Typ „Fotos“ anlegen. Bis dahin zeigt der Ruhemodus die Weiterschauen-Bilder.",
                             "No photos found. Create a library of type Photos in Jellyfin. Until then ambient mode shows the continue watching images.",
@@ -1262,6 +1265,7 @@ fun StylePickerSheet(
     // Jedes Öffnen beginnt beim eingestellten Eintrag: kein gemerkter Fokus vom letzten Durchblättern (der würde sofort
     // als Vorschau erscheinen, z. B. ein anderer Hintergrund)
     val opening = remember { System.nanoTime() }
+    val initialRow = remember { FocusRequester() }
     DisposableEffect(Unit) {
         val back: () -> Boolean = {
             discard?.invoke() ?: preview(initial)
@@ -1278,7 +1282,13 @@ fun StylePickerSheet(
     ) {
         if (extra != null) {
             androidx.compose.foundation.layout.Column(
-                Modifier.onFocusChanged { if (it.hasFocus) preview(initial) },
+                Modifier
+                    .onFocusChanged { if (it.hasFocus) preview(initial) }
+                    .focusProperties {
+                        @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+                        exit = { if (it == androidx.compose.ui.focus.FocusDirection.Down) initialRow else FocusRequester.Default }
+                    }
+                    .focusGroup(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) { extra() }
         }
@@ -1287,6 +1297,7 @@ fun StylePickerSheet(
                 title = if (leading != null) label else "${i + 1}   $label",
                 value = if (i == selected) "✓" else null,
                 autoFocus = i == initial,
+                requester = if (i == initial) initialRow else null,
                 focusKey = "pick:$opening:$i",
                 leading = leading?.let { l -> { l(i) } },
                 onFocus = { preview(i) },

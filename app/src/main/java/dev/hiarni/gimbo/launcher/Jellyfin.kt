@@ -123,6 +123,7 @@ open class MediaServerClient(
                                 found[o.optString("Id", address)] = Triple(o.optString("Name", source.title), address, sender)
                             }
                         } catch (_: SocketTimeoutException) {
+                        } catch (_: org.json.JSONException) {
                         }
                     }
                 }
@@ -231,7 +232,7 @@ open class MediaServerClient(
         } ?: return@withContext null
         // Fehlt „Nächste Folge“ wegen eines Fehlers, alte Reihe behalten statt sie ohne diese Einträge zu speichern
         val next = getItems("${account.server}/Shows/NextUp?userId=${account.userId}&UserId=${account.userId}&Limit=$limit&EnableResumable=false$fields", auth)
-        val nextUp = next.second ?: if (next.first == 404) JSONArray() else return@withContext null
+        val nextUp = next.second ?: if (next.first == 404 || next.first >= 500) JSONArray() else return@withContext null
 
         val result = ArrayList<MediaItem>()
         val seenSeries = HashSet<String>()
