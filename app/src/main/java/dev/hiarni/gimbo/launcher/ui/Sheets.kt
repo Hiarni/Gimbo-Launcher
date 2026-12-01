@@ -165,7 +165,7 @@ private fun TilePreview(tile: Tile) {
 @Composable
 fun AppPickerSheet(title: String, current: String?, onPick: (InstalledApp) -> Unit) {
     val context = LocalContext.current
-    val apps by produceState<List<InstalledApp>?>(null) {
+    val apps by produceState<List<InstalledApp>?>(Shot.apps) {
         value = withContext(Dispatchers.IO) { InstalledApps.list(context) }
     }
     SideSheet(title = title, scrollable = false) {
@@ -731,14 +731,14 @@ fun AllAppsSheet(
     val saveHidden by rememberUpdatedState(onHiddenChange)
     var hiddenSet by remember { mutableStateOf(hidden.toSet()) }
     var showHidden by remember { mutableStateOf(false) }
-    val loaded by produceState<List<InstalledApp>?>(null) {
+    val loaded by produceState<List<InstalledApp>?>(Shot.apps) {
         value = withContext(Dispatchers.IO) { InstalledApps.list(context) }
     }
-    var apps by remember { mutableStateOf<List<InstalledApp>?>(null) }
+    var apps by remember { mutableStateOf<List<InstalledApp>?>(Shot.apps?.let { InstalledApps.ordered(it, order) }) }
     LaunchedEffect(loaded) { loaded?.let { apps = InstalledApps.ordered(it, order) } }
 
     var moving by remember { mutableStateOf<String?>(null) }
-    var menuFor by remember { mutableStateOf<InstalledApp?>(null) }
+    var menuFor by remember { mutableStateOf<InstalledApp?>(Shot.appMenu?.let { m -> Shot.apps?.firstOrNull { it.packageName == m } }) }
     var focusPkg by remember { mutableStateOf<String?>(null) }
     var focusTick by remember { mutableIntStateOf(0) }
     val gridState = rememberLazyGridState()

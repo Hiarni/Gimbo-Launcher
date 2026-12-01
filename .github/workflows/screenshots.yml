@@ -1,0 +1,65 @@
+name: Screenshots
+
+# Rendert die README-Screenshots (Paparazzi, app/src/test/.../Shots.kt) und vergleicht sie mit docs/ und docs/en/.
+# Eigener Workflow neben „Build“: Releases warten nicht darauf und werden von einer Abweichung nicht aufgehalten.
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "app/**"
+      - "docs/*.png"
+      - "docs/en/*.png"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
+      - ".github/workflows/screenshots.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Neuer Push auf denselben Zweig: älteren Vergleich abbrechen
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vergleich:
+    name: Vergleich mit docs/
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Screenshots prüfen
+        run: ./gradlew :app:verifyPaparazziDebug --no-daemon
+
+      - name: Zusammenfassung
+        if: always()
+        run: |
+          f=app/build/shots/abweichungen.txt
+          {
+            echo "### Screenshots"
+            if [ -s "$f" ]; then
+              echo "Abweichungen (deutlich andere Pixel, Einzelpixel nicht gezählt):"; echo
+              sed 's/^/- /' "$f"; echo
+              echo "Bilder und Differenzbilder (rot = gezählt) im Artefakt **screenshots**."
+              echo "Gewollte Änderung: \`./gradlew :app:recordPaparazziDebug\` und die geänderten Bilder in docs/ committen."
+            else
+              echo "Alle README-Screenshots stimmen mit docs/ überein."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Bilder hochladen
+        if: always() && hashFiles('app/build/shots/abweichungen.txt') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: app/build/shots
+          retention-days: 7

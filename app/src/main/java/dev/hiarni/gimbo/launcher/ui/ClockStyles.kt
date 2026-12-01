@@ -126,17 +126,17 @@ internal fun rememberClockInfo(): ClockInfo {
         runCatching { androidx.core.content.ContextCompat.registerReceiver(app, receiver, filter, androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED) }
         onDispose { runCatching { app.unregisterReceiver(receiver) } }
     }
-    val now by produceState(System.currentTimeMillis(), zone, tick) {
+    val now by produceState(Shot.now ?: System.currentTimeMillis(), zone, tick) {
         while (true) {
             // Zeitzone jede Minute frisch bestimmen: manche Fernseher stellen sie nach dem Hochfahren erst spät oder ohne
             // Meldung um, oder fallen auf New York zurück (dann gilt die des Wetter-Orts, siehe ClockZone)
             if (ClockZone.apply(context)) zone++
-            val ms = System.currentTimeMillis()
+            val ms = Shot.now ?: System.currentTimeMillis()
             value = ms
             delay(60_000L - ms % 60_000L + 25L)
         }
     }
-    val is24 = remember(zone) { DateFormat.is24HourFormat(context) }
+    val is24 = remember(zone) { Shot.now != null || DateFormat.is24HourFormat(context) }
     return remember(now / 60_000L, is24, I18n.code, zone) { ClockInfo(now, is24) }
 }
 

@@ -3,6 +3,8 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    // Screenshot-Tests (nur Unit-Tests, nicht in der APK)
+    id("app.cash.paparazzi")
 }
 
 // Android
@@ -68,4 +70,37 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.savedstate:savedstate-ktx:1.2.1")
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
+    testImplementation("junit:junit:4.13.2")
+}
+
+// Unit-Tests nur für Debug: dort lassen sich die Screenshot-Haken (ui/Shot) setzen, im Release sind sie fest
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+}
+
+// Screenshot-Tests (app/src/test/.../Shots.kt), Vergleichsbilder sind die README-Bilder in docs/ und docs/en/:
+//   ./gradlew :app:verifyPaparazziDebug   vergleichen, bei Abweichung Fehler (Bilder und Differenzen in app/build/shots)
+//   ./gradlew :app:recordPaparazziDebug   neu aufnehmen, geänderte README-Bilder nach docs/ schreiben
+//   -Pshots.force=true                    alle README-Bilder schreiben, auch bei nur kleinen Abweichungen
+//   -Pshots.tolerance=<Pixel>             erlaubte Zahl deutlich abweichender Pixel je Bild
+// Der Bildvergleich (ShotHandler) braucht java.awt aus dem JDK, das Android sonst beim Kompilieren ausblendet
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    if (name.endsWith("UnitTestKotlin")) compilerOptions.noJdk.set(false)
+}
+tasks.withType<Test>().configureEach {
+    // Paparazzis eigener Bilderordner bleibt leer, muss für das Plugin aber vorhanden sein
+    file("src/test/snapshots").mkdirs()
+    val docs = rootProject.layout.projectDirectory.dir("docs")
+    inputs.files(fileTree(docs) { include("*.png", "en/*.png") }).withPropertyName("shotReferences").withPathSensitivity(PathSensitivity.RELATIVE)
+    // Gleiche Uhrzeit und Datumsformate auf jedem Rechner (GitHub läuft auf UTC und Englisch)
+    jvmArgs("-Duser.timezone=Europe/Berlin", "-Duser.language=de", "-Duser.country=DE", "-Dfile.encoding=UTF-8")
+    systemProperty("gimbo.shots.docs", docs.asFile.path)
+    val shots = layout.buildDirectory.dir("shots").get().asFile
+    systemProperty("gimbo.shots.out", shots.path)
+    doFirst { delete(shots) }
+    providers.gradleProperty("shots.force").orNull?.let { systemProperty("gimbo.shots.force", it) }
+    providers.gradleProperty("shots.tolerance").orNull?.let { systemProperty("gimbo.shots.tolerance", it) }
+    // Meldung bei Abweichung vollständig zeigen, „Screenshot …“-Zeilen des Tests durchreichen
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    addTestOutputListener { _, event -> if (event.message.startsWith("Screenshot")) logger.lifecycle(event.message.trimEnd()) }
 }
