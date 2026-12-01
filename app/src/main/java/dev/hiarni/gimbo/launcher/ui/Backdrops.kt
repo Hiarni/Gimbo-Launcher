@@ -26,7 +26,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.util.lerp
 import dev.hiarni.gimbo.launcher.Backdrop
 import dev.hiarni.gimbo.launcher.Weather
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.cos
@@ -467,11 +470,25 @@ internal object Daytime {
 
 // --- Rechnen ---
 
-internal class SceneFrame(private val w: Int, private val h: Int) {
-    private val bitmap: Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-    val image: ImageBitmap = bitmap.asImageBitmap()
-    private val canvas = android.graphics.Canvas(bitmap)
+internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int = 1) {
+    // Zwei Puffer für den animierten Hintergrund: gerechnet wird in den einen, gezeigt der andere. So läuft das Rechnen
+    // (auf schwachen Fernsehern rund 30 ms je Bild) nicht auf dem Haupt-Thread und die Bedienung bleibt flüssig.
+    private val bitmaps = List(buffers) { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }
+    private val images = bitmaps.map { it.asImageBitmap() }
+    private val canvases = bitmaps.map { android.graphics.Canvas(it) }
+    private var next = 0
+    private var canvas = canvases[0]
+    val image: ImageBitmap get() = images[0]
     private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.DITHER_FLAG)
+
+    // In den nächsten freien Puffer rechnen und ihn zurückgeben (nur aus einem Thread nacheinander aufrufen)
+    fun renderNext(scene: Scene, t: Float): ImageBitmap {
+        val i = next
+        next = (next + 1) % bitmaps.size
+        canvas = canvases[i]
+        render(scene, t)
+        return images[i]
+    }
 
     fun render(scene: Scene, t: Float) {
         val phase = t * 2f * PI.toFloat()
@@ -537,7 +554,7 @@ private class StarPoints {
 // etwa 10–15-mal pro Sekunde (jedes Bild zwingt den ganzen Bildschirm zum Neuzeichnen), auch während eines Übergangs.
 @Composable
 internal fun SceneBackground(target: Scene, animate: Boolean = true) {
-    val frame = remember { SceneFrame(320, 180) }
+    val frame = remember { SceneFrame(320, 180, buffers = 2) }
     val stars = remember { StarPoints() }
     var from by remember { mutableStateOf(target) }
     var to by remember { mutableStateOf(target) }
@@ -574,10 +591,19 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
             }
         }
     }
+    // Himmel und Flächen abseits des Haupt-Threads rechnen, jeweils das neueste fertige Bild zeigen
+    // Das erste Bild sofort (einmalig auf dem Haupt-Thread), damit beim Start nichts Schwarzes aufblitzt
+    var shown by remember { mutableStateOf(frame.renderNext(target, 0f)) }
+    LaunchedEffect(frame) {
+        androidx.compose.runtime.snapshotFlow { Triple(mix(from, to, blend), t, blend) }
+            .conflate()
+            .collect { (scene, time, _) ->
+                shown = withContext(Dispatchers.Default) { frame.renderNext(scene, time) }
+            }
+    }
     Canvas(Modifier.fillMaxSize().graphicsLayer()) {
         val scene = mix(from, to, blend)
-        frame.render(scene, t)
-        drawImage(frame.image, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Low)
+        drawImage(shown, dstSize = IntSize(size.width.toInt(), size.height.toInt()), filterQuality = FilterQuality.Low)
         if (scene.stars > 0.02f) {
             stars.update(size.width, size.height)
             val dot = (size.minDimension / 540f).coerceAtLeast(1f)

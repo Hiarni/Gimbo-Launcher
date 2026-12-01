@@ -12,6 +12,29 @@
 
 </div>
 
+## 1.23.5
+
+- Much smoother on Fire TV televisions: the moving background is no longer calculated on the main thread (on the Xiaomi every frame stuttered before, now none does)
+- Thorough bug hunt: apps opened with a remote button or Alexa stay open, continue watching no longer loses entries on network problems, the Home bridge respects HDMI-CEC
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Smoothness-10B981?style=flat-square" alt="Smoothness"></picture> | The moving background took about 30 ms per frame on the main thread; it is now calculated alongside, navigation and animation stay smooth |
+| <picture><img src="https://img.shields.io/badge/Home_button-3B82F6?style=flat-square" alt="Home button"></picture> | Opening an app with a remote button (e.g. Netflix) or Alexa while the overlay after Home is showing no longer gets pulled back by Gimbo after 5 seconds |
+| <picture><img src="https://img.shields.io/badge/Home_button-3B82F6?style=flat-square" alt="Home button"></picture> | If the TV is woken by Cast or Alexa with an app, it stays in front; boot, power-on and update checks no longer interfere with each other |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | Plex no longer signs out when the internet is down; Kodi and Jellyfin no longer lose series or next episodes when a request fails |
+| <picture><img src="https://img.shields.io/badge/Clock-14B8A6?style=flat-square" alt="Clock"></picture> | People who really live in New York keep their time; no foreign time zone with weather switched off; weekdays and digits independent of time zone and system language |
+| <picture><img src="https://img.shields.io/badge/Ambient_mode-EC4899?style=flat-square" alt="Ambient mode"></picture> | Your own background photo moves with burn-in protection, and the slideshow never shows the previous title's picture with a new one |
+| <picture><img src="https://img.shields.io/badge/Navigation-F59E0B?style=flat-square" alt="Navigation"></picture> | Rows work again with Arabic or Hebrew as system language; Japanese and Chinese texts in choice buttons at full size; long toggle texts are no longer cut off |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-8B5CF6?style=flat-square" alt="Home bridge"></picture> | If another device wakes the TV via HDMI-CEC, its input stays; anyone already using the TV home screen after power-on is no longer switched to the stick |
+
+</details>
+
 ## 1.23.4
 
 - After restarting the stick and the TV Gimbo reliably comes to the front, and the Home bridge also switches the TV to the stick after booting

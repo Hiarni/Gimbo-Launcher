@@ -99,9 +99,11 @@ object Plex {
         var server = account.server
         var token = account.serverToken
         var result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", token)
+        var plexUnreachable = false
         if (result.first == -1 || result.first == 401) {
             // Server unter anderer Adresse oder neuer Server-Token: über plex.tv nachschlagen (lokale Verbindungen zuerst)
             val known = servers(context, account.token)
+            plexUnreachable = known == null
             val other = known?.firstOrNull { it.machineId == account.machineId }
             if (known != null && other == null && result.first == 401) {
                 // plex.tv antwortet und kennt den Server nicht mehr (Konto abgemeldet oder Zugriff entzogen);
@@ -119,6 +121,8 @@ object Plex {
             }
         }
         if (result.first == 401) {
+            // plex.tv nicht erreichbar (z. B. Internet weg, Heimnetz läuft): nicht abmelden, später erneut versuchen
+            if (plexUnreachable) return@withContext null
             signOut(context)
             return@withContext emptyList()
         }

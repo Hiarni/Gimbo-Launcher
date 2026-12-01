@@ -399,7 +399,7 @@ fun ToggleRow(title: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .height(62.dp)
+            .heightIn(min = 62.dp)
             .rememberedFocus("toggle:$title")
             .clip(RowShape)
             .background(lerp(Color.White.copy(alpha = 0.045f), Color.White, p))
@@ -464,7 +464,11 @@ private fun ChoiceLabel(label: String, color: Color) {
         contentAlignment = Alignment.Center,
     ) {
         val maxW = constraints.maxWidth
-        val words = remember(label) { label.split(' ').filter { it.isNotEmpty() } }
+        val words = remember(label) {
+            // Ohne Leerzeichen geschriebene Schriften (Japanisch, Chinesisch, Koreanisch) brechen zwischen Zeichen um
+            if (label.any { it.code in 0x3000..0x9FFF || it.code in 0xAC00..0xD7AF || it.code in 0xFF00..0xFFEF }) emptyList()
+            else label.split(' ').filter { it.isNotEmpty() }
+        }
         val scale = remember(label, maxW) {
             val steps = floatArrayOf(1f, 0.92f, 0.85f, 0.78f, 0.72f, 0.66f)
             steps.firstOrNull { f ->

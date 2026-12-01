@@ -12,6 +12,29 @@
 
 </div>
 
+## 1.23.5
+
+- Deutlich flüssiger auf Fire-TV-Fernsehern: Der bewegte Hintergrund wird nicht mehr auf dem Haupt-Thread gerechnet (auf dem Xiaomi vorher jedes Bild ruckelig, jetzt keines)
+- Gründliche Fehlersuche: Apps per Fernbedienungstaste oder Alexa bleiben offen, Weiterschauen verliert bei Netzproblemen keine Einträge mehr, Home-Brücke achtet auf HDMI-CEC
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Fl%C3%BCssig-10B981?style=flat-square" alt="Flüssig"></picture> | Der bewegte Hintergrund brauchte auf dem Haupt-Thread rund 30 ms je Bild; jetzt wird er nebenher gerechnet, Bedienung und Animation bleiben flüssig |
+| <picture><img src="https://img.shields.io/badge/Home--Taste-3B82F6?style=flat-square" alt="Home-Taste"></picture> | Startet man während der Einblendung nach Home eine App per Fernbedienungstaste (z. B. Netflix) oder Alexa, holt Gimbo sie nicht mehr nach 5 Sekunden zurück |
+| <picture><img src="https://img.shields.io/badge/Home--Taste-3B82F6?style=flat-square" alt="Home-Taste"></picture> | Wird der Fernseher per Cast oder Alexa mit einer App geweckt, bleibt sie vorne; Hochfahren, Einschalten und Updates stören sich bei der Prüfung nicht mehr gegenseitig |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Plex meldet sich bei einem Internetausfall nicht mehr ab; Kodi und Jellyfin verlieren bei einem fehlgeschlagenen Abruf keine Serien oder nächsten Folgen mehr |
+| <picture><img src="https://img.shields.io/badge/Uhr-14B8A6?style=flat-square" alt="Uhr"></picture> | Wer wirklich in New York lebt, behält seine Zeit; mit ausgeschaltetem Wetter keine fremde Zeitzone; Wochentage und Ziffern unabhängig von Zeitzone und Systemsprache |
+| <picture><img src="https://img.shields.io/badge/Ruhemodus-EC4899?style=flat-square" alt="Ruhemodus"></picture> | Ein eigenes Hintergrundfoto wandert mit dem Einbrennschutz mit, und die Diashow zeigt zu einem neuen Titel nie das Bild des vorigen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-F59E0B?style=flat-square" alt="Bedienung"></picture> | Mit arabischer oder hebräischer Systemsprache lassen sich Reihen wieder bedienen; japanische und chinesische Texte in Auswahlknöpfen in voller Größe; lange Schalter-Texte werden nicht abgeschnitten |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-8B5CF6?style=flat-square" alt="Home-Brücke"></picture> | Weckt ein anderes Gerät den Fernseher per HDMI-CEC, bleibt dessen Eingang; wer nach dem Einschalten schon auf der Startseite bedient, wird nicht mehr zum Stick umgeschaltet |
+
+</details>
+
 ## 1.23.4
 
 - Nach einem Neustart von Stick und Fernseher kommt Gimbo zuverlässig nach vorne, und die Home-Brücke schaltet den Fernseher auch nach dem Hochfahren auf den Stick

@@ -119,6 +119,7 @@ object HomeOverlay {
             setViewTreeLifecycleOwner(lifecycle)
             setViewTreeSavedStateRegistryOwner(lifecycle)
             setContent {
+                dev.hiarni.gimbo.launcher.ui.LeftToRight {
                 LauncherScreen(
                     config = config.value,
                     weather = weather.value,
@@ -135,6 +136,7 @@ object HomeOverlay {
                     animateIntro = false,
                     onOpenHomeSheet = { sheet -> openInLauncher(app, sheet) },
                 )
+                }
             }
         }
         compose = view

@@ -229,8 +229,9 @@ open class MediaServerClient(
             }
             old.second
         } ?: return@withContext null
-        val nextUp = getItems("${account.server}/Shows/NextUp?userId=${account.userId}&UserId=${account.userId}&Limit=$limit&EnableResumable=false$fields", auth).second
-            ?: JSONArray()
+        // Fehlt „Nächste Folge“ wegen eines Fehlers, alte Reihe behalten statt sie ohne diese Einträge zu speichern
+        val next = getItems("${account.server}/Shows/NextUp?userId=${account.userId}&UserId=${account.userId}&Limit=$limit&EnableResumable=false$fields", auth)
+        val nextUp = next.second ?: if (next.first == 404) JSONArray() else return@withContext null
 
         val result = ArrayList<MediaItem>()
         val seenSeries = HashSet<String>()

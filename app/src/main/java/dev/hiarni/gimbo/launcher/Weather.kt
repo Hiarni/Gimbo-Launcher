@@ -44,8 +44,10 @@ data class Weather(
                 when {
                     d.date == today -> d.copy(label = tr("Heute", "Today"))
                     d.date.isNotEmpty() -> runCatching {
-                        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(d.date)!!
-                        d.copy(label = SimpleDateFormat("EE", I18n.locale).format(date).trimEnd('.'))
+                        // Beide in UTC: reines Datum, unabhängig von der (von ClockZone kurz umgestellten) Zeitzone
+                        val utc = java.util.TimeZone.getTimeZone("UTC")
+                        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = utc }.parse(d.date)!!
+                        d.copy(label = SimpleDateFormat("EE", I18n.locale).apply { timeZone = utc }.format(date).trimEnd('.'))
                     }.getOrDefault(d)
                     else -> d
                 }
@@ -184,7 +186,7 @@ object WeatherRepository {
         val json = prefs.getString(KEY_JSON, null) ?: return null
         val time = prefs.getLong(KEY_TIME, 0L)
         if (System.currentTimeMillis() - time > 6 * 60 * 60 * 1000L) return null
-        return runCatching { parse(json, time, id) }.getOrNull()?.also { ClockZone.remember(context, it.zoneId) }
+        return runCatching { parse(json, time, id) }.getOrNull()
     }
 
     suspend fun fetch(context: Context, place: WeatherPlace, fahrenheit: Boolean): Weather? = withContext(Dispatchers.IO) {
@@ -198,7 +200,6 @@ object WeatherRepository {
                 .putLong(KEY_TIME, now)
                 .putString(KEY_ID, id)
                 .apply()
-            ClockZone.remember(context, weather.zoneId)
             weather
         }.getOrNull()
     }
@@ -250,8 +251,9 @@ object WeatherRepository {
         val sunsets = daily.optJSONArray("sunset")
 
         val locale = I18n.locale
-        val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val dayFormat = SimpleDateFormat("EE", locale)
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val isoFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = utc }
+        val dayFormat = SimpleDateFormat("EE", locale).apply { timeZone = utc }
 
         fun clock(arr: org.json.JSONArray?, i: Int): String? =
             arr?.optString(i)?.substringAfter('T', "")?.take(5)?.takeIf { it.length == 5 }

@@ -654,13 +654,13 @@ internal fun BackdropSwatch(b: Backdrop, active: Boolean) {
         .size(width = 56.dp, height = 32.dp)
         .clip(shape)
         .border(if (active) 2.dp else 1.dp, Color.White.copy(alpha = if (active) 0.9f else 0.12f), shape)
-    val scene = when (b) {
+    val scene = androidx.compose.runtime.remember(b) { when (b) {
         Backdrop.Follow -> Scenes.accent(Color(0xFF8E4FD6), Color(0xFF0A8FD8))
         Backdrop.Tageszeit -> Daytime.scene(null, java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 17); set(java.util.Calendar.MINUTE, 55) })
         Backdrop.Schlicht -> null
         Backdrop.Bild -> null
         else -> Scenes.of(b)
-    }
+    } }
     if (scene != null) {
         SceneSwatch(scene, modifier)
     } else {

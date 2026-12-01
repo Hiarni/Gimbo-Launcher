@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityEvent
 class BridgeService : AccessibilityService() {
     @Volatile private var foreground: ComponentName? = null
     private var lastHome = 0L
+    private var homeTaken = false
     private val activities = HashMap<ComponentName, Boolean>()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -19,7 +20,7 @@ class BridgeService : AccessibilityService() {
     private val screenOn = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
             when (intent.action) {
-                android.content.Intent.ACTION_SCREEN_ON -> switchToStick()
+                android.content.Intent.ACTION_SCREEN_ON -> switchToStick(booting = SystemClock.elapsedRealtime() < BOOT_WINDOW_MS)
                 android.content.Intent.ACTION_SCREEN_OFF -> awake = 0L   // geplantes Umschalten verwerfen
             }
         }
@@ -63,7 +64,11 @@ class BridgeService : AccessibilityService() {
                 // Direkt nach dem Hochfahren stand die Startseite oft schon, bevor die Bedienungshilfe lief, und es kam keine
                 // Fenster-Meldung: dann gilt „unbekannt“ beim Hochfahren als Startseite (der Fernseher startet immer dort)
                 val front = foreground?.packageName
-                if (home != null && (front == home || (front == null && booting))) Bridge.openInput(this)
+                // Unbekannt nur dann wie die Startseite behandeln, wenn auch kein anderer Eingang läuft: weckt z. B. eine
+                // Konsole den Fernseher per HDMI-CEC, startet er auf deren Eingang, und der bleibt
+                val input = InputWatch.current
+                val otherInput = input != null && Bridge.config(this).inputId?.let { !Bridge.sameInput(this, input, it) } ?: false
+                if (home != null && (front == home || (front == null && booting && !otherInput))) Bridge.openInput(this)
             }, delay)
         }
     }
@@ -81,10 +86,16 @@ class BridgeService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        // Wer selbst Home drückt, will dorthin: geplantes Umschalten zum Stick verwerfen
-        if (event.keyCode == KeyEvent.KEYCODE_HOME) awake = 0L
-        if (event.keyCode != KeyEvent.KEYCODE_HOME || !forwarding()) return false
-        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+        // Wer selbst Home drückt oder auf der Startseite schon bedient, will dort bleiben: geplantes Umschalten verwerfen
+        // (Lautstärke, Stumm und Ein/Aus zählen nicht)
+        if (event.action == KeyEvent.ACTION_DOWN && event.keyCode !in PASSIVE_KEYS) awake = 0L
+        if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
+        // Loslassen und Wiederholungen wie das erste Drücken behandeln: sonst ginge ein halbes Home an das System,
+        // wenn sich der Vordergrund dazwischen ändert (z. B. beim zweiten Drücken eines Doppel-Home)
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return homeTaken
+        homeTaken = forwarding()
+        if (!homeTaken) return false
+        run {
             val now = SystemClock.uptimeMillis()
             if (now - lastHome < DOUBLE_PRESS_MS) {
                 lastHome = 0L
@@ -119,5 +130,9 @@ class BridgeService : AccessibilityService() {
     companion object {
         private const val DOUBLE_PRESS_MS = 450L
         private const val BOOT_WINDOW_MS = 3 * 60_000L
+        private val PASSIVE_KEYS = setOf(
+            KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_MUTE,
+            KeyEvent.KEYCODE_POWER, KeyEvent.KEYCODE_TV_POWER, KeyEvent.KEYCODE_WAKEUP, KeyEvent.KEYCODE_SLEEP,
+        )
     }
 }

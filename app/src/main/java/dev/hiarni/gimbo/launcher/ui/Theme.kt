@@ -39,3 +39,12 @@ object Palette {
     val TextFaint = Color(0x66F4F5F8)
     val Neutral = Color(0xFF3A3F55)
 }
+
+// Gimbo ist immer links nach rechts aufgebaut (Reihen, Pfeile und Randprüfungen der Steuerkreuz-Navigation)
+@androidx.compose.runtime.Composable
+fun LeftToRight(content: @androidx.compose.runtime.Composable () -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+        content = content,
+    )
+}

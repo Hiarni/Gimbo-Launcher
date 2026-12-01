@@ -39,7 +39,16 @@ class MainActivity : ComponentActivity() {
 
     private var config by mutableStateOf(LauncherConfig(emptyList()))
     private var homeSetupMissing by mutableStateOf(false)
-    private var weather by mutableStateOf<Weather?>(null)
+    private val weatherState = mutableStateOf<Weather?>(null)
+    // Gültige Wetterdaten des eingestellten Orts liefern auch die Zeitzone für die Uhr (siehe ClockZone)
+    private var weather: Weather?
+        get() = weatherState.value
+        set(value) {
+            weatherState.value = value
+            if (value != null && config.weatherEnabled && value.id == WeatherRepository.idOf(config.weatherPlace, config.fahrenheit)) {
+                ClockZone.remember(this, value.zoneId)
+            }
+        }
     private var resumeCount by mutableIntStateOf(0)
 
     private var online by mutableStateOf(true)
@@ -135,6 +144,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         weather = WeatherRepository.cached(this, config.weatherPlace, config.fahrenheit)
+        if (!config.weatherEnabled) ClockZone.forget(this)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -152,6 +162,7 @@ class MainActivity : ComponentActivity() {
         val lastId = AppLauncher.lastTileId(this)
 
         setContent {
+            dev.hiarni.gimbo.launcher.ui.LeftToRight {
             LauncherScreen(
                 config = config,
                 weather = weather?.takeIf {
@@ -166,6 +177,7 @@ class MainActivity : ComponentActivity() {
                     val reload = it.language != config.language || it.rowOff != config.rowOff
                     config = it
                     TileStore.save(this, it)
+                    if (!it.weatherEnabled) ClockZone.forget(this)
                     if (reload) lifecycleScope.launch { refreshShelves() }
                     if (placeChanged) {
                         weather = WeatherRepository.cached(this, it.weatherPlace, it.fahrenheit)
@@ -198,6 +210,7 @@ class MainActivity : ComponentActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 },
             )
+            }
         }
     }
 

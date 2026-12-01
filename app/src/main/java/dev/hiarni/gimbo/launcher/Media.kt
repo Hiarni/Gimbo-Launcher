@@ -104,7 +104,7 @@ object MediaImages {
 
     fun peek(url: String): Bitmap? = cache.get(url)
 
-    fun peekBackdrop(url: String, blur: Int): Bitmap? = cache.get("soft$blur:$url")
+    fun peekBackdrop(url: String, blur: Int): Bitmap? = if (blur <= 0) cache.get(url) else cache.get("soft$blur:$url")
 
     fun put(url: String, bitmap: Bitmap) {
         cache.put(url, bitmap)
@@ -128,7 +128,7 @@ object MediaImages {
         val key = "soft$blur:$url"
         cache.get(key)?.let { return it }
         val sharp = image(context, url) ?: return null
-        if (blur <= 0) return sharp.also { cache.put(key, it) }
+        if (blur <= 0) return sharp   // liegt schon unter der Adresse im Speicher, nicht doppelt ablegen
         return withContext(Dispatchers.Default) {
             runCatching { TileImages.soften(sharp, width = 960, radius = blur, passes = 2) }.getOrDefault(sharp)
         }.also {

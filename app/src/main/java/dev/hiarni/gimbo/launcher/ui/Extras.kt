@@ -152,6 +152,15 @@ internal fun AmbientLayer(
             dev.hiarni.gimbo.launcher.AmbientBackground.Hintergrund -> Box(Modifier.fillMaxSize().graphicsLayer {
                 this.alpha = 0.55f * brightness
                 compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                if (wander) {
+                    // Wie bei der Diashow: auch ein eigenes Foto steht sonst stundenlang still (Einbrennen bei OLED)
+                    val t = time.value / 1000f
+                    val s = 1.1f + 0.04f * kotlin.math.sin(t * TAU / 89f + phase[4])
+                    scaleX = s
+                    scaleY = s
+                    translationX = size.width * 0.025f * kotlin.math.sin(t * TAU / 113f + phase[5])
+                    translationY = size.height * 0.02f * kotlin.math.sin(t * TAU / 101f + phase[4])
+                }
             }) {
                 BackdropLayer(config, null, weather)
             }
@@ -236,6 +245,8 @@ private fun AmbientSlide(
     val context = androidx.compose.ui.platform.LocalContext.current
     val first = (item.backdropUrl ?: item.thumbUrl)?.let(dev.hiarni.gimbo.launcher.MediaImages::peek)?.asImageBitmap()
     val image by produceState(first, item) {
+        // Neues Dia: sofort das passende (oder gar kein) Bild, nie das des vorigen Titels unter neuem Logo
+        value = first
         val url = item.backdropUrl ?: item.thumbUrl ?: return@produceState
         // erst sofort das vorhandene (evtl. kleine Karten-)Bild, dann in voller Breite
         dev.hiarni.gimbo.launcher.MediaImages.image(context, url)?.let { value = it.asImageBitmap() }

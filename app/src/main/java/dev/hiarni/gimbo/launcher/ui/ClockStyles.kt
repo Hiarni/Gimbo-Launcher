@@ -76,8 +76,8 @@ internal class ClockInfo(val now: Long, is24: Boolean) {
     private val locale = I18n.locale
     val hour24 = cal.get(Calendar.HOUR_OF_DAY)
     val minute = cal.get(Calendar.MINUTE)
-    val hh: String = if (is24) "%02d".format(hour24) else ((hour24 + 11) % 12 + 1).toString()
-    val mm: String = "%02d".format(minute)
+    val hh: String = if (is24) "%02d".format(java.util.Locale.ROOT, hour24) else ((hour24 + 11) % 12 + 1).toString()
+    val mm: String = "%02d".format(java.util.Locale.ROOT, minute)
     val time = "$hh:$mm"
     val weekday: String = SimpleDateFormat("EEEE", locale).format(Date(now))
     val weekdayShort: String = SimpleDateFormat("EE", locale).format(Date(now)).trimEnd('.')

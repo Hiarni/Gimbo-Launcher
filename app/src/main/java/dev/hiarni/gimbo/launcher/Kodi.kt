@@ -105,17 +105,19 @@ object Kodi {
             JSONObject().put("filter", filter).put("sort", sort).put("limits", limits)
                 .put("properties", JSONArray(listOf("title", "showtitle", "season", "episode", "resume", "art", "lastplayed"))),
         )
+        // Kamen die Folgen nicht (z. B. Zeitüberschreitung), nicht nur mit Filmen speichern: alte Reihe behalten
+        if (episodes.first != 200) return@withContext null
         val items = ArrayList<Pair<String, MediaItem>>()
         movies.second?.optJSONObject("result")?.optJSONArray("movies")?.let { a ->
             for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                items += o.optString("lastplayed") to toItem(account, o, "movie")
+                val o = a.optJSONObject(i) ?: continue
+                runCatching { toItem(account, o, "movie") }.getOrNull()?.let { items += o.optString("lastplayed") to it }
             }
         }
         episodes.second?.optJSONObject("result")?.optJSONArray("episodes")?.let { a ->
             for (i in 0 until a.length()) {
-                val o = a.getJSONObject(i)
-                items += o.optString("lastplayed") to toItem(account, o, "episode")
+                val o = a.optJSONObject(i) ?: continue
+                runCatching { toItem(account, o, "episode") }.getOrNull()?.let { items += o.optString("lastplayed") to it }
             }
         }
         items.sortedByDescending { it.first }.map { it.second }.take(limit)

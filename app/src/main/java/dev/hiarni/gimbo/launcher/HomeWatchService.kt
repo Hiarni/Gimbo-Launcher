@@ -80,6 +80,8 @@ class HomeWatchService : Service() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(screenOn) }
+        main.removeCallbacks(pendingHome)
+        main.removeCallbacks(instantHome)
         running = false
         RemoteHome.stop()
         process?.destroy()
@@ -161,18 +163,30 @@ class HomeWatchService : Service() {
                 else -> main.postDelayed(pendingHome, APP_HOME_DELAY_MS)
             }
         } else {
-            if (!line.contains(packageName)) main.removeCallbacks(pendingHome)
             // Eine App (oder unser HDMI-Bild) startet: Launcher nicht mehr hinterherholen. Interne Starts der
             // Amazon-Startseite und unser eigener Launcher-Start zählen nicht, sonst bliebe man dort hängen.
-            val cmp = CMP.find(line) ?: return
+            val cmp = CMP.find(line)
+            if (cmp == null) {
+                if (!line.contains(packageName)) main.removeCallbacks(pendingHome)
+                return
+            }
             val pkg = cmp.groupValues[1]
+            if (pkg != packageName && pkg != AMAZON_LAUNCHER) main.removeCallbacks(pendingHome)
             lastStartedPkg = pkg
             val ownLauncher = pkg == packageName && cmp.groupValues[2].endsWith(".MainActivity")
             if (!ownLauncher && pkg != AMAZON_LAUNCHER) {
                 lastForeignStart = SystemClock.uptimeMillis()
-                // Liegt die Einblendung offen und wurde darin nichts gewählt, kann der Start nicht vom Nutzer
-                // kommen (z. B. ein Dienst im Hintergrund): dann den Launcher trotzdem holen
-                main.post { if (!HomeOverlay.isShowing || HomeOverlay.launching) cancelLauncherAfterHome() }
+                // Liegt die Einblendung offen und wurde darin nichts gewählt, kommt ein Start meist von einem Dienst im
+                // Hintergrund: dann den Launcher trotzdem holen. Ein App-Start als App (Netflix-Taste der Fernbedienung,
+                // Alexa „öffne …“) kommt dagegen vom Nutzer: dann bleibt die App und die Einblendung geht weg.
+                val userStart = line.contains("category.LAUNCHER") || line.contains("category.LEANBACK_LAUNCHER")
+                main.post {
+                    if (!HomeOverlay.isShowing || HomeOverlay.launching) cancelLauncherAfterHome()
+                    else if (userStart) {
+                        cancelLauncherAfterHome()
+                        HomeOverlay.hideSoon(0L)
+                    }
+                }
             }
         }
     }
@@ -298,24 +312,30 @@ class HomeWatchService : Service() {
         // Gimbo nach vorne holen, wenn die Amazon-Startseite vorne ist (nach Aufwachen oder Hochfahren). Läuft eine
         // andere App, bleibt sie; ist Gimbo schon da oder läuft gerade der Home-Ablauf mit Einblendung, nichts tun.
         // Mehrere Blicke, weil sich die Amazon-Startseite nach dem Hochfahren oft noch einmal nach vorne schiebt.
+        // Mehrere Abläufe (Hochfahren, Einschalten, Update) laufen nebeneinander; erst eine laufende App beendet alle.
         fun ensureFront(context: Context, delays: LongArray, unknownOpens: Boolean = false) {
             val app = context.applicationContext
             val stamp = SystemClock.uptimeMillis()
-            frontCheck = stamp
+            val gen = frontGen
             for (d in delays) {
                 mainHandler.postDelayed({
-                    if (frontCheck != stamp || MainActivity.visible || HomeOverlay.isShowing) return@postDelayed
+                    if (frontGen != gen || MainActivity.visible || HomeOverlay.isShowing) return@postDelayed
+                    // Seit dem Anlass ist eine App gestartet (z. B. per Cast oder Alexa geweckt): sie bleibt
+                    if (lastForeignStart > stamp) {
+                        frontGen++
+                        return@postDelayed
+                    }
                     // Meldet das System Gimbo als vorne, obwohl es nicht sichtbar ist, ist das veraltet: wie unbekannt
                     val top = topPackage(app)?.takeIf { it != app.packageName }
                     when {
                         top == AMAZON_LAUNCHER || (top == null && unknownOpens) -> openLauncher(app)
-                        top != null -> frontCheck = 0L   // eine App läuft: in Ruhe lassen
+                        top != null -> frontGen++   // eine App läuft: in Ruhe lassen
                     }
                 }, d)
             }
         }
 
-        @Volatile private var frontCheck = 0L
+        @Volatile private var frontGen = 0
 
         // In der Einblendung wurde etwas gewählt, das selbst startet: kein Launcher-Start mehr hinterher
         fun cancelLauncherAfterHome() {

@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# Zwei Pushes kurz nacheinander: nacheinander laufen lassen, sonst legen beide dasselbe Release an
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest

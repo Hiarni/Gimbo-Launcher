@@ -1,12 +1,14 @@
 package dev.hiarni.gimbo.launcher
 
 import android.content.Context
+import android.provider.Settings
 import java.util.TimeZone
 
 // Zeitzone für Gimbos Uhr. Normalerweise die des Systems. Manche Fire-TV-Fernseher (Xiaomi, Fire OS 8) fallen aber nach
 // jedem Neustart auf ihre Werkseinstellung New York zurück und lassen sich in den Einstellungen nicht umstellen. Steht
 // das System auf so einer Werkseinstellung und liegt der Wetter-Ort in einer anderen Zeitzone, nimmt Gimbo die des
-// Wetter-Orts (kommt von Open-Meteo mit den Wetterdaten).
+// Wetter-Orts (kommt von Open-Meteo mit den Wetterdaten). Wer wirklich in New York lebt, behält seine Zeit: Fire OS merkt
+// sich die eingestellte Zone zusätzlich unter „notifiedTimeZone“; nur wenn die abweicht, gilt es als Rücksprung.
 object ClockZone {
     private const val PREFS = "clock"
     private const val KEY_PLACE = "place_zone"
@@ -23,6 +25,14 @@ object ClockZone {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_PLACE, id).apply()
     }
 
+    // Wetter aus: keine Zone eines Wetter-Orts mehr verwenden
+    fun forget(context: Context) {
+        if (placeZone == null && loaded) return
+        placeZone = null
+        loaded = true
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_PLACE).apply()
+    }
+
     // Zeitzone für Gimbo setzen (frisch vom System gelesen). Ergebnis: ob sie sich geändert hat.
     fun apply(context: Context): Boolean {
         if (!loaded) {
@@ -34,7 +44,10 @@ object ClockZone {
         TimeZone.setDefault(null)
         val system = TimeZone.getDefault().id
         val place = placeZone
-        if (system in FACTORY && place != null && place != system) TimeZone.setDefault(TimeZone.getTimeZone(place))
+        if (system in FACTORY && place != null && place != system) {
+            val noted = runCatching { Settings.Global.getString(context.contentResolver, "notifiedTimeZone") }.getOrNull()
+            if (noted.isNullOrBlank() || noted != system) TimeZone.setDefault(TimeZone.getTimeZone(place))
+        }
         return TimeZone.getDefault().id != before
     }
 }
