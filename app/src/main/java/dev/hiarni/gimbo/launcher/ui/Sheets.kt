@@ -1397,5 +1397,5 @@ fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) 
 // Feine Trennlinie zwischen Gruppen einer Einstellungsseite
 @Composable
 private fun SheetDivider() {
-    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 2.dp).height(1.dp).background(Color.White.copy(alpha = 0.08f)))
+    Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp).height(1.dp).background(Color.White.copy(alpha = 0.08f)))
 }
