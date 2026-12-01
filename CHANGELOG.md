@@ -17,7 +17,7 @@
 - Zurück aus einer App landet sofort wieder in Gimbo statt auf der Amazon-Startseite (z. B. aus Jellyfin oder den Fire-TV-Einstellungen)
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
 
 <br>
 
