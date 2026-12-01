@@ -12,6 +12,22 @@
 
 </div>
 
+## 1.23.4
+
+- Nach einem Neustart von Stick und Fernseher kommt Gimbo zuverlässig nach vorne, und die Home-Brücke schaltet den Fernseher auch nach dem Hochfahren auf den Stick
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-2.svg" alt="2 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Hochfahren-F59E0B?style=flat-square" alt="Hochfahren"></picture> | Nach einem Neustart hielt sich Gimbo noch für „vorne“, weil der Stick den Stand von vor dem Neustart meldete; jetzt zählt nur, was seit dem Hochfahren vorne war |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-8B5CF6?style=flat-square" alt="Home-Brücke"></picture> | Stand die Startseite des Fernsehers schon, bevor die Brücke lief, schaltete sie nach dem Hochfahren nicht auf den Stick |
+
+</details>
+
 ## 1.23.3
 
 - Richtige Uhrzeit auch auf Fernsehern, die nach jedem Neustart auf die Zeitzone New York zurückfallen (z. B. Xiaomi mit Fire OS 8): Gimbo nimmt dann die Zeitzone des Wetter-Orts

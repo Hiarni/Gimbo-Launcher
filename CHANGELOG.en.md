@@ -12,6 +12,22 @@
 
 </div>
 
+## 1.23.4
+
+- After restarting the stick and the TV Gimbo reliably comes to the front, and the Home bridge also switches the TV to the stick after booting
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-2.svg" alt="2 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Boot-F59E0B?style=flat-square" alt="Boot"></picture> | After a restart Gimbo still thought it was in front because the stick reported the state from before the restart; now only what was in front since booting counts |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-8B5CF6?style=flat-square" alt="Home bridge"></picture> | If the TV home screen was already showing before the bridge started, it did not switch to the stick after booting |
+
+</details>
+
 ## 1.23.3
 
 - Correct time even on TVs that fall back to the New York time zone after every restart (e.g. Xiaomi with Fire OS 8): Gimbo then uses the time zone of the weather location

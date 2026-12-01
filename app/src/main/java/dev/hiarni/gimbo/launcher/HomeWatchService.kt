@@ -277,7 +277,9 @@ class HomeWatchService : Service() {
                 runCatching {
                     val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as android.app.usage.UsageStatsManager
                     val now = System.currentTimeMillis()
-                    val events = usm.queryEvents(now - 6 * 3_600_000L, now)
+                    // Nur seit dem Hochfahren: sonst gilt nach einem Neustart noch, was davor vorne war
+                    val boot = now - SystemClock.elapsedRealtime()
+                    val events = usm.queryEvents(maxOf(now - 6 * 3_600_000L, boot), now)
                     val e = android.app.usage.UsageEvents.Event()
                     var top: String? = null
                     while (events.hasNextEvent()) {
@@ -303,10 +305,11 @@ class HomeWatchService : Service() {
             for (d in delays) {
                 mainHandler.postDelayed({
                     if (frontCheck != stamp || MainActivity.visible || HomeOverlay.isShowing) return@postDelayed
-                    val top = topPackage(app)
+                    // Meldet das System Gimbo als vorne, obwohl es nicht sichtbar ist, ist das veraltet: wie unbekannt
+                    val top = topPackage(app)?.takeIf { it != app.packageName }
                     when {
                         top == AMAZON_LAUNCHER || (top == null && unknownOpens) -> openLauncher(app)
-                        top != null && top != app.packageName -> frontCheck = 0L   // eine App läuft: in Ruhe lassen
+                        top != null -> frontCheck = 0L   // eine App läuft: in Ruhe lassen
                     }
                 }, d)
             }

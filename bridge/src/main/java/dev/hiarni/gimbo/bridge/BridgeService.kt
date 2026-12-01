@@ -38,7 +38,7 @@ class BridgeService : AccessibilityService() {
             })
         }
         // Frisch gestartet (Fernseher war ganz aus): ebenso, sobald die Oberfläche steht
-        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) switchToStick(firstDelay = 6_000L)
+        if (SystemClock.elapsedRealtime() < BOOT_WINDOW_MS) switchToStick(firstDelay = 6_000L, booting = true)
     }
 
     override fun onDestroy() {
@@ -52,7 +52,7 @@ class BridgeService : AccessibilityService() {
     // steht noch seine Startseite vorne, erneut schalten
     // Nur wenn wirklich die Startseite des Fernsehers vorne ist: Weckt eine App (Netflix-Taste, Cast) oder ein anderes
     // Gerät per HDMI-CEC den Fernseher, bleibt es dabei. Ein Home-Druck oder Ausschalten verwirft das Umschalten.
-    private fun switchToStick(firstDelay: Long = 1_500L) {
+    private fun switchToStick(firstDelay: Long = 1_500L, booting: Boolean = false) {
         if (!Bridge.autoSwitch(this) || Bridge.config(this).inputId == null) return
         val stamp = SystemClock.uptimeMillis()
         awake = stamp
@@ -60,7 +60,10 @@ class BridgeService : AccessibilityService() {
             main.postDelayed({
                 if (awake != stamp) return@postDelayed
                 val home = Bridge.homePackage(this)
-                if (home != null && foreground?.packageName == home) Bridge.openInput(this)
+                // Direkt nach dem Hochfahren stand die Startseite oft schon, bevor die Bedienungshilfe lief, und es kam keine
+                // Fenster-Meldung: dann gilt „unbekannt“ beim Hochfahren als Startseite (der Fernseher startet immer dort)
+                val front = foreground?.packageName
+                if (home != null && (front == home || (front == null && booting))) Bridge.openInput(this)
             }, delay)
         }
     }
