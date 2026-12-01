@@ -12,18 +12,26 @@
 
 </div>
 
-## 1.23.6
+## 1.24.0
 
-- Back from an app returns straight to Gimbo instead of the Amazon home screen (e.g. from Jellyfin or the Fire TV settings)
+- **Recently added:** new, unwatched movies and episodes from Jellyfin (or Emby), next to Continue watching, as a row of its own or with a switcher; as posters or landscape, number per row selectable
+- **Your own photos in ambient mode:** from the Jellyfin photo library or the pictures on the Fire TV, with album and date
+- **Gimbo as the Fire OS screensaver:** ambient mode then also appears over apps, for example a paused movie
+- **App updates:** keep SmartTube and Jellyfin current from their GitHub releases, with a note on the tile and one-click install
+- **Storage at a glance:** *Check setup* shows free space and the apps using the most; adjustable panel behind the rows
+- Faster start on the stick (1.3 instead of 4 seconds), Back from apps leads straight to Gimbo
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-4.svg" alt="4 bug fixes – Show list"></picture></summary>
 
 <br>
 
 | Area | What is better now |
 |:--|:--|
 | <picture><img src="https://img.shields.io/badge/Back_button-3B82F6?style=flat-square" alt="Back button"></picture> | Some apps (e.g. Jellyfin) and the Fire TV settings return to the Amazon home screen on Back without Fire OS reporting a start; Gimbo now notices and is there within half a second (no 5-second lock) |
+| <picture><img src="https://img.shields.io/badge/Smoothness-10B981?style=flat-square" alt="Smoothness"></picture> | The moving background is calculated on a smaller area (about half the load), a cold start on the stick takes 1.3 instead of about 4 seconds |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | Rows side by side end cleanly at the divider, without cut-off or overlapping cards |
+| <picture><img src="https://img.shields.io/badge/Ambient_mode-EC4899?style=flat-square" alt="Ambient mode"></picture> | Without photos (no photo library, no access) ambient mode shows the continue watching images instead of a black screen; the settings show how many photos were found |
 
 </details>
 

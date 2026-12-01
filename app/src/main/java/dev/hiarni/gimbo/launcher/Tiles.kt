@@ -86,7 +86,15 @@ enum class Backdrop(private val de: String, private val en: String, val a: Long 
 
 // Hintergrund im Ruhemodus
 enum class AmbientBackground(private val de: String, private val en: String) {
-    Schwarz("Schwarz", "Black"), Hintergrund("Hintergrund", "Background"), Medien("Weiterschauen", "Continue watching");
+    Schwarz("Schwarz", "Black"), Hintergrund("Hintergrund", "Background"), Medien("Weiterschauen", "Continue watching"),
+    Fotos("Fotos", "Photos");
+
+    val label: String get() = tr(de, en)
+}
+
+// Woher die Fotos im Ruhemodus kommen
+enum class PhotoSource(private val de: String, private val en: String) {
+    Jellyfin("Jellyfin-Fotos", "Jellyfin photos"), Geraet("Bilder am Fire TV", "Pictures on the Fire TV");
 
     val label: String get() = tr(de, en)
 }
@@ -160,6 +168,12 @@ data class LauncherConfig(
     val latestCount: Int = 15,
     // Dunkle Fläche hinter den Reihen für bessere Lesbarkeit: 0 aus … 3 kräftig
     val shelfPanel: Int = 0,
+    // Fotos im Ruhemodus
+    val ambientPhotoSource: PhotoSource = PhotoSource.Jellyfin,
+    val ambientPhotoSeconds: Int = 20,
+    val ambientPhotoCaption: Boolean = true,
+    // Andere Apps (SmartTube, Jellyfin) täglich auf Updates prüfen
+    val appUpdatesAuto: Boolean = true,
     val appOrder: List<String> = emptyList(),
     val hiddenApps: List<String> = emptyList(),
     val clockStyle: ClockStyle = ClockStyle.Klassisch,
@@ -316,6 +330,10 @@ object TileStore {
             .put("shelfCount", config.shelfCount)
             .put("latestCount", config.latestCount)
             .put("shelfPanel", config.shelfPanel)
+            .put("ambientPhotoSource", config.ambientPhotoSource.name)
+            .put("ambientPhotoSeconds", config.ambientPhotoSeconds)
+            .put("ambientPhotoCaption", config.ambientPhotoCaption)
+            .put("appUpdatesAuto", config.appUpdatesAuto)
             .put("appOrder", JSONArray(config.appOrder))
             .put("hiddenApps", JSONArray(config.hiddenApps))
             .put("clockStyle", config.clockStyle.name)
@@ -402,6 +420,10 @@ object TileStore {
             shelfCount = root.optInt("shelfCount", 10).coerceIn(3, 30),
             latestCount = root.optInt("latestCount", 15).coerceIn(3, 30),
             shelfPanel = root.optInt("shelfPanel", 0).coerceIn(0, 3),
+            ambientPhotoSource = runCatching { PhotoSource.valueOf(root.optString("ambientPhotoSource")) }.getOrDefault(PhotoSource.Jellyfin),
+            ambientPhotoSeconds = root.optInt("ambientPhotoSeconds", 20).coerceIn(5, 300),
+            ambientPhotoCaption = root.optBoolean("ambientPhotoCaption", true),
+            appUpdatesAuto = root.optBoolean("appUpdatesAuto", true),
             clockStyle = runCatching { ClockStyle.valueOf(root.getString("clockStyle")) }.getOrDefault(ClockStyle.Klassisch),
             weatherStyle = runCatching { WeatherStyle.valueOf(root.getString("weatherStyle")) }.getOrDefault(WeatherStyle.Dezent),
             colorIcons = root.optBoolean("colorIcons", true),

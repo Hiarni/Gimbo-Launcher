@@ -136,13 +136,13 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Icon, Glas, eigenes Bild, Banner wenn die App eines hat, Gimbo-Kacheln für Jellyfin und SmartTube), frei verschiebbar |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
 | **Hintergründe** | 22 zur Wahl, von ruhig bis thematisch (Retro, Kino, Stadion, Winter, Kirschblüte, Gruselnacht …), dazu Tageszeit nach dem echten Sonnenstand und ein eigenes Bild |
-| **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
-| **Ruhemodus** | Gimbos Bildschirmschoner: Uhr und Wetter auf Schwarz, dem Hintergrund oder einer Diashow aus Weiterschauen |
+| **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Neu hinzugefügt“ aus Jellyfin und „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
+| **Ruhemodus** | Gimbos Bildschirmschoner: Uhr und Wetter auf Schwarz, dem Hintergrund, einer Diashow aus Weiterschauen oder eigenen Fotos; auf Wunsch auch als Bildschirmschoner von Fire OS über allen Apps |
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, umbenennen, ausblenden und deinstallieren |
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite; Kacheln, Uhr, Wetter und Weiterschauen einzeln stufenlos skalierbar |
 | **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner |
-| **Updates & Einrichtung** | Neue Versionen direkt aus der App, *Einrichtung prüfen* zeigt, was fehlt, samt Skriptaufruf |
+| **Updates & Einrichtung** | Neue Versionen direkt aus der App, auch für SmartTube und Jellyfin; *Einrichtung prüfen* zeigt, was fehlt, samt Skriptaufruf und freiem Speicher |
 | **10 Sprachen** | Alle Texte, Datum und Wortuhr in der gewählten Sprache |
 
 Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App (Bearbeiten, Verschieben, Entfernen), das Zahnrad die Einstellungen, das Raster daneben Alle Apps.
@@ -199,10 +199,13 @@ weichgezeichnet). Die Farbflächen treiben langsam und halten still, solange man
 
 Nach 5, 10 (Standard) oder 30 Minuten ohne Tastendruck wird Gimbo zum Bildschirmschoner (*Zahnrad › Ruhemodus*, abschaltbar):
 
-- **Hintergrund:** Schwarz, der gewählte Hintergrund gedimmt oder eine Diashow aus den Bildern deiner Weiterschauen-Titel
+- **Hintergrund:** Schwarz, der gewählte Hintergrund gedimmt, eine Diashow aus den Bildern deiner Weiterschauen-Titel oder
+  **eigene Fotos** (aus einer Foto-Bibliothek in Jellyfin oder den Bildern am Fire TV, mit Album und Datum)
 - **Helligkeit** hell, mittel oder dunkel, auf Wunsch **nachts dunkler** (22–6 Uhr)
 - **Wetter** ein- oder ausblenden, **Uhr wandert** als Einbrennschutz: Uhr, Wetter und Titel (als Logo des Films oder der Serie, wenn der Server eins hat) gleiten ständig langsam über den Bildschirm, die Diashow zoomt und schwenkt sanft
 - **Bildschirm aus nach** 30 Minuten, 1 oder 2 Stunden oder nie; *Jetzt ansehen* zeigt ihn sofort
+- **Bildschirmschoner von Fire OS:** Gimbo trägt sich auf Wunsch als System-Bildschirmschoner ein und erscheint dann auch
+  über Apps, etwa bei einem pausierten Film (braucht ein Recht, das das Einrichtungsskript vergibt; wann er startet, bestimmt Fire OS)
 
 <details>
 <summary><b>Einstellungen des Ruhemodus</b></summary>
@@ -220,7 +223,11 @@ Nach 5, 10 (Standard) oder 30 Minuten ohne Tastendruck wird Gimbo zum Bildschirm
 Jede Quelle bekommt eine eigene Reihe unter den Kacheln. Steht der Fokus in einer Reihe, werden Uhr und Wetter klein und
 das Bild des Titels füllt den Hintergrund; ab zwei Reihen gleitet die Startseite beim Hinunterscrollen nach oben.
 Einrichten, umsortieren und abschalten unter *Zahnrad › Weiterschauen*, dort auch die **Unschärfe** des Titelbilds
-(aus, leicht, mittel, stark).
+(aus, leicht, mittel, stark), die **Anzahl** der Einträge und eine dunkle **Fläche hinter den Reihen**.
+
+**Neu hinzugefügt** zeigt neue, noch nicht gesehene Filme und Folgen deines Jellyfin- oder Emby-Servers: neben
+Weiterschauen (mit dem Steuerkreuz am Rand hinüber), als eigene Reihe darunter oder per Umschalter in derselben Reihe,
+als Plakate oder im Querformat.
 
 | Quelle | Einrichtung | Öffnet |
 |---|---|---|

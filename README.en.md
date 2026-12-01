@@ -135,13 +135,13 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Tiles** | Any app, with name, color and style per tile (Icon, Glass, own image, Banner if the app has one, Gimbo tiles for Jellyfin and SmartTube), freely movable |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
 | **Backgrounds** | 22 to choose from, calm to themed (Retro, Cinema, Stadium, Winter, Cherry blossom, Spooky night …), plus Time of day following the real sun and your own image |
-| **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently used" with apps like Netflix or Disney+ |
-| **Ambient mode** | Gimbo's screensaver: clock and weather on black, your background or a slideshow from continue watching |
+| **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently added" from Jellyfin and "Recently used" with apps like Netflix or Disney+ |
+| **Ambient mode** | Gimbo's screensaver: clock and weather on black, your background, a slideshow from continue watching or your own photos; optionally also as the Fire OS screensaver over all apps |
 | **All apps** | Every installed app, custom order, rename, hide and uninstall |
 | **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles |
 | **Everything at a glance** | Clock, weather and tiles always fit on one screen; tiles, clock, weather and continue watching scale smoothly on their own |
 | **Backup** | All settings including your own images as a file in the Download folder |
-| **Updates & setup** | New versions right from the app, *Check setup* shows what is missing, with the script call |
+| **Updates & setup** | New versions right from the app, also for SmartTube and Jellyfin; *Check setup* shows what is missing, with the script call and free storage |
 | **10 languages** | All texts, date and word clock in the chosen language |
 
 Controls: **☰** or **long-press OK** opens the menu of a tile or app (edit, move, remove), the gear opens the settings, the grid next to it All apps.
@@ -198,10 +198,13 @@ the remote.
 
 After 5, 10 (default) or 30 minutes without a key press, Gimbo becomes a screensaver (*Gear › Ambient mode*, can be turned off):
 
-- **Background:** black, your chosen background dimmed, or a slideshow of the images of your continue watching titles
+- **Background:** black, your chosen background dimmed, a slideshow of the images of your continue watching titles or
+  **your own photos** (from a photo library in Jellyfin or the pictures on the Fire TV, with album and date)
 - **Brightness** bright, medium or dark, optionally **darker at night** (10 pm–6 am)
 - Show or hide the **weather**, **clock moves** as burn-in protection: clock, weather and title (as the movie or series logo if the server has one) glide slowly across the screen, the slideshow gently zooms and pans
 - **Screen off after** 30 minutes, 1 or 2 hours or never; *Try it now* shows it right away
+- **Fire OS screensaver:** if you like, Gimbo registers as the system screensaver and then also appears over apps, for
+  example a paused movie (needs a permission the setup script grants; Fire OS decides when it starts)
 
 <details>
 <summary><b>Ambient mode settings</b></summary>
@@ -219,7 +222,10 @@ After 5, 10 (default) or 30 minutes without a key press, Gimbo becomes a screens
 Each source gets its own row below the tiles. When a row has focus, clock and weather shrink and the title's image
 fills the background; with two or more rows the home screen glides up as you scroll down.
 Set up, reorder and switch off under *Gear › Continue watching*, where you can also set the **blur** of the title
-image (off, light, medium, strong).
+image (off, light, medium, strong), plus the **number** of titles and a dark **panel behind the rows**.
+
+**Recently added** shows new, unwatched movies and episodes from your Jellyfin or Emby server: next to Continue watching
+(move across at the edge with the D-pad), as its own row below or with a switcher in the same row, as posters or landscape.
 
 | Source | Setup | Opens |
 |---|---|---|

@@ -12,18 +12,26 @@
 
 </div>
 
-## 1.23.6
+## 1.24.0
 
-- Zurück aus einer App landet sofort wieder in Gimbo statt auf der Amazon-Startseite (z. B. aus Jellyfin oder den Fire-TV-Einstellungen)
+- **Neu hinzugefügt:** neue, noch nicht gesehene Filme und Folgen aus Jellyfin (oder Emby), wahlweise neben Weiterschauen, als eigene Reihe oder per Umschalter; als Plakate oder Querformat, Anzahl je Reihe wählbar
+- **Eigene Fotos im Ruhemodus:** aus der Fotobibliothek von Jellyfin oder den Bildern am Fire TV, mit Album und Datum
+- **Gimbo als Bildschirmschoner von Fire OS:** der Ruhemodus erscheint dann auch über Apps, zum Beispiel bei einem pausierten Film
+- **App-Updates:** SmartTube und Jellyfin aus ihren GitHub-Releases aktuell halten, mit Hinweis auf der Kachel und Installation per Klick
+- **Speicher im Blick:** *Einrichtung prüfen* zeigt freien Platz und die Apps, die am meisten belegen; einstellbare Fläche hinter den Reihen
+- Schnellerer Start auf dem Stick (1,3 statt 4 Sekunden), Zurück aus Apps führt sofort zu Gimbo
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-4.svg" alt="4 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
 | Bereich | Was jetzt besser ist |
 |:--|:--|
 | <picture><img src="https://img.shields.io/badge/Zur%C3%BCck--Taste-3B82F6?style=flat-square" alt="Zurück-Taste"></picture> | Manche Apps (z. B. Jellyfin) und die Fire-TV-Einstellungen kehren mit Zurück zur Amazon-Startseite zurück, ohne dass Fire OS einen Start meldet; Gimbo erkennt das jetzt und ist in einer halben Sekunde da (ohne 5-Sekunden-Sperre) |
+| <picture><img src="https://img.shields.io/badge/Fl%C3%BCssig-10B981?style=flat-square" alt="Flüssig"></picture> | Der bewegte Hintergrund rechnet auf kleinerer Fläche (knapp halbe Last), der Kaltstart auf dem Stick dauert 1,3 statt rund 4 Sekunden |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Nebeneinander stehende Reihen enden sauber an der Trennlinie, ohne angeschnittene oder überlappende Karten |
+| <picture><img src="https://img.shields.io/badge/Ruhemodus-EC4899?style=flat-square" alt="Ruhemodus"></picture> | Ohne Fotos (keine Fotobibliothek, kein Zugriff) zeigt der Ruhemodus die Weiterschauen-Bilder statt eines schwarzen Bildschirms; die Einstellungen sagen, wie viele Fotos gefunden wurden |
 
 </details>
 

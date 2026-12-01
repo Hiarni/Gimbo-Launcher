@@ -172,6 +172,7 @@ echo "Setze Freigaben ..."
 sh_ "pm grant $PKG android.permission.READ_LOGS" >/dev/null                          # Home-Taste erkennen
 [ "$SDK" -ge 23 ] && sh_ "appops set $PKG SYSTEM_ALERT_WINDOW allow" >/dev/null       # Einblendung über der Amazon-Startseite
 sh_ "appops set $PKG GET_USAGE_STATS allow" >/dev/null 2>&1                          # "Zuletzt genutzt" (fehlt "appops" auf sehr alten Geräten, bleibt die Reihe leer)
+sh_ "pm grant $PKG android.permission.WRITE_SECURE_SETTINGS" >/dev/null 2>&1          # Gimbo als Bildschirmschoner von Fire OS
 if [ "$SDK" -ge 26 ]; then sh_ "appops set $PKG REQUEST_INSTALL_PACKAGES allow" >/dev/null   # Updates aus der App
 else sh_ "settings put secure install_non_market_apps 1" >/dev/null; fi                       # dasselbe bis Fire OS 6
 [ "$SDK" -ge 30 ] && sh_ "appops set $PKG MANAGE_EXTERNAL_STORAGE allow" >/dev/null   # Sicherung nach Neuinstallation (Fire OS 8)

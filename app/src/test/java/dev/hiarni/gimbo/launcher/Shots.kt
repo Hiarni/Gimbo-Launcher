@@ -125,7 +125,18 @@ class Shots {
     private val recentItems get() = recentKinds.map { (name, _, ago) ->
         MediaItem("app.$name", name, ago, 0f, "app:app.$name", null, Source.Recent)
     }
-    private val rowsList get() = listOf(MediaRow(Source.Jellyfin, items), MediaRow(Source.Plex, plexItems), MediaRow(Source.Recent, recentItems))
+    // Neu hinzugefügt (Plakate aus denselben Testbildern)
+    private val latestItems get() = listOf(
+        MediaItem("n1", l("Gipfelwege", "Summit Trails"), l("Film · 2025", "Movie · 2025"), 0f, "art:peaks2", "art:peaks2", Source.Latest, posterUrl = "art:peaks2"),
+        MediaItem("n2", l("Polarnacht", "Polar Night"), l("3 neue Folgen", "3 new episodes"), 0f, "art:aurora2", "art:aurora2", Source.Latest, posterUrl = "art:aurora2"),
+        MediaItem("n3", l("Stadtlichter", "City Lights"), l("Film · 2024", "Movie · 2024"), 0f, "art:city2", "art:city2", Source.Latest, posterUrl = "art:city2"),
+        MediaItem("n4", l("Küstenlinie", "Coastline"), l("S1 · F2 · Neu", "S1 · E2 · New"), 0f, "art:bay2", "art:bay2", Source.Latest, posterUrl = "art:bay2"),
+        MediaItem("n5", l("Leuchtturm", "Lighthouse"), l("Film · 2025", "Movie · 2025"), 0f, "art:tower2", "art:tower2", Source.Latest, posterUrl = "art:tower2"),
+        MediaItem("n6", l("Nordlicht", "Northern Lights"), l("Doku · 2025", "Documentary · 2025"), 0f, "art:aurora", "art:aurora", Source.Latest, posterUrl = "art:aurora"),
+    )
+    private val rowsList get() = listOf(
+        MediaRow(Source.Jellyfin, items), MediaRow(Source.Latest, latestItems), MediaRow(Source.Plex, plexItems), MediaRow(Source.Recent, recentItems),
+    )
 
     private fun prepare() {
         Shot.now = Calendar.getInstance().apply { set(2026, Calendar.MARCH, 14, 10, 30, 0) }.timeInMillis

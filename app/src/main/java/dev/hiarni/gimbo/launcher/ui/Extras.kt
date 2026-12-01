@@ -107,18 +107,33 @@ internal fun AmbientLayer(
     @Suppress("NAME_SHADOWING")
     val weather = remember(weather, hour) { weather?.takeIf { System.currentTimeMillis() - it.fetchedAt < 6 * 3_600_000L } }
     val brightness = (if (night) minOf(config.ambientBrightness, 35) else config.ambientBrightness) / 100f
-    // Diashow aus den Weiterschauen-Titeln: alle 20 s ein neues Bild
-    val slides = remember(rows, config.ambientBackground) {
-        if (config.ambientBackground != dev.hiarni.gimbo.launcher.AmbientBackground.Medien) emptyList()
+    // Diashow aus den Weiterschauen-Titeln (alle 20 s) oder aus eigenen Fotos (einstellbar), Fotos alle 2 h neu gemischt
+    val photosOn = config.ambientBackground == dev.hiarni.gimbo.launcher.AmbientBackground.Fotos
+    val ambientContext = androidx.compose.ui.platform.LocalContext.current
+    val photos by androidx.compose.runtime.produceState(emptyList<dev.hiarni.gimbo.launcher.MediaItem>(), photosOn, config.ambientPhotoSource) {
+        if (!photosOn) {
+            value = emptyList()
+            return@produceState
+        }
+        while (true) {
+            value = dev.hiarni.gimbo.launcher.AmbientPhotos.load(ambientContext, config.ambientPhotoSource)
+            delay(if (value.isEmpty()) 5 * 60_000L else 2 * 3_600_000L)
+        }
+    }
+    // Ohne Fotos (keine Fotobibliothek, kein Zugriff) die Weiterschauen-Bilder zeigen statt eines schwarzen Bildschirms
+    val mediaSlides = remember(rows, config.ambientBackground, photosOn && photos.isEmpty()) {
+        if (config.ambientBackground != dev.hiarni.gimbo.launcher.AmbientBackground.Medien && !(photosOn && photos.isEmpty())) emptyList()
         else rows.filter { it.source != dev.hiarni.gimbo.launcher.Source.Recent }
             .flatMap { it.items }
             .filter { (it.backdropUrl ?: it.thumbUrl) != null }
             .distinctBy { it.backdropUrl ?: it.thumbUrl }
     }
+    val slides = if (photosOn && photos.isNotEmpty()) photos else mediaSlides
+    val slideMs = if (photosOn) config.ambientPhotoSeconds * 1000L else 20_000L
     var index by remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    LaunchedEffect(slides) {
+    LaunchedEffect(slides, slideMs) {
         while (slides.isNotEmpty()) {
-            delay(20_000)
+            delay(slideMs)
             index = (index + 1) % slides.size
         }
     }
@@ -165,6 +180,11 @@ internal fun AmbientLayer(
                 BackdropLayer(config, null, weather)
             }
             dev.hiarni.gimbo.launcher.AmbientBackground.Medien -> if (slide != null) AmbientSlide(slide, brightness, wander, time, phase)
+            // Eigene Fotos heller und schärfer als die Filmbilder (die sind nur Kulisse für Uhr und Logo)
+            dev.hiarni.gimbo.launcher.AmbientBackground.Fotos -> if (slide != null) {
+                if (photos.isNotEmpty()) AmbientSlide(slide, brightness, wander, time, phase, light = 0.85f, maxWidth = 1600)
+                else AmbientSlide(slide, brightness, wander, time, phase)
+            }
         }
         androidx.compose.foundation.layout.Column(
             Modifier
@@ -187,7 +207,7 @@ internal fun AmbientLayer(
                     Spacer(Modifier.height(16.dp))
                     WeatherMini(weather, config.colorIcons)
                 }
-                if (slide != null) {
+                if (slide != null && (!photosOn || photos.isEmpty() || (config.ambientPhotoCaption && slide.title.isNotBlank()))) {
                     Spacer(Modifier.height(18.dp))
                     AmbientTitle(slide)
                 }
@@ -241,6 +261,8 @@ private fun AmbientSlide(
     wander: Boolean,
     time: androidx.compose.runtime.State<Long>,
     phase: FloatArray,
+    light: Float = 0.6f,
+    maxWidth: Int = 960,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val first = (item.backdropUrl ?: item.thumbUrl)?.let(dev.hiarni.gimbo.launcher.MediaImages::peek)?.asImageBitmap()
@@ -249,10 +271,10 @@ private fun AmbientSlide(
         value = first
         val url = item.backdropUrl ?: item.thumbUrl ?: return@produceState
         // erst sofort das vorhandene (evtl. kleine Karten-)Bild, dann in voller Breite
-        dev.hiarni.gimbo.launcher.MediaImages.image(context, url)?.let { value = it.asImageBitmap() }
+        dev.hiarni.gimbo.launcher.MediaImages.image(context, url, maxWidth = maxWidth)?.let { value = it.asImageBitmap() }
     }
     Box(Modifier.fillMaxSize().graphicsLayer {
-        this.alpha = 0.6f * brightness
+        this.alpha = light * brightness
         compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
     }) {
         androidx.compose.animation.Crossfade(

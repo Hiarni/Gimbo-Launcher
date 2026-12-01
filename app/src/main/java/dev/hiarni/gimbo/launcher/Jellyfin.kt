@@ -248,6 +248,36 @@ open class MediaServerClient(
         result
     }
 
+    // Fotos der Fotobibliothek des Servers für den Ruhemodus (zufällige Auswahl)
+    suspend fun fetchPhotos(context: Context, limit: Int = 150): List<MediaItem> = withContext(Dispatchers.IO) {
+        val account = account(context) ?: return@withContext emptyList()
+        val auth = authHeader(context, account.token)
+        val (code, body) = request(
+            "GET",
+            "${account.server}/Users/${account.userId}/Items?IncludeItemTypes=Photo&Recursive=true&SortBy=Random&Limit=$limit" +
+                "&Fields=DateCreated,PremiereDate&EnableImageTypes=Primary&ImageTypeLimit=1",
+            auth = auth,
+        )
+        if (code != 200 || body == null) return@withContext emptyList()
+        val arr = runCatching { JSONObject(body).optJSONArray("Items") }.getOrNull() ?: return@withContext emptyList()
+        val key = if (source == Source.Emby) "&api_key=${account.token}" else ""
+        (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            val id = o.optString("Id").ifEmpty { null } ?: return@mapNotNull null
+            val tag = o.optJSONObject("ImageTags")?.optString("Primary")?.takeIf { it.isNotEmpty() }
+            val date = AmbientPhotos.parseIso(o.optString("PremiereDate").ifEmpty { o.optString("DateCreated") })
+            MediaItem(
+                id = "photo:$id",
+                title = AmbientPhotos.caption(o.optString("Album").ifEmpty { null }, date),
+                subtitle = "",
+                progress = 0f,
+                thumbUrl = null,
+                backdropUrl = "${account.server}/Items/$id/Images/Primary?maxWidth=1920&quality=88" + (tag?.let { "&tag=$it" } ?: "") + key,
+                source = source,
+            )
+        }
+    }
+
     // Neu hinzugefügt: noch nicht gesehene Filme und Folgen (Folgen derselben Serie zusammengefasst), neueste zuerst
     suspend fun fetchLatest(context: Context, limit: Int = 16): List<MediaItem>? = withContext(Dispatchers.IO) {
         val account = account(context) ?: return@withContext null

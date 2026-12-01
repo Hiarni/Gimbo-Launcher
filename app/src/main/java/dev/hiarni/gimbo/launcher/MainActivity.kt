@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
         }
         weather = WeatherRepository.cached(this, config.weatherPlace, config.fahrenheit)
         if (!config.weatherEnabled) ClockZone.forget(this)
+        AppUpdates.restore(this)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
@@ -155,6 +156,7 @@ class MainActivity : ComponentActivity() {
                         refreshShelves()
                     }
                     if (config.autoUpdate && online && Updater.dueForCheck(this@MainActivity)) Updater.check(this@MainActivity)
+                    if (config.appUpdatesAuto && online && AppUpdates.dueForCheck(this@MainActivity)) AppUpdates.check(this@MainActivity)
                     delay(if (weather == null) 2 * 60_000L else 5 * 60_000L)
                 }
             }
@@ -227,6 +229,7 @@ class MainActivity : ComponentActivity() {
         online = isOnline()
         if (config.autoUpdate && online && Updater.dueForCheck(this)) lifecycleScope.launch { Updater.check(this@MainActivity) }
         ImageCache.retryMissing()
+        AppUpdates.releaseStale()
         refresh()
         resumeCount++
         HomeOverlay.hideSoon()

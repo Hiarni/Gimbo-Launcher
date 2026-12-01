@@ -94,9 +94,14 @@ fun TileMenuSheet(
     onMove: () -> Unit,
     onAdd: () -> Unit,
     onRemove: () -> Unit,
+    onAppUpdates: () -> Unit = {},
 ) {
+    val update = dev.hiarni.gimbo.launcher.AppUpdates.updates.firstOrNull { it.pkg == tile.packageName }
     SideSheet(title = tile.label, width = 460.dp) {
-        SheetRow(tr("Bearbeiten", "Edit"), autoFocus = true, onClick = onEdit)
+        if (update != null) {
+            SheetRow(tr("Update installieren", "Install update"), value = "${update.installedVersion} → ${update.latestVersion}", autoFocus = true, onClick = onAppUpdates)
+        }
+        SheetRow(tr("Bearbeiten", "Edit"), autoFocus = update == null, onClick = onEdit)
         SheetRow(tr("Verschieben", "Move"), onClick = onMove)
         SheetRow(tr("App hinzufügen", "Add app"), onClick = onAdd)
         Box(Modifier.padding(top = 12.dp)) { SheetRow(tr("Entfernen", "Remove"), danger = true, onClick = onRemove) }
@@ -254,7 +259,15 @@ fun ImagePickerSheet(
 
 // Ruhemodus: Bildschirmschoner von Gimbo
 @Composable
-fun AmbientSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onTryNow: () -> Unit) {
+fun AmbientSheet(
+    config: LauncherConfig,
+    onChange: (LauncherConfig) -> Unit,
+    onTryNow: () -> Unit,
+    onRequestImages: ((Boolean) -> Unit) -> Unit = { it(false) },
+) {
+    val context = LocalContext.current
+    var imagesOk by remember { mutableStateOf(dev.hiarni.gimbo.launcher.AmbientPhotos.canReadDevice(context)) }
+    var saverOn by remember { mutableStateOf(dev.hiarni.gimbo.launcher.Screensaver.isGimbo(context)) }
     SideSheet(
         title = tr("Ruhemodus", "Ambient mode"),
         subtitle = tr("Gimbos Bildschirmschoner, wenn eine Weile keine Taste gedrückt wird", "Gimbo's screensaver after a while without a key press"),
@@ -274,6 +287,46 @@ fun AmbientSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onT
             }
             if (config.ambientBackground == dev.hiarni.gimbo.launcher.AmbientBackground.Medien) {
                 Hint(tr("Zeigt nacheinander die Bilder deiner Weiterschauen-Titel", "Shows the images of your continue watching titles one after another"))
+            }
+            if (config.ambientBackground == dev.hiarni.gimbo.launcher.AmbientBackground.Fotos) {
+                SheetSection(tr("Fotos aus", "Photos from"))
+                val sources = dev.hiarni.gimbo.launcher.PhotoSource.entries
+                ChoiceRow(sources.map { it.label }, config.ambientPhotoSource.ordinal) { onChange(config.copy(ambientPhotoSource = sources[it])) }
+                // Wie viele Fotos die Quelle liefert (null: wird gezählt)
+                val found by produceState<Int?>(null, config.ambientPhotoSource, imagesOk) {
+                    value = null
+                    value = dev.hiarni.gimbo.launcher.AmbientPhotos.load(context, config.ambientPhotoSource).size
+                }
+                found?.let { n ->
+                    Hint(
+                        if (n > 0) trf("{0} Fotos gefunden", "{0} photos found", n)
+                        else if (config.ambientPhotoSource == dev.hiarni.gimbo.launcher.PhotoSource.Jellyfin) tr(
+                            "Keine Fotos gefunden. In Jellyfin eine Bibliothek vom Typ „Fotos“ anlegen. Bis dahin zeigt der Ruhemodus die Weiterschauen-Bilder.",
+                            "No photos found. Create a library of type Photos in Jellyfin. Until then ambient mode shows the continue watching images.",
+                        ) else tr(
+                            "Keine Bilder gefunden. Bis dahin zeigt der Ruhemodus die Weiterschauen-Bilder.",
+                            "No pictures found. Until then ambient mode shows the continue watching images.",
+                        ),
+                    )
+                }
+                when (config.ambientPhotoSource) {
+                    // Verbunden: die Zahl der gefundenen Fotos (oben) sagt genug
+                    dev.hiarni.gimbo.launcher.PhotoSource.Jellyfin -> if (!dev.hiarni.gimbo.launcher.Shelves.connected(context, dev.hiarni.gimbo.launcher.Source.Latest)) {
+                        Hint(tr("Erst Jellyfin verbinden: Einstellungen › Weiterschauen › Jellyfin", "Connect Jellyfin first: Settings › Continue watching › Jellyfin"))
+                    }
+                    dev.hiarni.gimbo.launcher.PhotoSource.Geraet -> if (imagesOk) {
+                        Hint(tr("Bilder vom Fire TV (z. B. per USB oder „Send Files to TV“ kopiert)", "Pictures on the Fire TV (e.g. copied via USB or Send Files to TV)"))
+                    } else {
+                        SheetRow(tr("Zugriff auf Bilder erlauben", "Allow access to pictures")) { onRequestImages { imagesOk = it } }
+                    }
+                }
+                SheetSection(tr("Wechsel", "Change every"))
+                val seconds = listOf(10, 20, 40, 60)
+                ChoiceRow(
+                    listOf("10 s", "20 s", "40 s", tr("1 Min", "1 min")),
+                    seconds.indexOf(config.ambientPhotoSeconds).let { if (it < 0) 1 else it },
+                ) { onChange(config.copy(ambientPhotoSeconds = seconds[it])) }
+                ToggleRow(tr("Album und Datum zeigen", "Show album and date"), config.ambientPhotoCaption) { onChange(config.copy(ambientPhotoCaption = it)) }
             }
             SheetSection(tr("Helligkeit", "Brightness"))
             val levels = listOf(100, 75, 45)
@@ -296,6 +349,29 @@ fun AmbientSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onT
             }
             Spacer(Modifier.height(8.dp))
             SheetRow(tr("Jetzt ansehen", "Try it now"), value = tr("beliebige Taste beendet", "any key ends it"), onClick = onTryNow)
+        }
+        // Auch über Apps (z. B. pausierter Film): als Bildschirmschoner von Fire OS
+        SheetSection(tr("Bildschirmschoner von Fire OS", "Fire OS screensaver"))
+        if (dev.hiarni.gimbo.launcher.Screensaver.canSwitch(context)) {
+            ToggleRow(tr("Gimbo als Bildschirmschoner", "Gimbo as screensaver"), saverOn) {
+                if (dev.hiarni.gimbo.launcher.Screensaver.set(context, it)) saverOn = it
+            }
+            val start = remember { dev.hiarni.gimbo.launcher.Screensaver.startMinutes(context) }
+            Hint(
+                if (start == null) tr(
+                    "Erscheint auch über Apps, zum Beispiel bei einem pausierten Film. Fire OS startet ihn derzeit nie; die Zeit stellst du in den Fire-TV-Einstellungen ein.",
+                    "Also appears over apps, for example a paused movie. Fire OS currently never starts it; set the time in the Fire TV settings.",
+                ) else trf(
+                    "Erscheint auch über Apps, zum Beispiel bei einem pausierten Film, nach {0} Min ohne Taste (Zeit von Fire OS).",
+                    "Also appears over apps, for example a paused movie, after {0} min without a key press (Fire OS timing).",
+                    start,
+                ),
+            )
+        } else {
+            Hint(tr(
+                "Erscheint dann auch über Apps, zum Beispiel bei einem pausierten Film. Fire OS erlaubt das nur mit einem Recht, das das Einrichtungsskript vergibt (erneut ausführen).",
+                "Then also appears over apps, for example a paused movie. Fire OS only allows this with a permission the setup script grants (run it again).",
+            ))
         }
     }
 }
@@ -321,6 +397,7 @@ fun SetupSheet() {
                 autoFocus = i == 0,
             ) {}
         }
+        StorageSection()
         SheetSection(tr("So geht's", "How to"))
         Hint(tr("1. Am Fire TV: Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging an", "1. On the Fire TV: Settings › My Fire TV › Developer options › ADB debugging on"))
         Hint(tr("2. Am PC das Einrichtungsskript laden (Seite unten) und starten:", "2. On the computer, get the setup script (page below) and run it:"))
@@ -328,6 +405,35 @@ fun SetupSheet() {
         Hint("   Mac/Linux:  gimbo-setup.sh $ip")
         Hint(trf("Adresse dieses Fire TV: {0}", "Address of this Fire TV: {0}", ip))
         Hint("github.com/Hiarni/Gimbo-Launcher")
+    }
+}
+
+// Speicher: frei/gesamt, bei Platzmangel die Apps, die am meisten belegen (ab Fire OS 7), OK öffnet ihre App-Info
+@Composable
+private fun StorageSection() {
+    val context = LocalContext.current
+    val storage = remember { dev.hiarni.gimbo.launcher.Storage.summary() }
+    val apps by produceState(emptyList<dev.hiarni.gimbo.launcher.Storage.AppUse>()) {
+        value = withContext(Dispatchers.IO) { dev.hiarni.gimbo.launcher.Storage.biggestApps(context, 5) }
+    }
+    // Ohne Messwerte (sollte auf Geräten nicht vorkommen) den Bereich weglassen statt Striche zu zeigen
+    if (storage.totalBytes <= 0L) return
+    SheetSection(tr("Speicher", "Storage"))
+    val low = storage.freeBytes < dev.hiarni.gimbo.launcher.Storage.LOW_BYTES
+    SheetRow(
+        tr("Interner Speicher", "Internal storage"),
+        value = trf("{0} frei von {1}", "{0} free of {1}", dev.hiarni.gimbo.launcher.Storage.format(storage.freeBytes), dev.hiarni.gimbo.launcher.Storage.format(storage.totalBytes)),
+    ) {}
+    if (low) Hint(tr("Knapp: Updates und neue Apps können fehlschlagen. Cache der großen Apps leeren hilft meist.", "Low: updates and new apps may fail. Clearing the cache of large apps usually helps."))
+    if (apps.isNotEmpty()) {
+        SheetSection(tr("Am meisten belegt", "Using the most"))
+        apps.forEach { a ->
+            SheetRow(
+                a.label,
+                value = if (a.cacheBytes > 50L * 1024 * 1024) trf("{0} · Cache {1}", "{0} · cache {1}", dev.hiarni.gimbo.launcher.Storage.format(a.totalBytes), dev.hiarni.gimbo.launcher.Storage.format(a.cacheBytes))
+                else dev.hiarni.gimbo.launcher.Storage.format(a.totalBytes),
+            ) { dev.hiarni.gimbo.launcher.Storage.openAppInfo(context, a.pkg) }
+        }
     }
 }
 
@@ -383,6 +489,7 @@ fun SettingsSheet(
     onCheckUpdates: () -> Unit,
     onOpenUpdate: () -> Unit,
     onInputs: () -> Unit = {},
+    onAppUpdates: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val inputs by produceState(HdmiInputs.lastKnown()) { value = withContext(Dispatchers.IO) { HdmiInputs.list(context) } }
@@ -473,7 +580,11 @@ fun SettingsSheet(
         SheetRow(tr("Fire-TV-Einstellungen", "Fire TV settings"), onClick = onFireTvSettings)
         SheetRow(
             tr("Einrichtung prüfen", "Check setup"),
-            value = if (remember { dev.hiarni.gimbo.launcher.Setup.complete(context) }) tr("Vollständig", "Complete") else tr("Unvollständig", "Incomplete"),
+            value = when {
+                remember { dev.hiarni.gimbo.launcher.Storage.summary().freeBytes < dev.hiarni.gimbo.launcher.Storage.LOW_BYTES } -> tr("Speicher knapp", "Storage low")
+                remember { dev.hiarni.gimbo.launcher.Setup.complete(context) } -> tr("Vollständig", "Complete")
+                else -> tr("Unvollständig", "Incomplete")
+            },
             onClick = onSetup,
         )
 
@@ -485,6 +596,13 @@ fun SettingsSheet(
         ToggleRow(tr("Automatisch nach Updates suchen", "Check for updates automatically"), config.autoUpdate) {
             onChange(config.copy(autoUpdate = it))
         }
+        SheetRow(
+            tr("App-Updates", "App updates"),
+            value = dev.hiarni.gimbo.launcher.AppUpdates.updates.size.let { n ->
+                if (n == 0) tr("SmartTube, Jellyfin", "SmartTube, Jellyfin") else trf("{0} verfügbar", "{0} available", n)
+            },
+            onClick = onAppUpdates,
+        )
         SheetRow(tr("Wetterdaten", "Weather data"), value = "Open-Meteo.com · CC BY 4.0") {}
         SheetRow(tr("Lizenzen", "Licenses"), value = "MIT", onClick = onLicenses)
     }
@@ -1194,5 +1312,52 @@ fun SizeSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) {
         SheetRow(tr("Alles zurücksetzen", "Reset all")) {
             change(latest.copy(tileScale = 0.9f, clockScale = 1f, weatherScale = 1f, shelfScale = 1f))
         }
+    }
+}
+
+// Updates anderer Apps (SmartTube, Jellyfin) aus ihren GitHub-Releases, per Klick installieren
+@Composable
+fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) {
+    val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val updates = dev.hiarni.gimbo.launcher.AppUpdates.updates
+    val checking = dev.hiarni.gimbo.launcher.AppUpdates.checking
+    val last = remember(checking) { dev.hiarni.gimbo.launcher.AppUpdates.lastChecked(context) }
+    SideSheet(
+        title = tr("App-Updates", "App updates"),
+        subtitle = tr("Neue Versionen von GitHub, direkt installieren", "New versions from GitHub, install directly"),
+    ) {
+        if (updates.isNotEmpty()) {
+            SheetSection(tr("Verfügbar", "Available"))
+            updates.forEachIndexed { i, u ->
+                val state = dev.hiarni.gimbo.launcher.AppUpdates.stateOf(u.pkg)
+                SheetRow(
+                    u.label,
+                    value = when (state) {
+                        is dev.hiarni.gimbo.launcher.AppUpdateState.Downloading -> trf("Lädt … {0} %", "Downloading … {0}%", (state.progress * 100).roundToInt())
+                        dev.hiarni.gimbo.launcher.AppUpdateState.Installing -> tr("Wird installiert …", "Installing …")
+                        dev.hiarni.gimbo.launcher.AppUpdateState.Done -> tr("Installiert", "Installed")
+                        is dev.hiarni.gimbo.launcher.AppUpdateState.Failed -> state.message
+                        dev.hiarni.gimbo.launcher.AppUpdateState.Idle -> "${u.installedVersion} → ${u.latestVersion}"
+                    },
+                    autoFocus = i == 0,
+                ) {
+                    if (!dev.hiarni.gimbo.launcher.AppUpdates.busy) scope.launch { dev.hiarni.gimbo.launcher.AppUpdates.install(context, u) }
+                }
+            }
+        }
+        SheetSection(tr("Suche", "Check"))
+        SheetRow(
+            if (checking) tr("Suche …", "Checking …") else tr("Jetzt suchen", "Check now"),
+            value = if (updates.isEmpty() && !checking && last > 0) tr("Alles aktuell", "All up to date") else dev.hiarni.gimbo.launcher.AppUpdates.lastError,
+            autoFocus = updates.isEmpty(),
+        ) {
+            if (!checking) scope.launch { dev.hiarni.gimbo.launcher.AppUpdates.check(context) }
+        }
+        ToggleRow(tr("Täglich automatisch suchen", "Check daily"), config.appUpdatesAuto) { onChange(config.copy(appUpdatesAuto = it)) }
+        Hint(tr(
+            "Installiert wird nur, wenn die Datei von denselben Entwicklern signiert ist wie die installierte App. Fire OS fragt vor dem Installieren nach.",
+            "Only installed if the file is signed by the same developers as the installed app. Fire OS asks before installing.",
+        ))
     }
 }

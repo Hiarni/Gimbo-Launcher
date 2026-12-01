@@ -36,7 +36,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 // Hintergründe als kleine Szene: Himmel als Verlauf, vier weiche Farbflächen, die langsam treiben, dazu auf Wunsch
-// Sonne/Mond als Leuchten und Sterne. Gerechnet wird klein (320 × 180) und weich hochskaliert; die Sterne zeichnet
+// Sonne/Mond als Leuchten und Sterne. Gerechnet wird klein (240 × 135) und weich hochskaliert; die Sterne zeichnet
 // Compose scharf darüber. Alle Szenen haben gleich viele Flächen, damit sich zwei Szenen stufenlos mischen lassen.
 
 internal class Blob(val color: Color, val alpha: Float, val x: Float, val y: Float, val r: Float)
@@ -551,10 +551,10 @@ private class StarPoints {
 }
 
 // Szene als Hintergrund: mischt weich zur nächsten Szene, Bewegung pausiert beim Bedienen. Neu gezeichnet wird höchstens
-// etwa 10–15-mal pro Sekunde (jedes Bild zwingt den ganzen Bildschirm zum Neuzeichnen), auch während eines Übergangs.
+// etwa 10-mal pro Sekunde (Schnee und Co. bleiben flüssig), gerechnet in 240 × 135 (weich hochskaliert, sieht man nicht; spart knapp die Hälfte Rechenzeit), auch während eines Übergangs.
 @Composable
 internal fun SceneBackground(target: Scene, animate: Boolean = true) {
-    val frame = remember { SceneFrame(320, 180, buffers = 2) }
+    val frame = remember { SceneFrame(240, 135, buffers = 2) }
     val stars = remember { StarPoints() }
     var from by remember { mutableStateOf(target) }
     var to by remember { mutableStateOf(target) }

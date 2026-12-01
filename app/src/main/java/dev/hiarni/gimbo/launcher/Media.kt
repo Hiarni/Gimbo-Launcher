@@ -136,6 +136,25 @@ object MediaImages {
         } ?: cached
     }
 
+    // Foto vom Gerät (Ruhemodus): verkleinert dekodieren und nach der Angabe aus der Medienbibliothek drehen
+    private fun loadContent(context: Context, url: String, maxWidth: Int): Bitmap? = runCatching {
+        val rot = url.substringAfter(AmbientPhotos.ROTATION, "0").toIntOrNull() ?: 0
+        val uri = android.net.Uri.parse(url.substringBefore(AmbientPhotos.ROTATION))
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+        val longSide = maxOf(bounds.outWidth, bounds.outHeight)
+        if (longSide <= 0) return@runCatching null
+        var sample = 1
+        while (longSide / (sample * 2) >= maxWidth) sample *= 2
+        val opts = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        val bmp = context.contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+            ?: return@runCatching null
+        if (rot % 360 == 0) bmp else {
+            val m = android.graphics.Matrix().apply { postRotate(rot.toFloat()) }
+            Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, m, true).also { if (it !== bmp) bmp.recycle() }
+        }
+    }.getOrNull()
+
     // Titelbild für den Hintergrund, je nach Einstellung weichgezeichnet (0 = scharf … 3 = stark)
     suspend fun backdrop(context: Context, url: String, blur: Int): Bitmap? {
         val key = "soft$blur:$url"
@@ -152,6 +171,7 @@ object MediaImages {
 
     private fun load(context: Context, url: String, maxWidth: Int = 960): Bitmap? {
         if (url.startsWith(RecentApps.SCHEME)) return RecentApps.banner(context, url.removePrefix(RecentApps.SCHEME))
+        if (url.startsWith("content://")) return loadContent(context, url, maxWidth)
         if (recentlyFailed(url)) return null
         return runCatching {
             val c = (URL(url).openConnection() as HttpURLConnection).apply {

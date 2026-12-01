@@ -21,7 +21,9 @@ class GimboDream : DreamService() {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        isInteractive = false
+        // Bedienbar, damit das Fenster den Fokus hat: sonst bliebe die Bewegung (Einbrennschutz) stehen.
+        // Jede Taste beendet den Bildschirmschoner (dispatchKeyEvent).
+        isInteractive = true
         isFullscreen = true
         isScreenBright = true
         val config = TileStore.load(this)
@@ -36,6 +38,11 @@ class GimboDream : DreamService() {
             setContent { LeftToRight { AmbientLayer(config, weather, ACCENT, { 1f }, rows) } }
         }
         setContentView(view)
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_UP) finish()
+        return true
     }
 
     override fun onDreamingStarted() {

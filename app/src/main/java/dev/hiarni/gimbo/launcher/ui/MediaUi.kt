@@ -137,13 +137,13 @@ fun ShelfStack(
                 val sized = if (index == 0) Modifier.onSizeChanged { onFirstRowHeight(it.height) } else Modifier
                 if (index == 0 && companion != null && layout == dev.hiarni.gimbo.launcher.LatestLayout.Daneben) {
                     // Nebeneinander: links die erste Reihe, rechts „Neu hinzugefügt“; das Steuerkreuz wechselt am Rand hinüber.
-                    // Die linke Hälfte ist genau so breit, dass ganze Karten hineinpassen (rund 60 % der Breite): so endet sie
+                    // Die linke Hälfte ist genau so breit, dass ganze Karten hineinpassen (bis 62 % der Breite, bei Standardgröße drei): so endet sie
                     // immer sauber vor der Trennlinie, mit gleichem Abstand wie rechts.
                     androidx.compose.foundation.layout.BoxWithConstraints(sized.fillMaxWidth()) {
                         val step = CardWidth + 18.dp
                         val leftPad = 64.dp
                         val rightPad = 41.dp
-                        val fit = (((maxWidth * 0.6f) - leftPad - rightPad + 18.dp) / step).toInt().coerceAtLeast(1)
+                        val fit = (((maxWidth * 0.62f) - leftPad - rightPad + 18.dp) / step).toInt().coerceAtLeast(1)
                         val leftWidth = leftPad + step * fit - 18.dp + rightPad
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                             MediaShelf(
@@ -302,7 +302,7 @@ private fun MediaShelf(
         if (header != null) header() else Row(Modifier.padding(start = startPad + 4.dp, bottom = 4.dp)) {
             BasicText(row.source.heading, style = RowHeading, modifier = Modifier.alignByBaseline(), maxLines = 1)
             // Bei „Neu hinzugefügt“ steht der Server (Jellyfin oder Emby) an den Einträgen
-            (if (row.source == Source.Latest) items.firstOrNull()?.ref else row.source.tag)?.let {
+            (if (row.source == Source.Latest) (if (items.firstOrNull()?.ref == Source.Emby.name) Source.Emby.title else Source.Jellyfin.title) else row.source.tag)?.let {
                 Spacer(Modifier.width(12.dp))
                 BasicText(it.uppercase(), style = RowTag, modifier = Modifier.alignByBaseline(), maxLines = 1)
             }

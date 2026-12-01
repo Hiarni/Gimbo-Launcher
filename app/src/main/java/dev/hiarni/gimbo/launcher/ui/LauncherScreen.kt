@@ -174,6 +174,7 @@ private sealed interface Sheet {
     data object Licenses : Sheet
     data object Languages : Sheet
     data object Update : Sheet
+    data object AppUpdates : Sheet
     data object Inputs : Sheet
     data object InputSettings : Sheet
     data class InputEdit(val id: String) : Sheet
@@ -848,7 +849,9 @@ private fun SheetHost(
             onPickLanguage = { onPush(Sheet.Languages) },
             onCheckUpdates = { scope.launch { if (Updater.check(context) != null) onPush(Sheet.Update) } },
             onOpenUpdate = { onPush(Sheet.Update) },
+            onAppUpdates = { onPush(Sheet.AppUpdates) },
         )
+        Sheet.AppUpdates -> AppUpdatesSheet(config, onConfigChange)
         Sheet.Update -> UpdateSheet(
             onInstall = { scope.launch { Updater.install(context) } },
             onLater = onPop,
@@ -873,7 +876,7 @@ private fun SheetHost(
         }
         Sheet.Licenses -> LicensesSheet()
         Sheet.Setup -> SetupSheet()
-        Sheet.Ambient -> AmbientSheet(config, onConfigChange, onTryNow = onAmbientNow)
+        Sheet.Ambient -> AmbientSheet(config, onConfigChange, onTryNow = onAmbientNow, onRequestImages = requestImageAccess)
         Sheet.Inputs -> InputsSheet(
             onOpen = { HdmiInputs.open(context, it.id) },
             onSettings = { onPush(Sheet.InputSettings) },
@@ -949,6 +952,7 @@ private fun SheetHost(
                 onMove = { onStartMove(t.id) },
                 onAdd = { onPop(); onPush(Sheet.PickApp(null)) },
                 onRemove = { onRemove(t.id) },
+                onAppUpdates = { onPop(); onPush(Sheet.AppUpdates) },
             )
         } ?: LaunchedEffect(Unit) { onPop() }
         is Sheet.Edit -> tile(sheet.id)?.let { t ->
@@ -1164,6 +1168,10 @@ private fun HomeTile(
         val d = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(d.density * scale, d.fontScale)) {
             TileFace(tile)
+        }
+        // Für diese App liegt ein Update bereit (App-Updates)
+        if (dev.hiarni.gimbo.launcher.AppUpdates.updates.any { it.pkg == tile.packageName }) {
+            UpdateBadge(Modifier.align(Alignment.TopEnd).padding(10.dp))
         }
         if (moving) {
             Row(
@@ -1421,6 +1429,23 @@ private fun Pill(text: String, enabled: Boolean, onClick: () -> Unit) {
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp,
                 color = lerp(Palette.TextDim, Palette.Base, p),
+            ),
+        )
+    }
+}
+
+@Composable
+private fun UpdateBadge(modifier: Modifier) {
+    Box(
+        modifier
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+            .background(Color(0xFF2ECC71))
+            .padding(horizontal = 10.dp, vertical = 3.dp),
+    ) {
+        androidx.compose.foundation.text.BasicText(
+            tr("Update", "Update"),
+            style = androidx.compose.ui.text.TextStyle(
+                fontFamily = Inter, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF06200E),
             ),
         )
     }

@@ -240,6 +240,7 @@ Say 'Setze Freigaben ...'
 Sh "pm grant $Pkg android.permission.READ_LOGS" | Out-Null                         # Home-Taste erkennen
 if ($sdk -ge 23) { Sh "appops set $Pkg SYSTEM_ALERT_WINDOW allow" | Out-Null }      # Einblendung über der Amazon-Startseite
 Sh "appops set $Pkg GET_USAGE_STATS allow" | Out-Null                              # "Zuletzt genutzt"
+Sh "pm grant $Pkg android.permission.WRITE_SECURE_SETTINGS" | Out-Null             # Gimbo als Bildschirmschoner von Fire OS
 if ($sdk -ge 26) { Sh "appops set $Pkg REQUEST_INSTALL_PACKAGES allow" | Out-Null } # Updates aus der App
 else { Sh 'settings put secure install_non_market_apps 1' | Out-Null }             # dasselbe bis Fire OS 6
 if ($sdk -ge 30) { Sh "appops set $Pkg MANAGE_EXTERNAL_STORAGE allow" | Out-Null }  # Sicherung nach Neuinstallation (Fire OS 8)
