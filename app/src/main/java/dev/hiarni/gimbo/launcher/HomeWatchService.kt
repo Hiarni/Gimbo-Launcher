@@ -348,6 +348,8 @@ class BootReceiver : BroadcastReceiver() {
         val updated = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && prefs.getBoolean(Updater.KEY_REOPEN, false) && fresh
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) prefs.edit().remove(Updater.KEY_REOPEN).remove(Updater.KEY_REOPEN_AT).apply()
         if (updated && !MainActivity.visible) HomeWatchService.openLauncher(context)
+        // Update von außen (ADB, Einrichtung): nur zurück, wenn danach die Amazon-Startseite vorne ist
+        else if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) HomeWatchService.ensureFront(context, longArrayOf(1_500L, 5_000L))
         // Nach dem Hochfahren: nur wenn die Amazon-Startseite vorne ist (eine schon gestartete App bleibt, siehe 1.15.4),
         // und mehrmals, weil sich Fire OS nach dem Hochfahren noch eine Weile selbst ordnet
         if (intent.action == Intent.ACTION_BOOT_COMPLETED && !MainActivity.created) {

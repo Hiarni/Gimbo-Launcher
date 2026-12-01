@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ClockZone.apply(this)
         created = true
         ContextCompat.registerReceiver(
             this,

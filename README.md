@@ -104,6 +104,8 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 - **So funktioniert Home:** Fire OS erlaubt keinen fremden Launcher. Gimbo erkennt den Start der Amazon-Startseite und
   legt sich sofort darüber. Die Amazon-Startseite muss deshalb installiert bleiben. Nach dem Einschalten und nach einem
   Neustart holt sich Gimbo von selbst nach vorne, eine schon laufende App bleibt.
+- **Uhrzeit:** Gimbo zeigt die Zeit des Fire TV. Manche Fernseher fallen nach jedem Neustart auf die Zeitzone New York
+  zurück und lassen sich nicht umstellen; dann richtet sich Gimbos Uhr nach der Zeitzone des Wetter-Orts.
 - **Die ersten 5 Sekunden:** Nach Home lässt Fire OS fremde Apps erst nach 5 Sekunden nach vorne. Bis dahin zeigt Gimbo
   eine Einblendung, die sich genauso bedienen lässt; was man dort wählt, öffnet sich und bleibt vorne.
 - **Updates** holt sich Gimbo selbst von GitHub, oben rechts erscheint dann „Update“. Fire OS fragt einmal zur

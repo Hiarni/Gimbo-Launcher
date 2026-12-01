@@ -104,6 +104,8 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 - **How Home works:** Fire OS does not allow third-party launchers. Gimbo detects when the Amazon home screen starts and
   covers it immediately, so the Amazon home screen has to stay installed. After switching on and after a restart Gimbo
   comes to the front by itself, an app that is already running stays.
+- **Time:** Gimbo shows the Fire TV's time. Some TVs fall back to the New York time zone after every restart and cannot
+  be changed; then Gimbo's clock follows the time zone of the weather location.
 - **The first 5 seconds:** after Home, Fire OS only lets third-party apps come to the front after 5 seconds. Until then
   Gimbo shows an overlay that works just the same; whatever you pick there opens and stays in front.
 - **Updates** come from GitHub by themselves, "Update" then appears at the top right. Fire OS asks once to confirm,

@@ -12,6 +12,23 @@
 
 </div>
 
+## 1.23.3
+
+- Correct time even on TVs that fall back to the New York time zone after every restart (e.g. Xiaomi with Fire OS 8): Gimbo then uses the time zone of the weather location
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Clock-14B8A6?style=flat-square" alt="Clock"></picture> | If the TV falls back to New York after a restart, Gimbo's clock is still right (time zone of the weather location, even before the first weather fetch) |
+| <picture><img src="https://img.shields.io/badge/Clock-14B8A6?style=flat-square" alt="Clock"></picture> | Clock, time-of-day backgrounds and ambient mode follow a time zone change immediately |
+| <picture><img src="https://img.shields.io/badge/Update-F59E0B?style=flat-square" alt="Update"></picture> | After an update via setup or ADB Gimbo comes back if only the Amazon home screen is in front; a running app stays |
+
+</details>
+
 ## 1.23.2
 
 - Gimbo is reliably and quickly in front after switching on and after booting, even when Fire OS shows the Amazon home screen

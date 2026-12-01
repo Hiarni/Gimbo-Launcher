@@ -25,6 +25,7 @@ data class Weather(
     val windUnit: String = "km/h",
     val allHours: List<HourForecast> = emptyList(),
     val utcOffsetMs: Long? = null,
+    val zoneId: String? = null,
 ) {
     fun minuteOfDay(now: Long = System.currentTimeMillis()): Int? =
         utcOffsetMs?.let { (((now + it) % 86_400_000L + 86_400_000L) % 86_400_000L / 60_000L).toInt() }
@@ -183,7 +184,7 @@ object WeatherRepository {
         val json = prefs.getString(KEY_JSON, null) ?: return null
         val time = prefs.getLong(KEY_TIME, 0L)
         if (System.currentTimeMillis() - time > 6 * 60 * 60 * 1000L) return null
-        return runCatching { parse(json, time, id) }.getOrNull()
+        return runCatching { parse(json, time, id) }.getOrNull()?.also { ClockZone.remember(context, it.zoneId) }
     }
 
     suspend fun fetch(context: Context, place: WeatherPlace, fahrenheit: Boolean): Weather? = withContext(Dispatchers.IO) {
@@ -197,6 +198,7 @@ object WeatherRepository {
                 .putLong(KEY_TIME, now)
                 .putString(KEY_ID, id)
                 .apply()
+            ClockZone.remember(context, weather.zoneId)
             weather
         }.getOrNull()
     }
@@ -307,6 +309,7 @@ object WeatherRepository {
             windUnit = if (root.optJSONObject("current_units")?.optString("wind_speed_10m")?.contains("mp") == true) "mph" else "km/h",
             allHours = hours,
             utcOffsetMs = if (hasOffset) offsetMs else null,
+            zoneId = root.optString("timezone").takeIf { it.contains('/') },
         )
     }
 }

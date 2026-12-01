@@ -14,8 +14,8 @@ android {
         applicationId = "dev.hiarni.gimbo.launcher"
         minSdk = 22
         targetSdk = 35
-        versionCode = 57
-        versionName = "1.23.2"
+        versionCode = 58
+        versionName = "1.23.3"
     }
 
     // Signatur

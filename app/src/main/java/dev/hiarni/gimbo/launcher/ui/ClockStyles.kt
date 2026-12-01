@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hiarni.gimbo.launcher.ClockStyle
+import dev.hiarni.gimbo.launcher.ClockZone
 import dev.hiarni.gimbo.launcher.I18n
 import dev.hiarni.gimbo.launcher.Weather
 import dev.hiarni.gimbo.launcher.tr
@@ -109,7 +110,7 @@ internal fun rememberClockInfo(): ClockInfo {
                 when (intent.action) {
                     android.content.Intent.ACTION_TIME_TICK, android.content.Intent.ACTION_SCREEN_ON -> tick++
                     else -> {
-                        java.util.TimeZone.setDefault(null)
+                        ClockZone.apply(app)
                         zone++
                     }
                 }
@@ -127,11 +128,9 @@ internal fun rememberClockInfo(): ClockInfo {
     }
     val now by produceState(System.currentTimeMillis(), zone, tick) {
         while (true) {
-            // Zeitzone jede Minute frisch lesen: manche Fernseher (Xiaomi, Fire OS 8) stellen sie nach dem Hochfahren
-            // erst spät oder ohne Meldung um, dann stünde die Uhr sonst bis zum nächsten Gimbo-Start falsch
-            val before = java.util.TimeZone.getDefault().id
-            java.util.TimeZone.setDefault(null)
-            if (java.util.TimeZone.getDefault().id != before) zone++
+            // Zeitzone jede Minute frisch bestimmen: manche Fernseher stellen sie nach dem Hochfahren erst spät oder ohne
+            // Meldung um, oder fallen auf New York zurück (dann gilt die des Wetter-Orts, siehe ClockZone)
+            if (ClockZone.apply(context)) zone++
             val ms = System.currentTimeMillis()
             value = ms
             delay(60_000L - ms % 60_000L + 25L)
