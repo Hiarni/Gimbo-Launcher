@@ -17,6 +17,15 @@ Bundled in the app, licensed under the [Apache License 2.0](licenses/Apache-2.0.
 | Kotlin Standard Library | JetBrains s.r.o. and Kotlin Programming Language contributors |
 | kotlinx.coroutines | JetBrains s.r.o. and contributors |
 
+The phone app *Gimbo Einrichtung / Gimbo Setup* (`phone/`) additionally bundles, also under the
+[Apache License 2.0](licenses/Apache-2.0.txt):
+
+| Component | Copyright |
+|---|---|
+| dadb | mobile.dev Inc. |
+| Okio | Square, Inc. |
+| Compose Material 3 | The Android Open Source Project |
+
 Used only for building, also Apache License 2.0: Gradle Wrapper (`gradle/wrapper`, Gradle Inc.),
 Android Gradle Plugin, Kotlin Gradle Plugin.
 

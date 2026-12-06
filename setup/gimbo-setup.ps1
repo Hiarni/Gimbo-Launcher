@@ -19,7 +19,8 @@ param(
     [switch]$Bridge,
     [switch]$Fast,
     [string]$Adb,
-    [switch]$Auto
+    [switch]$Auto,
+    [switch]$Quiet   # Aufruf aus der Gerätesuche: Schlusssatz nur einmal ganz am Ende
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'   # Fortschrittsbalken macht Downloads in PowerShell 5.1 sehr langsam
@@ -31,7 +32,12 @@ $BridgePkg = 'dev.hiarni.gimbo.bridge'
 function Say($t) { Write-Host $t }
 function Ok($t) { Write-Host "  [OK] $t" -ForegroundColor Green }
 function Warn($t) { Write-Host "  [!]  $t" -ForegroundColor Yellow }
-function Fail($t) { Write-Host "  [X]  $t" -ForegroundColor Red; exit 1 }
+function Fail($t) {
+    Write-Host "  [X]  $t" -ForegroundColor Red
+    # Verbindung freigeben: Fire OS erlaubt nur eine, sonst ist der Fire TV für Handy-App oder neuen Versuch blockiert
+    if ($script:Target) { try { AdbRun disconnect $script:Target | Out-Null } catch {} }
+    exit 1
+}
 
 # --- ADB finden (oder auf Wunsch die offiziellen Platform-Tools von Google laden) ---
 function Find-Adb {
@@ -104,10 +110,19 @@ if (-not $Ip) {
     Say 'Suche Fire TV und Fernseher im Heimnetz ... / Searching your home network ...'
     $found = @(Find-Devices)
     if (-not $found) {
-        Warn 'Kein Gerät mit eingeschaltetem ADB-Debugging gefunden.'
-        Say  '      Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-Debugging an.'
-        $Ip = Read-Host 'IP-Adresse von Hand (Einstellungen > Mein Fire TV > Info > Netzwerk) / device IP'
-    } else {
+        # Nicht gleich nach der IP fragen: meist ist ADB noch aus. Anleitung zeigen und von selbst weitersuchen.
+        Say ''
+        Warn 'Noch kein Fire TV gefunden. / No Fire TV found yet.'
+        Say  '      1. Fire TV und PC im selben WLAN bzw. Heimnetz?'
+        Say  '      2. Am Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-Debugging an.'
+        Say  '         Keine Entwickleroptionen? Unter "Info" 7x auf den Gerätenamen drücken.'
+        Say  '      Ich suche alle paar Sekunden weiter - Fenster einfach offen lassen. / Still searching ...'
+        $until = (Get-Date).AddMinutes(5)
+        while (-not $found -and (Get-Date) -lt $until) { Start-Sleep 3; $found = @(Find-Devices) }
+        if ($found) { Ok 'Gefunden! / Found!' }
+        else { $Ip = Read-Host 'Immer noch nichts. IP-Adresse des Fire TV (Mein Fire TV > Info > Netzwerk) / device IP' }
+    }
+    if ($found) {
         $plan = @()
         foreach ($ip in $found) {
             $t = "${ip}:5555"
@@ -117,7 +132,7 @@ if (-not $Ip) {
                 $st = (AdbRun -s $t get-state) -join ''
                 if ($st -match '^device') { break }
                 if ($st -match 'unauthori[sz]ed|authoriz') {
-                    if (-not $warned) { Warn "$ip`: am Fernseher ""Zulassen"" wählen (Haken bei ""Immer zulassen"")."; $warned = $true }
+                    if (-not $warned) { Warn "$ip`: Am Fernseher Haken bei ""Immer zulassen"" setzen und ""OK"" wählen."; $warned = $true }
                 } elseif ($i -ge 2) { break }   # kein Android-Gerät (z. B. NAS) oder aus: nicht 80 s warten
                 Start-Sleep 2
                 AdbRun connect $t | Out-Null
@@ -129,28 +144,27 @@ if (-not $Ip) {
         }
         # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
         if (-not ($plan | Where-Object Kind -eq 'launcher')) { $plan = @($plan | Where-Object Kind -ne 'bridge') }
-        if (-not $plan) { Fail 'Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher.' }
+        if (-not $plan) { Fail 'Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher (oder "Zulassen" fehlte). Einfach erneut starten.' }
         Say ''
-        Say 'Gefunden / found:'
+        Say 'Richte ein / setting up:'
         foreach ($p in $plan) { Say ("  {0,-16} {1,-24} {2}" -f $p.Ip, $p.Name, $(if ($p.Kind -eq 'launcher') { 'Gimbo Launcher' } else { 'Home-Brücke + Kachel „Fire TV Stick“' })) }
-        Say ''
-        $go = Read-Host 'Enter = alles einrichten, n = abbrechen / Enter = set up all'
-        if ($go -match '^[nN]') { exit 0 }
         $self = $PSCommandPath
         $failed = @()
         # Erst die Fire TVs (dort antwortet dann Gimbo), danach die Fernseher mit der Brücke
         foreach ($p in @($plan | Where-Object Kind -eq 'launcher') + @($plan | Where-Object Kind -eq 'bridge')) {
             Say ''
             Say "===== $($p.Name) ($($p.Ip)) ====="
-            $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $self, $p.Ip, '-Adb', $adbExe)
+            $args2 = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $self, $p.Ip, '-Adb', $adbExe, '-Quiet')
             if ($p.Kind -eq 'bridge') { $args2 += '-Bridge' }
             if ($Fast) { $args2 += '-Fast' }
             & powershell @args2
             if ($LASTEXITCODE -ne 0) { $failed += "$($p.Name) ($($p.Ip))" }
         }
         Say ''
-        if ($failed) { Fail ("Nicht fertig: " + ($failed -join ', ') + ' – Meldungen oben ansehen und erneut starten.') }
+        if ($failed) { Fail ("Nicht fertig: " + ($failed -join ', ') + ' - Meldungen oben ansehen und einfach erneut starten.') }
         Ok 'Alles eingerichtet. / All set.'
+        Say ''
+        Say 'Fertig! Drück am Fernseher die Home-Taste: Jetzt kommt Gimbo. / Done! Press Home on the TV.'
         exit 0
     }
 }
@@ -165,12 +179,12 @@ $warned = $false
 for ($i = 0; $i -lt 30; $i++) {
     $state = (AdbRun -s $script:Target get-state) -join ''
     if ($state -match '^device') { break }
-    if (-not $warned -and $state -match 'unauthori[sz]ed|authoriz') { Warn 'Bitte am Fernseher "Zulassen" wählen (Haken bei "Immer zulassen").'; $warned = $true }
+    if (-not $warned -and $state -match 'unauthori[sz]ed|authoriz') { Warn 'Am Fernseher Haken bei "Immer zulassen" setzen und "OK" wählen.'; $warned = $true }
     Start-Sleep 2
     AdbRun connect $script:Target | Out-Null
 }
 if (((AdbRun -s $script:Target get-state) -join '') -notmatch '^device') {
-    Fail 'Keine Verbindung. ADB-Debugging am Gerät eingeschaltet? (Mein Fire TV > Entwickleroptionen)'
+    Fail 'Keine Verbindung. ADB-Debugging am Gerät an (Mein Fire TV > Entwickleroptionen) und am Fernseher "Zulassen" gewählt?'
 }
 $sdk = [int]((Sh 'getprop ro.build.version.sdk').Trim())
 $model = (Sh 'getprop ro.product.model').Trim()
@@ -224,6 +238,7 @@ if ($Bridge) {
     } catch {}
     if ($stickOk) { Ok 'Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)' } else { Warn 'Kachel „Fire TV Stick“ nicht installiert' }
     Sh "am start -n $BridgePkg/.SettingsActivity" | Out-Null
+    AdbRun disconnect $script:Target | Out-Null   # Fire OS und manche Fernseher erlauben nur eine ADB-Verbindung
     Say ''
     Say 'Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang und Stick wählt sie meist selbst, sonst dort wählen; mit „Home an den Stick schicken“ testen.'
     exit 0
@@ -274,5 +289,6 @@ if ($sdk -ge 30) { Op 'MANAGE_EXTERNAL_STORAGE' 'Sicherung nach Neuinstallation'
 if ($sdk -ge 30) {
     if ((Sh "dumpsys package $Pkg") -match 'WRITE_SECURE_SETTINGS: granted=true') { Ok 'Ruhemodus als Bildschirmschoner' } else { Warn 'Ruhemodus als Bildschirmschoner: Freigabe fehlt' }
 }
+AdbRun disconnect $script:Target | Out-Null   # Fire OS erlaubt nur eine ADB-Verbindung (z. B. später für die Handy-App)
 Say ''
-Say 'Fertig: Die Home-Taste öffnet jetzt den Gimbo Launcher. Updates holt er sich künftig selbst.'
+if (-not $Quiet) { Say 'Fertig! Drück am Fernseher die Home-Taste: Jetzt kommt Gimbo. Updates holt er sich künftig selbst.' }

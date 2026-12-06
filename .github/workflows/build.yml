@@ -34,6 +34,9 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "Gimbo-Launcher-v$v.apk"
           cp bridge/build/outputs/apk/release/bridge-release.apk Gimbo-TV-Home-Bridge.apk
           cp stick/build/outputs/apk/release/stick-release.apk Gimbo-TV-Stick-Tile.apk
+          # Handy-App „Gimbo Einrichtung“ und ein fester Name für den Direkt-Link der Einrichtungsseite (…/latest/download/Gimbo-Launcher.apk)
+          cp phone/build/outputs/apk/release/phone-release.apk Gimbo-Einrichtung.apk
+          cp "Gimbo-Launcher-v$v.apk" Gimbo-Launcher.apk
 
       - name: Release
         if: github.ref_name == github.event.repository.default_branch
@@ -44,6 +47,8 @@ jobs:
           apk="Gimbo-Launcher-v$VERSION.apk"
           bridge=Gimbo-TV-Home-Bridge.apk
           stick=Gimbo-TV-Stick-Tile.apk
+          phone=Gimbo-Einrichtung.apk
+          latest=Gimbo-Launcher.apk
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             # Fehlen Brücke oder Stick-Kachel (Hochladen beim ersten Lauf gescheitert), werden sie nachgereicht
             assets=$(gh release view "$tag" --json assets -q '.assets[].name')
@@ -51,6 +56,8 @@ jobs:
             echo "$assets" | grep -qx "$bridge" || gh release upload "$tag" "$bridge"
             echo "$assets" | grep -qx "$stick" || gh release upload "$tag" "$stick"
             echo "$assets" | grep -qx "Gimbo-Einrichtung.cmd" || gh release upload "$tag" setup/Gimbo-Einrichtung.cmd
+            echo "$assets" | grep -qx "$phone" || gh release upload "$tag" "$phone"
+            echo "$assets" | grep -qx "$latest" || gh release upload "$tag" "$latest"
             echo "::notice::$tag existiert schon – kein neues Release. Für ein Release die Version erhöhen."
             exit 0
           fi
@@ -88,6 +95,8 @@ jobs:
           gh release upload "$tag" "$bridge" "$stick"
           # Ein-Klick-Einrichtung zum Herunterladen (holt sich das aktuelle Skript selbst)
           gh release upload "$tag" setup/Gimbo-Einrichtung.cmd
+          # Handy-App und die Kopie mit festem Namen (für Downloader und die Einrichtungsseite) zuletzt
+          gh release upload "$tag" "$phone" "$latest"
           for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do
             [ "$t" = "$tag" ] || gh release delete "$t" --yes --cleanup-tag
           done

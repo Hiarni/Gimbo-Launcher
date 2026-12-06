@@ -12,6 +12,14 @@
 
 </div>
 
+## 2.0.0
+
+- Einrichten ohne PC: Die neue Handy-App „Gimbo Einrichtung“ findet den Fire TV im WLAN und richtet alles ein
+- Einrichtungsseite hiarni.github.io/Gimbo-Launcher: zeigt am Handy, PC oder Fire TV gleich den passenden Weg, am Fire TV (Downloader) lädt sie Gimbo direkt
+- Gimbo führt selbst durch die Einrichtung: drei Schritte mit QR-Code, Knopf zu den Entwickleroptionen und Stand, der sich laufend aktualisiert; beim ersten Start öffnet sie sich von selbst
+- Einrichtung am PC ohne Rückfrage: Sie sucht weiter, bis der Fire TV auftaucht, und sagt dabei, was zu tun ist
+- Meldung „Fertig eingerichtet“, sobald die Home-Taste zu Gimbo führt
+
 ## 1.24.3
 
 - „Nebeneinander“: Von Weiterschauen nach rechts geht es wieder immer zum ersten Eintrag von „Neu hinzugefügt“

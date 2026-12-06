@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gimbo Launcher einrichten · Set up Gimbo Launcher</title>
+<meta name="description" content="Gimbo Launcher für Fire TV in drei Schritten einrichten. Set up Gimbo Launcher for Fire TV in three steps.">
+<link rel="icon" href="site/icon.png">
+<style>
+  :root { --night:#0c0f27; --text:#eef0fb; --dim:#a9aed0; --faint:#7d82a8; --purple:#8b6cff; --teal:#2dd4bf; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.09); }
+  * { box-sizing:border-box; }
+  html { background:var(--night); }
+  body { margin:0; color:var(--text); font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(900px 520px at 12% -8%,rgba(139,108,255,.32),transparent 70%),radial-gradient(800px 500px at 100% 18%,rgba(45,212,191,.18),transparent 70%),var(--night);
+    min-height:100vh; }
+  .wrap { max-width:860px; margin:0 auto; padding:28px 22px 56px; }
+  header { display:flex; align-items:center; gap:14px; }
+  header img { width:52px; height:52px; border-radius:14px; }
+  header b { font-size:20px; letter-spacing:.2px; white-space:nowrap; }
+  @media (max-width:440px) { header img { width:42px; height:42px; } header b { font-size:17px; } .lang button { padding:5px 9px; } }
+  .lang { margin-left:auto; display:flex; gap:4px; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:4px; }
+  .lang button { all:unset; cursor:pointer; padding:5px 12px; border-radius:999px; color:var(--dim); font-size:14px; }
+  .lang button[aria-pressed="true"] { background:rgba(255,255,255,.14); color:var(--text); }
+  h1 { font-size:clamp(30px,5.4vw,46px); line-height:1.12; margin:38px 0 10px; letter-spacing:-.5px; }
+  .lead { color:var(--dim); font-size:19px; margin:0 0 26px; max-width:640px; }
+  .shot { width:100%; border-radius:18px; border:1px solid var(--line); box-shadow:0 24px 60px rgba(0,0,0,.45); display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:22px 24px; margin:18px 0; }
+  .hi { border-color:rgba(139,108,255,.55); background:linear-gradient(135deg,rgba(139,108,255,.16),rgba(45,212,191,.08)); }
+  .card h2 { margin:0 0 6px; font-size:21px; }
+  .card p { margin:6px 0; color:var(--dim); }
+  .btn { display:inline-flex; align-items:center; gap:10px; margin:12px 10px 4px 0; padding:13px 22px; border-radius:14px; font-weight:600; color:#fff; text-decoration:none;
+    background:linear-gradient(135deg,var(--purple),#5b8cff); box-shadow:0 8px 24px rgba(139,108,255,.35); }
+  .btn.alt { background:rgba(255,255,255,.1); box-shadow:none; }
+  .btn:focus-visible, .lang button:focus-visible, .copy:focus-visible { outline:3px solid var(--teal); outline-offset:3px; }
+  ol.steps { list-style:none; padding:0; margin:30px 0 0; display:grid; gap:14px; }
+  ol.steps li { display:grid; grid-template-columns:44px 1fr; gap:14px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:18px 20px; }
+  .num { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:19px; background:linear-gradient(135deg,var(--purple),var(--teal)); color:#0c0f27; }
+  ol.steps h3 { margin:2px 0 4px; font-size:19px; }
+  ol.steps p { margin:4px 0; color:var(--dim); }
+  .path { color:var(--text); }
+  .ways { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin-top:12px; }
+  .way { background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .way b { display:block; margin-bottom:4px; }
+  .way a { color:var(--teal); font-weight:600; text-decoration:none; }
+  code { font:14px/1.5 ui-monospace,Consolas,monospace; }
+  .cmd { display:flex; gap:8px; align-items:stretch; margin-top:8px; }
+  .cmd code { flex:1; overflow-x:auto; white-space:nowrap; background:rgba(0,0,0,.35); border:1px solid var(--line); border-radius:10px; padding:9px 12px; }
+  .copy { all:unset; cursor:pointer; padding:0 12px; border-radius:10px; background:rgba(255,255,255,.1); font-size:14px; display:grid; place-items:center; }
+  .note { color:var(--faint); font-size:15px; margin-top:28px; }
+  .note a, footer a { color:var(--dim); }
+  footer { margin-top:36px; color:var(--faint); font-size:14px; }
+  [hidden] { display:none !important; }
+  /* Fire TV (Fernbedienung, 10-Fuß-Ansicht): größer und nur das Nötige */
+  body.tv { font-size:22px; }
+  body.tv .wrap { max-width:1100px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="site/icon.png" alt="">
+    <b>Gimbo Launcher</b>
+    <div class="lang" role="group" aria-label="Sprache / Language">
+      <button type="button" data-set-lang="de">Deutsch</button>
+      <button type="button" data-set-lang="en">English</button>
+    </div>
+  </header>
+
+  <!-- ===== Deutsch ===== -->
+  <main lang="de">
+    <h1>Gimbo auf deinem Fire TV einrichten</h1>
+    <p class="lead">Eine aufgeräumte Startseite für Fire TV, die sich mit der Home-Taste öffnet. Einmal einrichten, dauert etwa 2 Minuten.</p>
+
+    <div class="card hi" data-only="firetv">
+      <h2>Download startet …</h2>
+      <p>Danach „Installieren“ wählen und Gimbo öffnen. Gimbo zeigt dir dann am Fernseher, wie es weitergeht.</p>
+      <a class="btn" href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Launcher.apk">Gimbo laden</a>
+    </div>
+
+    <div class="card hi" data-only="android">
+      <h2>Am einfachsten mit diesem Handy</h2>
+      <p>Lade die App „Gimbo Einrichtung“. Sie findet deinen Fire TV im WLAN und erledigt alles.</p>
+      <a class="btn" href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Einrichtung.apk">Gimbo Einrichtung laden</a>
+      <p>Fragt Android, ob der Browser Apps installieren darf: erlauben.</p>
+    </div>
+
+    <div class="card hi" data-only="pc">
+      <h2>Am einfachsten mit diesem Computer</h2>
+      <p data-only="windows">Datei laden und doppelklicken. Sie findet deinen Fire TV im Heimnetz und erledigt alles.</p>
+      <a class="btn" data-only="windows" href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Einrichtung.cmd">Einrichtung für Windows laden</a>
+      <p data-only="windows">Warnt Windows: „Weitere Informationen“ › „Trotzdem ausführen“.</p>
+      <p data-only="unix">Im Terminal einfügen und Enter drücken. Das Skript findet deinen Fire TV im Heimnetz und erledigt alles.</p>
+      <div class="cmd" data-only="unix"><code>curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash</code><button class="copy" type="button">Kopieren</button></div>
+    </div>
+
+    <ol class="steps">
+      <li><span class="num">1</span><div>
+        <h3>Am Fire TV: ADB-Debugging an</h3>
+        <p class="path">Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging</p>
+        <p>Keine Entwickleroptionen? Unter „Info“ 7× auf den Gerätenamen drücken, dann sind sie da.</p>
+      </div></li>
+      <li><span class="num">2</span><div>
+        <h3>Handy oder Computer startet die Einrichtung</h3>
+        <p>Gleiches WLAN wie der Fire TV. Er wird von selbst gefunden.</p>
+        <div class="ways">
+          <div class="way"><b>Android-Handy</b><a href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Einrichtung.apk">App „Gimbo Einrichtung“</a></div>
+          <div class="way"><b>Windows</b><a href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Einrichtung.cmd">Gimbo-Einrichtung.cmd</a></div>
+          <div class="way"><b>Mac / Linux</b><div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash</code><button class="copy" type="button">Kopieren</button></div></div>
+        </div>
+      </div></li>
+      <li><span class="num">3</span><div>
+        <h3>Am Fernseher „Zulassen“</h3>
+        <p>Haken bei „Von diesem Computer immer zulassen“, dann OK. Fertig: Die Home-Taste öffnet jetzt Gimbo.</p>
+      </div></li>
+    </ol>
+
+    <img class="shot" src="site/start.jpg" alt="Startseite von Gimbo Launcher" style="margin-top:30px" data-hide="firetv">
+
+    <p class="note">Warum ein zweites Gerät? Fire OS vergibt die Rechte für die Home-Taste nur von außen, und zwar einmalig. Danach braucht Gimbo weder Handy noch Computer, Updates holt es sich selbst.<br>
+    Nur der Fernseher da? In der App „Downloader“ <b>hiarni.github.io/Gimbo-Launcher</b> eingeben: Gimbo wird installiert, Schritt 2 geht dann später.</p>
+  </main>
+
+  <!-- ===== English ===== -->
+  <main lang="en">
+    <h1>Set up Gimbo on your Fire TV</h1>
+    <p class="lead">A clean home screen for Fire TV that opens with the Home button. Set it up once, takes about 2 minutes.</p>
+
+    <div class="card hi" data-only="firetv">
+      <h2>Download starting …</h2>
+      <p>Then choose “Install” and open Gimbo. Gimbo then shows you on the TV what to do next.</p>
+      <a class="btn" href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Launcher.apk">Get Gimbo</a>
+    </div>
+
+    <div class="card hi" data-only="android">
+      <h2>Easiest with this phone</h2>
+      <p>Get the “Gimbo Setup” app. It finds your Fire TV on Wi-Fi and does everything.</p>
+      <a class="btn" href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Einrichtung.apk">Get Gimbo Setup</a>
+      <p>If Android asks whether the browser may install apps: allow it.</p>
+    </div>
+
+    <div class="card hi" data-only="pc">
+      <h2>Easiest with this computer</h2>
+      <p data-only="windows">Download the file and double-click it. It finds your Fire TV on your home network and does everything.</p>
+      <a class="btn" data-only="windows" href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Einrichtung.cmd">Get setup for Windows</a>
+      <p data-only="windows">If Windows warns: “More info” › “Run anyway”.</p>
+      <p data-only="unix">Paste into a terminal and press Enter. The script finds your Fire TV on your home network and does everything.</p>
+      <div class="cmd" data-only="unix"><code>curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash</code><button class="copy" type="button">Copy</button></div>
+    </div>
+
+    <ol class="steps">
+      <li><span class="num">1</span><div>
+        <h3>On the Fire TV: turn on ADB debugging</h3>
+        <p class="path">Settings › My Fire TV › Developer options › ADB debugging</p>
+        <p>No developer options? Under “About”, press the device name 7 times and they appear.</p>
+      </div></li>
+      <li><span class="num">2</span><div>
+        <h3>A phone or computer starts the setup</h3>
+        <p>Same Wi-Fi as the Fire TV. It is found automatically.</p>
+        <div class="ways">
+          <div class="way"><b>Android phone</b><a href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Einrichtung.apk">“Gimbo Setup” app</a></div>
+          <div class="way"><b>Windows</b><a href="https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Einrichtung.cmd">Gimbo-Einrichtung.cmd</a></div>
+          <div class="way"><b>Mac / Linux</b><div class="cmd"><code>curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash</code><button class="copy" type="button">Copy</button></div></div>
+        </div>
+      </div></li>
+      <li><span class="num">3</span><div>
+        <h3>Allow it on the TV</h3>
+        <p>Tick “Always allow from this computer”, then OK. Done: the Home button now opens Gimbo.</p>
+      </div></li>
+    </ol>
+
+    <img class="shot" src="site/start-en.jpg" alt="Gimbo Launcher home screen" style="margin-top:30px" data-hide="firetv">
+
+    <p class="note">Why a second device? Fire OS only grants the Home button permissions from outside, and only once. After that Gimbo needs neither phone nor computer and updates itself.<br>
+    Only the TV around? Enter <b>hiarni.github.io/Gimbo-Launcher</b> in the “Downloader” app: Gimbo gets installed, step 2 can come later.</p>
+  </main>
+
+  <footer><a href="https://github.com/Hiarni/Gimbo-Launcher">GitHub</a> · <a href="https://github.com/Hiarni/Gimbo-Launcher/blob/main/README.md">Anleitung</a> · <a href="https://github.com/Hiarni/Gimbo-Launcher/blob/main/README.en.md">Guide</a></footer>
+</div>
+<script>
+(function () {
+  var ua = navigator.userAgent;
+  // Fire TV meldet sich mit Modellkennung „AFT…“ (Silk, Downloader-Browser); Fire-Tablets (KF…) zählen nicht dazu
+  var kind = /\bAFT[A-Z0-9]*/.test(ua) ? 'firetv' : /Android/i.test(ua) ? 'android' : 'pc';
+  var os = /Windows/i.test(ua) ? 'windows' : 'unix';
+  var forced = location.hash.slice(1);
+  if (['firetv', 'android', 'pc'].indexOf(forced) >= 0) kind = forced;
+  document.querySelectorAll('[data-only]').forEach(function (el) {
+    var o = el.getAttribute('data-only');
+    el.hidden = !(o === kind || (kind === 'pc' && o === os));
+  });
+  document.querySelectorAll('[data-hide]').forEach(function (el) { el.hidden = el.getAttribute('data-hide') === kind; });
+  if (kind === 'firetv') document.body.classList.add('tv');
+
+  var saved = null;
+  try { saved = localStorage.getItem('gimbo-lang'); } catch (e) {}
+  function setLang(l) {
+    document.documentElement.lang = l;
+    document.querySelectorAll('main[lang]').forEach(function (m) { m.hidden = m.lang !== l; });
+    document.querySelectorAll('[data-set-lang]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-set-lang') === l); });
+  }
+  setLang(saved || ((navigator.language || 'de').toLowerCase().indexOf('de') === 0 ? 'de' : 'en'));
+  document.querySelectorAll('[data-set-lang]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var l = b.getAttribute('data-set-lang');
+      try { localStorage.setItem('gimbo-lang', l); } catch (e) {}
+      setLang(l);
+    });
+  });
+
+  document.querySelectorAll('.copy').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var text = b.previousElementSibling.textContent, label = b.textContent;
+      var done = function () { b.textContent = '✓'; setTimeout(function () { b.textContent = label; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () {});
+    });
+  });
+
+  // Am Fire TV (Downloader oder Silk) gleich die APK laden: dort gibt es nur einen sinnvollen Weg
+  if (kind === 'firetv' && !forced) {
+    setTimeout(function () { location.href = 'https://github.com/Hiarni/Gimbo-Launcher/releases/latest/download/Gimbo-Launcher.apk'; }, 1500);
+  }
+})();
+</script>
+</body>
+</html>

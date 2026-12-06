@@ -7,8 +7,11 @@ rem Vorher am Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-D
 echo.
 echo  Gimbo Launcher - Einrichtung / Setup
 echo  -----------------------------------
-echo  Am Fire TV muss ADB-Debugging eingeschaltet sein (Einstellungen ^> Mein Fire TV ^> Entwickleroptionen).
-echo  ADB debugging must be on (Settings ^> My Fire TV ^> Developer options).
+echo  Vorher am Fire TV: Einstellungen ^> Mein Fire TV ^> Entwickleroptionen ^> ADB-Debugging an.
+echo  Keine Entwickleroptionen? Unter "Info" 7x auf den Gerätenamen drücken.
+echo  Before: on the Fire TV, Settings ^> My Fire TV ^> Developer options ^> ADB debugging on.
+echo.
+echo  Fragt der Fernseher "USB-Debugging zulassen?": Haken bei "Immer zulassen", dann OK.
 echo.
 set "GIMBO_DIR=%LOCALAPPDATA%\Gimbo-Setup"
 if not exist "%GIMBO_DIR%" mkdir "%GIMBO_DIR%"

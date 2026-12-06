@@ -268,6 +268,10 @@ class MainActivity : ComponentActivity() {
         // Ohne Einblendung steht nach Home ein paar Sekunden die Amazon-Startseite da (ab Fire OS 6); ab Fire OS 8 kommt Gimbo ohne sie gar nicht
         homeSetupMissing = !HomeWatchService.canReadLogs(this) || !HomeOverlay.canShow(this) ||
             HomeWatchService.logBlind
+        // Ohne logBlind: das gilt erst, wenn der Dienst läuft, und wäre nach jedem Kaltstart kurz falsch
+        if (Setup.justCompleted(this, !HomeWatchService.canReadLogs(this) || !HomeOverlay.canShow(this))) {
+            toast(tr("Fertig eingerichtet: Die Home-Taste führt jetzt zu Gimbo.", "All set: the Home button now leads to Gimbo."))
+        }
         HomeWatchService.start(this)
         Updater.releaseStale()
     }

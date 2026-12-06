@@ -1,0 +1,289 @@
+package dev.hiarni.gimbo.setup
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
+import java.io.File
+
+// Zustand der Einrichtung, wie ihn die Oberfläche zeigt
+enum class Phase { Start, NoWifi, Searching, NotFound, Allow, Working, Done, Failed }
+
+enum class StepState { Waiting, Running, Done, Failed }
+
+data class Step(val label: String, val state: StepState = StepState.Waiting, val detail: String? = null)
+
+data class Device(
+    val ip: String,
+    val name: String? = null,
+    val status: String,
+    val ready: Boolean = false,
+    val steps: List<Step> = emptyList(),
+    val checks: List<Installer.Check> = emptyList(),
+    val ok: Boolean? = null,
+    val bridge: Boolean = false,
+)
+
+data class UiState(
+    val phase: Phase = Phase.Start,
+    val devices: List<Device> = emptyList(),
+    val download: Step? = null,
+    val message: String? = null,
+)
+
+// Ablauf: suchen → am Fernseher zulassen → laden → je Gerät installieren und Freigaben setzen → prüfen
+class Flow(private val context: Context, private val scope: CoroutineScope) {
+    var state by mutableStateOf(UiState())
+        private set
+
+    private val tvs = LinkedHashMap<String, Installer.Tv>()
+    // Verbindungen, die noch aufs „Zulassen“ warten: beim Abbrechen schließen, sonst blockieren sie den Fernseher
+    private val pending = java.util.Collections.synchronizedSet(HashSet<java.net.Socket>())
+    // Wie viele Geräte „Zulassen“ gedrückt haben (auch solche, die keine Fire TVs sind)
+    private val allowed = java.util.concurrent.atomic.AtomicInteger()
+    private var job: Job? = null
+    private var skipWaiting: CompletableDeferred<Unit>? = null
+
+    fun reset() {
+        job?.cancel()
+        closeAll()
+        state = UiState()
+    }
+
+    fun search() = run {
+        if (Adb.ownAddresses().isEmpty()) {
+            state = UiState(Phase.NoWifi)
+            return@run
+        }
+        state = UiState(Phase.Searching)
+        val found = withContext(Dispatchers.IO) { Adb.scan() }
+        if (found.isEmpty()) state = UiState(Phase.NotFound) else allowAndSetUp(found)
+    }
+
+    fun connectTo(ip: String) = run {
+        val host = ip.trim()
+        if (host.isEmpty()) return@run
+        state = UiState(Phase.Searching)
+        val ok = withContext(Dispatchers.IO) { Adb.reachable(host) }
+        if (!ok) state = UiState(Phase.NotFound, message = Str.check1) else allowAndSetUp(listOf(host))
+    }
+
+    // „Weiter ohne die anderen“: nicht länger auf Geräte warten, an denen niemand „Zulassen“ drückt
+    fun continueWithoutOthers() {
+        skipWaiting?.complete(Unit)
+    }
+
+    private fun run(block: suspend () -> Unit) {
+        job?.cancel()
+        job = scope.launch {
+            try {
+                block()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                android.util.Log.w("GimboSetup", "Ablauf", e)
+                edit { it.copy(phase = Phase.Failed, message = e.message) }
+            }
+        }
+    }
+
+    // Mehrere Geräte laufen gleichzeitig: Änderungen nacheinander, sonst überschreiben sie sich
+    private val lock = Any()
+
+    private fun edit(change: (UiState) -> UiState) = synchronized(lock) { state = change(state) }
+
+    private fun update(ip: String, change: (Device) -> Device) =
+        edit { s -> s.copy(devices = s.devices.map { if (it.ip == ip) change(it) else it }) }
+
+    @Volatile private var accepting = false
+
+    private suspend fun allowAndSetUp(ips: List<String>) {
+        closeAll()
+        allowed.set(0)
+        state = UiState(Phase.Allow, devices = ips.map { Device(it, status = Str.waitingAllow) })
+        val skip = CompletableDeferred<Unit>().also { skipWaiting = it }
+        accepting = true
+        // Alle gleichzeitig verbinden: an jedem Fernseher erscheint die Frage, zwei Minuten Zeit zum Bestätigen
+        val all = scope.async(Dispatchers.IO) {
+            ips.map { ip -> async { authorize(ip) } }.awaitAll()
+        }
+        select<Unit> {
+            all.onAwait { }
+            skip.onAwait { }
+        }
+        skipWaiting = null
+        synchronized(tvs) { accepting = false }
+        closePending()
+        // Wer noch wartet, wird nicht eingerichtet
+        state.devices.filter { !it.ready && it.status == Str.waitingAllow }.forEach { d -> update(d.ip) { it.copy(status = Str.noAllow) } }
+        if (!all.isCompleted) all.cancel()
+
+        val ready = synchronized(tvs) { tvs.values.filter { it.kind != null } }
+        if (ready.isEmpty()) {
+            closeAll()
+            edit { it.copy(phase = Phase.Failed, message = if (allowed.get() > 0) Str.nothingSupported else Str.nothingAllowed) }
+            return
+        }
+        // Die Home-Brücke nützt nur mit einem Fire TV (Stick) im Haus
+        val hasFireTv = ready.any { it.kind == Installer.Kind.Launcher }
+        val plan = ready.filter { it.kind == Installer.Kind.Launcher } + if (hasFireTv) ready.filter { it.kind == Installer.Kind.Bridge } else emptyList()
+        ready.filter { it !in plan }.forEach { tv -> update(tv.ip) { it.copy(status = Str.bridgeSkipped, ready = false) } }
+        if (plan.isEmpty()) {
+            closeAll()
+            edit { it.copy(phase = Phase.Failed, message = Str.noFireTv) }
+            return
+        }
+        setUp(plan)
+    }
+
+    private suspend fun authorize(ip: String) {
+        val started = System.currentTimeMillis()
+        val authMs = 120_000L
+        try {
+            var socket: java.net.Socket? = null
+            val adb = try {
+                Adb.connect(context, ip, authMs) { socket = it; pending += it }
+            } finally {
+                socket?.let { pending -= it }
+            }
+            allowed.incrementAndGet()
+            val tv = Installer.identify(ip, adb)
+            // Zu spät zugelassen („Weiter ohne die anderen“ schon gedrückt): nicht mehr einrichten
+            val taken = synchronized(tvs) { accepting && tv.kind != null && tvs.put(ip, tv) == null }
+            if (!taken) {
+                runCatching { adb.close() }
+                if (tv.kind == null) update(ip) { it.copy(name = tv.name, status = Str.notSupported) }
+                return
+            }
+            update(ip) { it.copy(name = tv.name, status = Str.ready, ready = true, bridge = tv.kind == Installer.Kind.Bridge) }
+        } catch (e: Throwable) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            // Zeit abgelaufen oder beim Warten abgebrochen: nicht zugelassen; sofort abgewiesen: Verbindung belegt
+            val timedOut = System.currentTimeMillis() - started >= authMs - 1_000
+            update(ip) { it.copy(status = if (timedOut || !accepting) Str.noAllow else Str.busy) }
+        }
+    }
+
+    private suspend fun setUp(plan: List<Installer.Tv>) = withContext(Dispatchers.IO) {
+        edit { it.copy(phase = Phase.Working, download = Step(Str.loading, StepState.Running)) }
+        for (tv in plan) update(tv.ip) { it.copy(steps = stepsFor(tv)) }
+        val release = try {
+            Installer.latestRelease()
+        } catch (e: Throwable) {
+            edit { it.copy(phase = Phase.Failed, message = Str.noInternet) }
+            closeAll()
+            return@withContext
+        }
+        fun fetch(prefix: String): File? = release.url(prefix)?.let { url ->
+            runCatching {
+                Installer.download(context, url) { pct -> edit { it.copy(download = Step(Str.loading, StepState.Running, "$pct %")) } }
+            }.getOrNull()
+        }
+        val launcherApk = if (plan.any { it.kind == Installer.Kind.Launcher }) fetch("Gimbo-Launcher") else null
+        val bridgeApk = if (plan.any { it.kind == Installer.Kind.Bridge }) fetch("Gimbo-TV-Home-Bridge") else null
+        val tileApk = if (plan.any { it.kind == Installer.Kind.Bridge }) fetch("Gimbo-TV-Stick-Tile") else null
+        val missing = (plan.any { it.kind == Installer.Kind.Launcher } && launcherApk == null) || (plan.any { it.kind == Installer.Kind.Bridge } && bridgeApk == null)
+        if (missing) {
+            edit { it.copy(phase = Phase.Failed, message = Str.noInternet, download = Step(Str.loading, StepState.Failed)) }
+            closeAll()
+            return@withContext
+        }
+        edit { it.copy(download = Step(Str.loading, StepState.Done, "v${release.version}")) }
+
+        for (tv in plan) {
+            ensureActive()
+            val ok = runCatching {
+                if (tv.kind == Installer.Kind.Launcher) setUpLauncher(tv, launcherApk!!, release.version) else setUpBridge(tv, bridgeApk!!, tileApk)
+            }.getOrElse { android.util.Log.w("GimboSetup", tv.ip, it); false }
+            update(tv.ip) { it.copy(ok = ok) }
+        }
+        closeAll()
+        ensureActive()
+        edit { it.copy(phase = Phase.Done) }
+        // Platz auf dem Handy freigeben
+        context.cacheDir.listFiles { f -> f.name.endsWith(".apk") || f.name.endsWith(".part") }?.forEach { it.delete() }
+    }
+
+    private fun stepsFor(tv: Installer.Tv): List<Step> = if (tv.kind == Installer.Kind.Launcher) {
+        listOf(Step(Str.transfer), Step(Str.grants), Step(Str.compile), Step(Str.starting))
+    } else {
+        listOf(Step(Str.bridgeInstall), Step(Str.bridgeSetup), Step(Str.tileInstall))
+    }
+
+    private fun mark(ip: String, index: Int, s: StepState, detail: String? = null) = update(ip) { d ->
+        d.copy(steps = d.steps.mapIndexed { i, step -> if (i == index) step.copy(state = s, detail = detail ?: step.detail) else step })
+    }
+
+    private fun setUpLauncher(tv: Installer.Tv, apk: File, version: String): Boolean {
+        mark(tv.ip, 0, StepState.Running)
+        if (Installer.installedVersion(tv, Installer.LAUNCHER) == version) {
+            mark(tv.ip, 0, StepState.Done, Str.alreadyCurrent)
+        } else if (Installer.install(tv, apk)) {
+            mark(tv.ip, 0, StepState.Done, "v$version")
+        } else {
+            mark(tv.ip, 0, StepState.Failed, Str.installFailed)
+            return false
+        }
+        mark(tv.ip, 1, StepState.Running)
+        Installer.grantLauncher(tv)
+        mark(tv.ip, 1, StepState.Done)
+        mark(tv.ip, 2, StepState.Running)
+        Installer.compile(tv, Installer.LAUNCHER)
+        mark(tv.ip, 2, StepState.Done)
+        mark(tv.ip, 3, StepState.Running)
+        Installer.startLauncher(tv)
+        mark(tv.ip, 3, StepState.Done)
+        val checks = Installer.verifyLauncher(tv)
+        update(tv.ip) { it.copy(checks = checks) }
+        return checks.all { it.ok }
+    }
+
+    private fun setUpBridge(tv: Installer.Tv, bridge: File, tile: File?): Boolean {
+        mark(tv.ip, 0, StepState.Running)
+        if (!Installer.install(tv, bridge)) {
+            mark(tv.ip, 0, StepState.Failed, Str.installFailed)
+            return false
+        }
+        mark(tv.ip, 0, StepState.Done)
+        mark(tv.ip, 1, StepState.Running)
+        Installer.setupBridge(tv)
+        mark(tv.ip, 1, StepState.Done)
+        mark(tv.ip, 2, StepState.Running)
+        val tileOk = tile != null && Installer.install(tv, tile)
+        mark(tv.ip, 2, if (tileOk) StepState.Done else StepState.Failed)
+        Installer.openBridge(tv)
+        val checks = Installer.verifyBridge(tv)
+        update(tv.ip) { it.copy(checks = checks) }
+        return checks.all { it.ok }
+    }
+
+    private fun closePending() {
+        synchronized(pending) {
+            pending.forEach { runCatching { it.close() } }
+            pending.clear()
+        }
+    }
+
+    private fun closeAll() {
+        closePending()
+        synchronized(tvs) {
+            tvs.values.forEach { runCatching { it.adb.close() } }
+            tvs.clear()
+        }
+    }
+
+    fun dispose() {
+        job?.cancel()
+        closeAll()
+    }
+}

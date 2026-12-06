@@ -26,6 +26,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -382,35 +387,92 @@ fun AmbientSheet(
     }
 }
 
-// Einrichtung: was per ADB schon freigegeben ist und wie der Rest geht
+// Einrichtung: drei Schritte (ADB an, Handy-App oder PC, am Fernseher „Zulassen“) und der Stand, der sich alle 2 s aktualisiert.
+// Fire OS lässt ADB nicht vom Gerät selbst zu, darum braucht es einmal ein Handy oder einen PC.
 @Composable
 fun SetupSheet() {
     val context = LocalContext.current
-    val items = remember { dev.hiarni.gimbo.launcher.Setup.items(context) }
-    val ip = remember { dev.hiarni.gimbo.launcher.Setup.ipAddress() } ?: "<IP>"
+    val items by produceState(dev.hiarni.gimbo.launcher.Setup.items(context)) {
+        while (true) {
+            kotlinx.coroutines.delay(2_000)
+            value = dev.hiarni.gimbo.launcher.Setup.items(context)
+        }
+    }
+    val adbTitle = tr("ADB-Debugging", "ADB debugging")
+    val adb = items.firstOrNull { it.title == adbTitle }?.ok == true
+    val status = items.filter { it.title != adbTitle }
+    val done = status.all { it.ok }
+    val ip = remember { dev.hiarni.gimbo.launcher.Setup.ipAddress() }
     SideSheet(
         title = tr("Einrichtung", "Setup"),
-        subtitle = tr(
-            "Einmalig per ADB vom PC aus, am einfachsten mit dem Einrichtungsskript",
-            "Once via ADB from a computer, easiest with the setup script",
-        ),
+        subtitle = if (done) tr("Alles eingerichtet ✓", "All set up ✓")
+        else tr("Einmalig nötig, damit die Home-Taste zu Gimbo führt", "Needed once so the Home button leads to Gimbo"),
+        width = 620.dp,
     ) {
+        if (!done) {
+            SheetSection(tr("1 · ADB-Debugging einschalten", "1 · Turn on ADB debugging"))
+            SheetRow(
+                title = adbTitle,
+                value = if (adb) tr("✓  An", "✓  On") else tr("Aus · OK drücken", "Off · press OK"),
+                autoFocus = true,
+                focusKey = "setup-adb",
+            ) { dev.hiarni.gimbo.launcher.Setup.openDeveloperSettings(context) }
+            if (!adb) Hint(tr(
+                "Fehlen die Entwickleroptionen: unter „Info“ 7× auf den Gerätenamen drücken. Dann zurück, „Entwickleroptionen“ › „ADB-Debugging“ an.",
+                "If developer options are missing: under “About”, press the device name 7 times. Then go back, “Developer options” › “ADB debugging” on.",
+            ))
+            SheetSection(tr("2 · Mit Handy oder PC einrichten", "2 · Set up from a phone or computer"))
+            SetupQrCard()
+            SheetSection(tr("3 · Am Fernseher „Zulassen“", "3 · Allow it on the TV"))
+            Hint(tr(
+                "Fragt der Fernseher „USB-Debugging zulassen?“: Haken bei „Von diesem Computer immer zulassen“, dann OK. Gimbo startet danach neu und ist fertig.",
+                "When the TV asks “Allow USB debugging?”: tick “Always allow from this computer”, then OK. Gimbo then restarts and is done.",
+            ))
+        }
         SheetSection(tr("Stand", "Status"))
-        items.forEachIndexed { i, item ->
+        status.forEachIndexed { i, item ->
             SheetRow(
                 title = item.title,
                 value = (if (item.ok) "✓  " else "✗  ") + item.hint,
-                autoFocus = i == 0,
+                autoFocus = done && i == 0,
+                focusKey = "setup-status-$i",
             ) {}
         }
+        if (!done && ip != null) Hint(trf("Adresse dieses Fire TV: {0}", "Address of this Fire TV: {0}", ip))
         StorageSection()
-        SheetSection(tr("So geht's", "How to"))
-        Hint(tr("1. Am Fire TV: Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging an", "1. On the Fire TV: Settings › My Fire TV › Developer options › ADB debugging on"))
-        Hint(tr("2. Am PC das Einrichtungsskript laden (Seite unten) und starten:", "2. On the computer, get the setup script (page below) and run it:"))
-        Hint("   Windows:  gimbo-setup.ps1 $ip")
-        Hint("   Mac/Linux:  gimbo-setup.sh $ip")
-        Hint(trf("Adresse dieses Fire TV: {0}", "Address of this Fire TV: {0}", ip))
-        Hint("github.com/Hiarni/Gimbo-Launcher")
+    }
+}
+
+// QR-Code zur Einrichtungsseite; fokussierbar, damit die Liste beim Herunterblättern mitscrollt
+@Composable
+private fun SetupQrCard() {
+    var focused by remember { mutableStateOf(false) }
+    val p by animateFloatAsState(if (focused) 1f else 0f, tween(160), label = "qr")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.045f + 0.06f * p))
+            .border(2.dp, Color.White.copy(alpha = 0.6f * p), RoundedCornerShape(16.dp))
+            .onFocusChanged { focused = it.isFocused }
+            .tvClickable {}
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painterResource(dev.hiarni.gimbo.launcher.R.drawable.setup_qr),
+            contentDescription = null,
+            modifier = Modifier.size(150.dp).clip(RoundedCornerShape(10.dp)),
+        )
+        Spacer(Modifier.width(20.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BasicText(tr("Mit dem Handy scannen", "Scan with your phone"), style = RowValue.copy(color = Palette.Text, fontWeight = FontWeight.SemiBold))
+            Hint(tr(
+                "Die App „Gimbo Einrichtung“ findet den Fernseher und erledigt den Rest. Ohne Android-Handy: dieselbe Seite am PC öffnen.",
+                "The “Gimbo Setup” app finds the TV and does the rest. No Android phone: open the same page on a computer.",
+            ))
+            BasicText("hiarni.github.io/Gimbo-Launcher", style = RowValue.copy(color = Palette.Text))
+        }
     }
 }
 

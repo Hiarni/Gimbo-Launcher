@@ -12,6 +12,14 @@
 
 </div>
 
+## 2.0.0
+
+- Set up without a computer: the new phone app "Gimbo Setup" finds the Fire TV on Wi-Fi and sets everything up
+- Setup page hiarni.github.io/Gimbo-Launcher: shows the right way on a phone, computer or Fire TV, and on the Fire TV (Downloader) it fetches Gimbo directly
+- Gimbo guides you through setup itself: three steps with a QR code, a button to the developer options and a live status; it opens by itself on first start
+- Computer setup without questions: it keeps searching until the Fire TV shows up and tells you what to do meanwhile
+- "All set" message as soon as the Home button leads to Gimbo
+
 ## 1.24.3
 
 - “Side by side”: moving right from Continue watching always goes to the first item of Recently added again

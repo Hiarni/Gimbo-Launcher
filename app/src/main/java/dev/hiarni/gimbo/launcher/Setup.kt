@@ -1,7 +1,9 @@
 package dev.hiarni.gimbo.launcher
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
+import android.os.SystemClock
 import android.provider.Settings
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -27,11 +29,38 @@ object Setup {
         add(Item(tr("Zuletzt genutzt", "Recently used"), usage, if (usage) tr("Aktiv", "Active") else tr("Fehlt", "Missing")))
         val install = canInstall(context)
         add(Item(tr("Updates aus der App", "Updates from the app"), install, if (install) tr("Aktiv", "Active") else tr("Fehlt", "Missing")))
-        val adb = runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)
+        val adb = adbOn(context)
         add(Item(tr("ADB-Debugging", "ADB debugging"), adb, if (adb) tr("An", "On") else tr("Aus", "Off")))
     }
 
     fun complete(context: Context): Boolean = items(context).filter { it.title != tr("ADB-Debugging", "ADB debugging") }.all { it.ok }
+
+    fun adbOn(context: Context): Boolean =
+        runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)
+
+    // Entwickleroptionen öffnen; solange sie verborgen sind, landet Fire OS auf „Mein Fire TV“ (dort „Info“ 7× drücken).
+    // Klappt beides nicht, die normalen Einstellungen.
+    fun openDeveloperSettings(context: Context) {
+        HomeWatchService.allowAmazonUntil = SystemClock.uptimeMillis() + 4_000
+        val ok = AppLauncher.tryStart(context, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) ||
+            AppLauncher.tryStart(context, Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+        if (!ok) AppLauncher.openSettings(context)
+    }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("gimbo_setup", Context.MODE_PRIVATE)
+
+    // Die Einrichtungsseite öffnet sich beim ersten Start einmal von selbst, wenn die Home-Taste noch nicht eingerichtet ist
+    fun autoOpenPending(context: Context): Boolean = !prefs(context).getBoolean("auto_shown", false)
+
+    fun autoOpenDone(context: Context) = prefs(context).edit().putBoolean("auto_shown", true).apply()
+
+    // Merkt sich, ob etwas fehlte; true genau dann, wenn die Einrichtung seit dem letzten Mal fertig geworden ist
+    fun justCompleted(context: Context, missing: Boolean): Boolean {
+        val p = prefs(context)
+        val was = p.getBoolean("was_missing", false)
+        if (was != missing) p.edit().putBoolean("was_missing", missing).apply()
+        return was && !missing
+    }
 
     private fun canInstall(context: Context): Boolean = runCatching {
         if (Build.VERSION.SDK_INT >= 26) {

@@ -18,3 +18,4 @@ rootProject.name = "Gimbo-Launcher"
 include(":app")
 include(":bridge")
 include(":stick")
+include(":phone")

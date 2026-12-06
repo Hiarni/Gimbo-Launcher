@@ -1,0 +1,233 @@
+package dev.hiarni.gimbo.setup
+
+import android.content.Context
+import dadb.Dadb
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.ServerSocket
+import java.net.URL
+
+// Dasselbe wie das Einrichtungsskript (setup/gimbo-setup.ps1), nur vom Handy aus:
+// Fire TV → Gimbo Launcher mit allen Freigaben; Android-TV-Fernseher (mit Fire TV Stick am HDMI) → Home-Brücke und Kachel.
+object Installer {
+    const val LAUNCHER = "dev.hiarni.gimbo.launcher"
+    const val BRIDGE = "dev.hiarni.gimbo.bridge"
+    private const val API = "https://api.github.com/repos/Hiarni/Gimbo-Launcher/releases/latest"
+    private const val REMOTE = "/data/local/tmp/gimbo-setup.apk"
+
+    enum class Kind { Launcher, Bridge }
+
+    class Tv(val ip: String, val adb: Dadb, val name: String, val kind: Kind?, val sdk: Int)
+
+    class Release(val version: String, val assets: Map<String, String>) {
+        fun url(prefix: String): String? = assets.entries.firstOrNull { it.key.startsWith(prefix) && it.key.endsWith(".apk") }?.value
+    }
+
+    class Check(val label: String, val ok: Boolean)
+
+    // Für Tests: welcher Übertragungsweg gegriffen hat
+    @Volatile var log: (String) -> Unit = {}
+
+    // --- Gerät erkennen ---
+
+    fun identify(ip: String, adb: Dadb): Tv {
+        fun sh(c: String) = runCatching { adb.shell(c).allOutput.trim() }.getOrDefault("")
+        val sdk = sh("getprop ro.build.version.sdk").toIntOrNull() ?: 0
+        val amazon = sh("pm list packages com.amazon.tv.launcher").contains("com.amazon.tv.launcher") ||
+            sh("getprop ro.product.manufacturer").startsWith("Amazon", ignoreCase = true)
+        // Brücke nur für Fernseher mit HDMI-Eingängen (nicht für Streaming-Boxen wie Shield oder Chromecast)
+        val kind = when {
+            amazon -> Kind.Launcher
+            sh("pm list features").contains("android.software.leanback") && sh("dumpsys tv_input").contains("hdmi", ignoreCase = true) -> Kind.Bridge
+            else -> null
+        }
+        val model = sh("getprop ro.product.model")
+        val name = sh("settings get global device_name").takeIf { it.isNotBlank() && it != "null" }
+            ?: FireTvNames[model] ?: model.ifBlank { ip }
+        return Tv(ip, adb, name, kind, sdk)
+    }
+
+    // Die Modellkennungen der Fire TVs sagen wenig („AFTMM“), darum die bekanntesten mit Namen
+    private val FireTvNames = mapOf(
+        "AFTMM" to "Fire TV Stick 4K", "AFTKA" to "Fire TV Stick 4K Max", "AFTKM" to "Fire TV Stick 4K (2023)",
+        "AFTKRT" to "Fire TV Stick 4K Max (2023)", "AFTSSS" to "Fire TV Stick", "AFTSS" to "Fire TV Stick Lite",
+        "AFTT" to "Fire TV Stick", "AFTMM2" to "Fire TV Stick 4K", "AFTR" to "Fire TV Cube", "AFTGAZL" to "Fire TV Cube",
+        "AFTN" to "Fire TV", "AFTS" to "Fire TV", "AFTB" to "Fire TV", "AFTANNA0" to "Fire TV Omni",
+    )
+
+    // --- Neueste Version von GitHub ---
+
+    fun latestRelease(): Release {
+        val c = (URL(API).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 15_000
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "Gimbo-Setup")
+        }
+        val json = try {
+            check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
+            JSONObject(c.inputStream.bufferedReader().readText())
+        } finally {
+            c.disconnect()
+        }
+        val assets = json.getJSONArray("assets")
+        val map = LinkedHashMap<String, String>()
+        for (i in 0 until assets.length()) {
+            val a = assets.getJSONObject(i)
+            map[a.getString("name")] = a.getString("browser_download_url")
+        }
+        return Release(json.getString("tag_name").removePrefix("v"), map)
+    }
+
+    fun download(context: Context, url: String, progress: (Int) -> Unit): File {
+        val file = File(context.cacheDir, url.substringAfterLast('/'))
+        val tmp = File(context.cacheDir, file.name + ".part")
+        var next = url
+        repeat(6) {
+            val c = (URL(next).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 60_000
+                instanceFollowRedirects = false
+                setRequestProperty("User-Agent", "Gimbo-Setup")
+            }
+            try {
+                when (c.responseCode) {
+                    in 300..399 -> next = c.getHeaderField("Location") ?: error("Umleitung ohne Ziel")
+                    200 -> {
+                        val total = c.contentLength.toLong()
+                        c.inputStream.use { input ->
+                            tmp.outputStream().use { out ->
+                                val buf = ByteArray(64 * 1024)
+                                var done = 0L
+                                var last = -1
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n < 0) break
+                                    out.write(buf, 0, n)
+                                    done += n
+                                    val pct = if (total > 0) (done * 100 / total).toInt() else 0
+                                    if (pct != last) { last = pct; progress(pct) }
+                                }
+                            }
+                        }
+                        if (total > 0 && tmp.length() != total) { tmp.delete(); error("unvollständig") }
+                        file.delete()
+                        check(tmp.renameTo(file))
+                        return file
+                    }
+                    else -> error("HTTP ${c.responseCode}")
+                }
+            } finally {
+                c.disconnect()
+            }
+        }
+        error("zu viele Umleitungen")
+    }
+
+    // --- Auf dem Fernseher ---
+
+    fun installedVersion(tv: Tv, pkg: String): String? =
+        Regex("""versionName=(\S+)""").find(runCatching { tv.adb.shell("dumpsys package $pkg | grep -m1 versionName").allOutput }.getOrDefault(""))
+            ?.groupValues?.get(1)
+
+    // APK hinüberbringen und installieren. Übertragung: dadb.push bricht an Fire OS 6 bei großen Dateien ab, darum
+    // stellt das Handy die Datei kurz im WLAN bereit und der Fernseher holt sie mit seinem eingebauten „toybox nc“.
+    // Klappt das nicht (kein nc, anderes Teilnetz), dann doch per push.
+    fun install(tv: Tv, apk: File): Boolean {
+        try {
+            if (transferNc(tv, apk)) log("übertragen per nc") else {
+                log("nc klappte nicht, übertrage per push")
+                runCatching { tv.adb.push(apk, REMOTE) }
+                if (remoteSize(tv) != apk.length()) return false
+            }
+            return tv.adb.shell("pm install -r \"$REMOTE\" 2>&1").allOutput.contains("Success")
+        } finally {
+            runCatching { tv.adb.shell("rm -f \"$REMOTE\"") }
+        }
+    }
+
+    private fun remoteSize(tv: Tv): Long? =
+        runCatching { tv.adb.shell("wc -c < \"$REMOTE\" 2>/dev/null").output.trim().filter(Char::isDigit).toLongOrNull() }.getOrNull()
+
+    private fun transferNc(tv: Tv, apk: File): Boolean = runCatching {
+        val net = tv.ip.substringBeforeLast('.')
+        val own = Adb.ownAddresses().firstOrNull { it.substringBeforeLast('.') == net } ?: return false
+        // Nur im eigenen WLAN lauschen und nur dem Fernseher die Datei geben
+        ServerSocket(0, 1, java.net.InetAddress.getByName(own)).use { server ->
+            server.soTimeout = 30_000
+            val sender = Thread {
+                runCatching {
+                    while (true) {
+                        val sock = server.accept()
+                        if (sock.inetAddress.hostAddress != tv.ip) { sock.close(); continue }
+                        sock.use {
+                            it.soTimeout = 60_000
+                            apk.inputStream().use { input -> it.getOutputStream().use { out -> input.copyTo(out, 64 * 1024) } }
+                        }
+                        break
+                    }
+                }
+            }.apply { start() }
+            tv.adb.shell("rm -f \"$REMOTE\"; toybox nc -w 30 $own ${server.localPort} > \"$REMOTE\"")
+            sender.join(60_000)
+        }
+        remoteSize(tv) == apk.length()
+    }.getOrDefault(false)
+
+    fun sh(tv: Tv, cmd: String): String = runCatching { tv.adb.shell(cmd).allOutput }.getOrDefault("")
+
+    // Freigaben wie im Einrichtungsskript, je nach Fire-OS-Version
+    fun grantLauncher(tv: Tv) {
+        val p = LAUNCHER
+        sh(tv, "pm grant $p android.permission.READ_LOGS")                                    // Home-Taste erkennen
+        if (tv.sdk >= 23) sh(tv, "appops set $p SYSTEM_ALERT_WINDOW allow")                    // Einblendung nach Home
+        sh(tv, "appops set $p GET_USAGE_STATS allow")                                          // „Zuletzt genutzt“
+        sh(tv, "pm grant $p android.permission.WRITE_SECURE_SETTINGS")                         // Bildschirmschoner
+        if (tv.sdk >= 26) sh(tv, "appops set $p REQUEST_INSTALL_PACKAGES allow")               // Updates aus der App
+        else sh(tv, "settings put secure install_non_market_apps 1")
+        if (tv.sdk >= 30) sh(tv, "appops set $p MANAGE_EXTERNAL_STORAGE allow")                // Sicherung (Fire OS 8)
+    }
+
+    fun compile(tv: Tv, pkg: String) {
+        if (tv.sdk >= 24) sh(tv, "cmd package compile -m speed -f $pkg")
+    }
+
+    fun startLauncher(tv: Tv) {
+        sh(tv, "am force-stop $LAUNCHER")
+        sh(tv, "am start -n $LAUNCHER/.MainActivity")
+    }
+
+    private fun hasLogs(tv: Tv, pkg: String): Boolean {
+        val d = sh(tv, "dumpsys package $pkg")
+        return d.contains("READ_LOGS: granted=true") ||
+            (tv.sdk < 23 && Regex("(?s)grantedPermissions:.*?android\\.permission\\.READ_LOGS").containsMatchIn(d))
+    }
+
+    fun verifyLauncher(tv: Tv): List<Check> = buildList {
+        add(Check(Str.homeButton, hasLogs(tv, LAUNCHER)))
+        fun op(op: String) = sh(tv, "appops get $LAUNCHER $op").contains("allow")
+        if (tv.sdk >= 23) add(Check(Str.overlay, op("SYSTEM_ALERT_WINDOW")))
+        if (tv.sdk >= 26) add(Check(Str.updates, op("REQUEST_INSTALL_PACKAGES")))
+    }
+
+    fun setupBridge(tv: Tv) {
+        sh(tv, "pm grant $BRIDGE android.permission.READ_LOGS")
+        val svc = "$BRIDGE/$BRIDGE.BridgeService"
+        val cur = sh(tv, "settings get secure enabled_accessibility_services").trim()
+        val new = when {
+            cur.isEmpty() || cur == "null" -> svc
+            svc in cur -> cur
+            else -> "$cur:$svc"
+        }
+        sh(tv, "settings put secure enabled_accessibility_services '$new'")
+        sh(tv, "settings put secure accessibility_enabled 1")
+    }
+
+    fun verifyBridge(tv: Tv): List<Check> = listOf(
+        Check(Str.inputDetection, hasLogs(tv, BRIDGE)),
+        Check(Str.accessibility, sh(tv, "settings get secure enabled_accessibility_services").contains("$BRIDGE/")),
+    )
+
+    fun openBridge(tv: Tv) = sh(tv, "am start -n $BRIDGE/.SettingsActivity")
+}

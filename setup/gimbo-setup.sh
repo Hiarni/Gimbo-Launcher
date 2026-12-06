@@ -14,19 +14,21 @@ set -u
 REPO=Hiarni/Gimbo-Launcher
 PKG=dev.hiarni.gimbo.launcher
 BRIDGE=dev.hiarni.gimbo.bridge
-IP=""; APK=""; MODE=launcher; FAST=0
+IP=""; APK=""; MODE=launcher; FAST=0; QUIET=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --apk) APK="${2:-}"; shift ;;
     --bridge) MODE=bridge ;;
     --fast) FAST=1 ;;
+    --quiet) QUIET=1 ;;   # Aufruf aus der Gerätesuche: Schlusssatz nur einmal ganz am Ende
     *) IP="$1" ;;
   esac
   shift
 done
 ok()   { printf '  \033[32m[OK]\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m[!]\033[0m  %s\n' "$*"; }
-fail() { printf '  \033[31m[X]\033[0m  %s\n' "$*"; exit 1; }
+# Bei Fehlern die Verbindung freigeben: Fire OS erlaubt nur eine ADB-Verbindung
+fail() { printf '  \033[31m[X]\033[0m  %s\n' "$*"; [ -n "${T:-}" ] && [ -n "${ADB:-}" ] && "$ADB" disconnect "$T" >/dev/null 2>&1; exit 1; }
 
 ADB=${ADB:-$(command -v adb || true)}
 [ -z "$ADB" ] && [ -x "$HOME/platform-tools/adb" ] && ADB="$HOME/platform-tools/adb"
@@ -62,18 +64,28 @@ port_open() {
 }
 if [ -z "$IP" ]; then
   echo; echo "Suche Fire TV und Fernseher im Heimnetz ... / Searching your home network ..."
-  HITS=$(for net in $(local_nets); do for i in $(seq 1 254); do (port_open "$net.$i" && echo "$net.$i") & done; done; wait)
+  scan() { for net in $(local_nets); do for i in $(seq 1 254); do (port_open "$net.$i" && echo "$net.$i") & done; done; wait; }
+  HITS=$(scan)
   if [ -z "$HITS" ]; then
-    warn "Kein Gerät mit eingeschaltetem ADB-Debugging gefunden (Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen)."
-    read -r -p "IP-Adresse von Hand / device IP: " IP < /dev/tty
-  else
+    # Nicht gleich nach der IP fragen: meist ist ADB noch aus. Anleitung zeigen und von selbst weitersuchen.
+    echo; warn "Noch kein Fire TV gefunden. / No Fire TV found yet."
+    echo "      1. Fire TV und Computer im selben WLAN bzw. Heimnetz?"
+    echo "      2. Am Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-Debugging an."
+    echo "         Keine Entwickleroptionen? Unter \"Info\" 7x auf den Gerätenamen drücken."
+    echo "      Ich suche alle paar Sekunden weiter - Fenster einfach offen lassen. / Still searching ..."
+    end=$(( $(date +%s) + 300 ))
+    while [ -z "$HITS" ] && [ "$(date +%s)" -lt "$end" ]; do sleep 3; HITS=$(scan); done
+    if [ -n "$HITS" ]; then ok "Gefunden! / Found!"
+    else read -r -p "Immer noch nichts. IP-Adresse des Fire TV (Mein Fire TV > Info > Netzwerk) / device IP: " IP < /dev/tty; fi
+  fi
+  if [ -n "$HITS" ]; then
     LAUNCH=""; BRIDGES=""
     for h in $HITS; do
       t="$h:5555"; "$ADB" connect "$t" >/dev/null 2>&1 </dev/null; warned=0
       for i in $(seq 1 40); do
         st=$("$ADB" -s "$t" get-state 2>&1 </dev/null | tr -d '\r'); [ "$st" = device ] && break
         if echo "$st" | grep -qiE 'unauthori[sz]ed|authoriz'; then
-          [ $warned = 0 ] && { warn "$h: am Fernseher \"Zulassen\" wählen (Haken bei \"Immer zulassen\")."; warned=1; }
+          [ $warned = 0 ] && { warn "$h: Am Fernseher Haken bei \"Immer zulassen\" setzen und \"OK\" wählen."; warned=1; }
         elif [ "$i" -ge 3 ]; then break   # kein Android-Gerät (z. B. NAS) oder aus: nicht 80 s warten
         fi
         sleep 2; "$ADB" connect "$t" >/dev/null 2>&1 </dev/null
@@ -91,17 +103,16 @@ if [ -z "$IP" ]; then
     done
     # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
     [ -z "$LAUNCH" ] && BRIDGES=""
-    [ -z "$LAUNCH$BRIDGES" ] && fail "Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher."
-    echo; read -r -p "Enter = alles einrichten, n = abbrechen / Enter = set up all " go < /dev/tty
-    case "$go" in [nN]*) exit 0 ;; esac
+    [ -z "$LAUNCH$BRIDGES" ] && fail "Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher (oder \"Zulassen\" fehlte). Einfach erneut starten."
     SELF="$0"; [ -f "$SELF" ] || { SELF="$TMPD/gimbo-setup.sh"; curl -fsSL "https://raw.githubusercontent.com/$REPO/main/setup/gimbo-setup.sh" -o "$SELF"; }
-    EXTRA=""; [ "$FAST" = 1 ] && EXTRA="--fast"
+    EXTRA="--quiet"; [ "$FAST" = 1 ] && EXTRA="$EXTRA --fast"
     FAILED=""
     for h in $LAUNCH; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" $EXTRA </dev/tty || FAILED="$FAILED $h"; done
-    for h in $BRIDGES; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" --bridge </dev/tty || FAILED="$FAILED $h"; done
+    for h in $BRIDGES; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" --bridge --quiet </dev/tty || FAILED="$FAILED $h"; done
     echo
-    [ -n "$FAILED" ] && fail "Nicht fertig:$FAILED – Meldungen oben ansehen und erneut starten."
+    [ -n "$FAILED" ] && fail "Nicht fertig:$FAILED – Meldungen oben ansehen und einfach erneut starten."
     ok "Alles eingerichtet. / All set."
+    echo; echo "Fertig! Drück am Fernseher die Home-Taste: Jetzt kommt Gimbo. / Done! Press Home on the TV."
     exit 0
   fi
 fi
@@ -118,10 +129,10 @@ warned=0
 for i in $(seq 1 30); do
   st=$("$ADB" -s "$T" get-state 2>&1 </dev/null | tr -d '\r')
   [ "$st" = device ] && break
-  if [ $warned = 0 ] && echo "$st" | grep -qiE 'unauthori[sz]ed|authoriz'; then warn 'Bitte am Fernseher "Zulassen" wählen (Haken bei "Immer zulassen").'; warned=1; fi
+  if [ $warned = 0 ] && echo "$st" | grep -qiE 'unauthori[sz]ed|authoriz'; then warn 'Am Fernseher Haken bei "Immer zulassen" setzen und "OK" wählen.'; warned=1; fi
   sleep 2; "$ADB" connect "$T" >/dev/null 2>&1 </dev/null
 done
-[ "$("$ADB" -s "$T" get-state 2>&1 | tr -d '\r')" = device ] || fail "Keine Verbindung. ADB-Debugging am Gerät eingeschaltet? (Mein Fire TV > Entwickleroptionen)"
+[ "$("$ADB" -s "$T" get-state 2>&1 | tr -d '\r')" = device ] || fail "Keine Verbindung. ADB-Debugging am Gerät an (Mein Fire TV > Entwickleroptionen) und am Fernseher \"Zulassen\" gewählt?"
 SDK=$(sh_ 'getprop ro.build.version.sdk')
 MODEL=$(sh_ 'getprop ro.product.model')
 FIREOS=$(sh_ 'getprop ro.build.version.name'); [ -z "$FIREOS" ] && FIREOS="Android $(sh_ 'getprop ro.build.version.release')"
@@ -159,6 +170,7 @@ if [ "$MODE" = bridge ]; then
   STICK_APK=$(release_apk Gimbo-TV-Stick-Tile 2>/dev/null) && A install -r "$STICK_APK" | grep -q Success \
     && ok "Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)" || warn "Kachel „Fire TV Stick“ nicht installiert"
   sh_ "am start -n $BRIDGE/.SettingsActivity" >/dev/null
+  "$ADB" disconnect "$T" >/dev/null 2>&1   # Fire OS und manche Fernseher erlauben nur eine ADB-Verbindung
   echo; echo "Fertig. Am Fernseher ist jetzt die Gimbo Home-Brücke offen: Eingang und Stick wählt sie meist selbst, sonst dort wählen; mit „Home an den Stick schicken“ testen."
   exit 0
 fi
@@ -198,7 +210,8 @@ if echo "$HELP" | grep -qiE 'usage|appops' && ! echo "$HELP" | grep -qiE 'not fo
 [ "$SDK" -ge 26 ] && op REQUEST_INSTALL_PACKAGES "Updates aus der App"
 [ "$SDK" -ge 30 ] && op MANAGE_EXTERNAL_STORAGE "Sicherung nach Neuinstallation"
 if [ "$SDK" -ge 30 ]; then sh_ "dumpsys package $PKG" | grep -q 'WRITE_SECURE_SETTINGS: granted=true' && ok "Ruhemodus als Bildschirmschoner" || warn "Ruhemodus als Bildschirmschoner: Freigabe fehlt"; fi
-echo; echo "Fertig: Die Home-Taste öffnet jetzt den Gimbo Launcher. Updates holt er sich künftig selbst."
+"$ADB" disconnect "$T" >/dev/null 2>&1   # Fire OS erlaubt nur eine ADB-Verbindung (z. B. später für die Handy-App)
+[ "$QUIET" = 1 ] || { echo; echo "Fertig! Drück am Fernseher die Home-Taste: Jetzt kommt Gimbo. Updates holt er sich künftig selbst."; }
 }
 
 main "$@"

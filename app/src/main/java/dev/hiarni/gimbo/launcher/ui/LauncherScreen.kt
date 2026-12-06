@@ -286,6 +286,16 @@ fun LauncherScreen(
         sheets.forEachIndexed { i, sh -> sheetStates.removeState(sheetKey(i, sh)) }
         sheets = emptyList()
     }
+    // Beim ersten Start ohne eingerichtete Home-Taste einmal die Einrichtung zeigen (z. B. nach Installation per Downloader)
+    LaunchedEffect(showHomeSetup) {
+        if (showHomeSetup && editable && sheets.isEmpty() && dev.hiarni.gimbo.launcher.Setup.autoOpenPending(context)) {
+            kotlinx.coroutines.delay(1_200)
+            if (sheets.isEmpty()) {
+                push(Sheet.Setup)
+                dev.hiarni.gimbo.launcher.Setup.autoOpenDone(context)
+            }
+        }
+    }
     fun update(tile: Tile) = onConfigChange(latest.copy(tiles = latest.tiles.map { if (it.id == tile.id) tile else it }))
     fun remove(id: String) {
         movingId = null

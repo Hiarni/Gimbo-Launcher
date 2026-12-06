@@ -29,26 +29,35 @@ Für Fire TV Stick, Cube und Fire-TV-Fernseher ab Fire OS 5 · kostenlos · ohne
 
 ## Einrichten
 
-Fire OS lässt fremde Launcher nur mit einer einmaligen Freigabe per ADB zu. Die Einrichtung erledigt alles mit einem
-Klick: Sie findet Fire TV und Fernseher im Heimnetz selbst, lädt die neueste Version, setzt alle Freigaben passend zur
-Fire-OS-Version, kompiliert vorab, startet und prüft. Steckt der Stick an einem Android-TV-Fernseher, bekommt dieser
-gleich die Home-Brücke und die Kachel „Fire TV Stick“ dazu.
+**Am einfachsten:** [hiarni.github.io/Gimbo-Launcher](https://hiarni.github.io/Gimbo-Launcher/) öffnen. Die Seite zeigt
+am Handy, am PC und am Fire TV gleich den passenden Weg.
 
-1. Am Fire TV *Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging* einschalten (an einem
-   Android-TV-Fernseher das *USB-Debugging*).
-2. Am PC die Einrichtung starten, fehlt ADB, lädt sie es selbst:
+1. **Am Fire TV ADB-Debugging einschalten:** *Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging*.
+   Fehlen die Entwickleroptionen, unter *Info* 7× auf den Gerätenamen drücken.
+2. **Einrichtung starten**, im selben WLAN. Der Fire TV wird von selbst gefunden:
+   - **Android-Handy:** App [`Gimbo-Einrichtung.apk`](../../releases/latest/download/Gimbo-Einrichtung.apk) laden,
+     installieren, öffnen und *Fire TV suchen* tippen.
    - **Windows:** [`Gimbo-Einrichtung.cmd`](../../releases/latest/download/Gimbo-Einrichtung.cmd) laden und doppelklicken.
-     Fragt Windows nach (SmartScreen), *Weitere Informationen › Trotzdem ausführen* wählen.
+     Warnt Windows (SmartScreen): *Weitere Informationen › Trotzdem ausführen*.
    - **Mac / Linux:** im Terminal
 
      ```sh
      curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash
      ```
-3. Am Fernseher *USB-Debugging zulassen* bestätigen (Haken bei *Immer zulassen*) und am PC Enter drücken. Fertig: Die
-   Home-Taste öffnet jetzt den Gimbo Launcher.
+3. **Am Fernseher „Zulassen“:** Haken bei *Von diesem Computer immer zulassen*, dann *OK*. Fertig: Die Home-Taste
+   öffnet jetzt Gimbo.
 
-Ob alles passt, zeigt Gimbo unter *Zahnrad › System › Einrichtung prüfen*. Die Einrichtung lässt sich jederzeit erneut
-starten, etwa nach einem Fire-OS-Update.
+<p align="center"><img src="docs/handy-app.png" width="680" alt="Handy-App Gimbo Einrichtung: suchen, am Fernseher zulassen, fertig"></p>
+
+Die Einrichtung lädt die neueste Version, setzt alle Freigaben passend zur Fire-OS-Version und prüft sie. Steckt der
+Stick an einem Android-TV-Fernseher, bekommt dieser gleich die Home-Brücke und die Kachel „Fire TV Stick“ dazu. Den
+Stand zeigt Gimbo unter *Zahnrad › System › Einrichtung prüfen*; erneut starten geht jederzeit, etwa nach einem
+Fire-OS-Update.
+
+> **Warum Handy oder PC?** Fire OS vergibt die Rechte für die Home-Taste nur von außen per ADB, nie vom Fire TV selbst.
+> Das ist einmalig, danach holt sich Gimbo seine Updates selbst.<br>
+> **Nur der Fernseher da?** In der App *Downloader* `hiarni.github.io/Gimbo-Launcher` eingeben. Gimbo wird installiert
+> und zeigt die Schritte samt QR-Code fürs Handy.
 
 <details>
 <summary><b>Nur ein bestimmtes Gerät (mit IP-Adresse)</b></summary>
@@ -122,7 +131,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 
 | Was passiert | Lösung |
 |---|---|
-| Home öffnet weiter die Amazon-Startseite | Fehlt eine Freigabe, steht oben rechts „Home-Taste einrichten“: *Einrichtung prüfen* ansehen und das Einrichtungsskript erneut starten. |
+| Home öffnet weiter die Amazon-Startseite | Fehlt eine Freigabe, steht oben rechts „Home-Taste einrichten“: dort stehen die drei Schritte; die Einrichtung (Handy-App oder PC) einfach erneut starten. |
 | Nach Home kommt erst kurz die Amazon-Startseite | Die Einblendung fehlt: Skript erneut starten oder `appops set … SYSTEM_ALERT_WINDOW allow`. |
 | Nach einem Fire-OS-Update geht Home nicht mehr | Fire OS setzt Freigaben manchmal zurück: Skript erneut starten. |
 | „Zuletzt genutzt“ bleibt leer | Freigabe `GET_USAGE_STATS` fehlt, siehe *Einrichtung prüfen*. |
@@ -143,7 +152,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite; Kacheln, Uhr, Wetter und Weiterschauen einzeln stufenlos skalierbar |
 | **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner |
-| **Updates & Einrichtung** | Neue Versionen direkt aus der App, auch für SmartTube und Jellyfin; *Einrichtung prüfen* zeigt, was fehlt, samt Skriptaufruf und freiem Speicher |
+| **Updates & Einrichtung** | Neue Versionen direkt aus der App, auch für SmartTube und Jellyfin; *Einrichtung prüfen* zeigt, was fehlt, die drei Schritte samt QR-Code und den freien Speicher |
 | **10 Sprachen** | Alle Texte, Datum und Wortuhr in der gewählten Sprache |
 
 Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App (Bearbeiten, Verschieben, Entfernen), das Zahnrad die Einstellungen, das Raster daneben Alle Apps.
@@ -206,7 +215,7 @@ Nach 5, 10 (Standard) oder 30 Minuten ohne Tastendruck wird Gimbo zum Bildschirm
 - **Wetter** ein- oder ausblenden, **Uhr wandert** als Einbrennschutz: Uhr, Wetter und Titel (als Logo des Films oder der Serie, wenn der Server eins hat) gleiten ständig langsam über den Bildschirm, die Diashow zoomt und schwenkt sanft
 - **Bildschirm aus nach** 30 Minuten, 1 oder 2 Stunden oder nie; *Jetzt ansehen* zeigt ihn sofort
 - **Bildschirmschoner von Fire OS:** Gimbo trägt sich auf Wunsch als System-Bildschirmschoner ein und erscheint dann auch
-  über Apps, etwa bei einem pausierten Film (braucht ein Recht, das das Einrichtungsskript vergibt; wann er startet, bestimmt Fire OS)
+  über Apps, etwa bei einem pausierten Film (braucht ein Recht, das die Einrichtung vergibt; wann er startet, bestimmt Fire OS)
 
 <details>
 <summary><b>Einstellungen des Ruhemodus</b></summary>
@@ -236,7 +245,7 @@ als Plakate oder im Querformat.
 | **Plex** | Code auf [plex.tv/link](https://plex.tv/link) eingeben, bei mehreren Servern einen wählen | den Titel in der Plex-App |
 | **Emby** | Server wird im Heimnetz gefunden, Anmeldung mit Benutzer und Passwort | die Emby-App |
 | **Kodi** | In Kodi *Einstellungen › Dienste › Steuerung › Fernsteuerung über HTTP* erlauben, dann Adresse und Port eintragen (meist `127.0.0.1:8080`) | Kodi und setzt die Wiedergabe fort |
-| **Zuletzt genutzt** | Nichts weiter, die Freigabe setzt das Einrichtungsskript | die App, zum Beispiel Netflix, Disney+ oder Prime Video |
+| **Zuletzt genutzt** | Nichts weiter, die Freigabe setzt die Einrichtung | die App, zum Beispiel Netflix, Disney+ oder Prime Video |
 
 Netflix, Disney+ und Prime Video bieten keine offene Schnittstelle für ihr „Weiterschauen“; „Zuletzt genutzt“ zeigt
 deshalb die Apps selbst. Die Kodi-Liste aktualisiert sich, solange Kodi im Hintergrund läuft.
