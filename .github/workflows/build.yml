@@ -2,6 +2,8 @@ name: Build
 
 on:
   push:
+    paths-ignore:
+      - '.github/dependabot.yml'
   workflow_dispatch:
 
 permissions:
