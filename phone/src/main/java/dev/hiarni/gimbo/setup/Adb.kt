@@ -28,16 +28,16 @@ object Adb {
 
     // Verbinden und warten, bis der Fernseher die Verbindung zulässt (höchstens authMs). Die Verbindung bleibt danach
     // für die ganze Einrichtung offen: ohne „Immer zulassen“ würde jede neue Verbindung wieder fragen.
-    // Lange Lesezeit danach: Kompilieren oder Übertragen kann auf langsamen Sticks Minuten dauern.
+    // Danach 90 s je Befehl; lange Schritte (Kompilieren, Installieren) verlängern das selbst (TvAdb.slow).
     fun connect(context: Context, host: String, authMs: Long, onSocket: (Socket) -> Unit = {}): Dadb {
         val (key, pub) = keys(context)
-        return TvAdb.connect(host, PORT, AdbKeyPair(key, pub), connectMs = 4_000, authMs = authMs, readMs = 20 * 60_000, onSocket = onSocket)
+        return TvAdb.connect(host, PORT, AdbKeyPair(key, pub), connectMs = 4_000, authMs = authMs, readMs = 90_000, onSocket = onSocket)
     }
 
     // Eigene IPv4-Adressen im Heimnetz (WLAN oder Kabel)
     fun ownAddresses(): List<String> = runCatching {
         NetworkInterface.getNetworkInterfaces().toList()
-            .filter { it.isUp && !it.isLoopback && !it.name.startsWith("rmnet") && !it.name.startsWith("tun") }
+            .filter { it.isUp && !it.isLoopback && !it.name.startsWith("rmnet") && !it.name.startsWith("ccmni") && !it.name.startsWith("tun") }
             .flatMap { it.inetAddresses.toList() }
             .filterIsInstance<Inet4Address>()
             .filter { it.isSiteLocalAddress }
@@ -77,7 +77,9 @@ object Adb {
             val name = "gimbo-setup@" + android.os.Build.MODEL.replace(' ', '-')
             pub.writeText(Base64.encodeToString(adbPublicKey(kp.public as RSAPublicKey), Base64.NO_WRAP) + " " + name)
         }
-        val privateKey = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(priv.readBytes()))
+        // Beschädigter Schlüssel (sehr selten): neu anlegen, am Fernseher wird dann einmal neu gefragt
+        val privateKey = runCatching { KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(priv.readBytes())) }
+            .getOrElse { priv.delete(); pub.delete(); return keys(context) }
         val pubBytes = pub.readBytes().let { it.copyOf(it.size + 1) } // ADB erwartet ein abschließendes 0-Byte
         return privateKey to pubBytes
     }

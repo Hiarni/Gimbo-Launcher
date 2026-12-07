@@ -12,6 +12,33 @@
 
 </div>
 
+## 2.0.1
+
+- Einrichtung zuverlässiger: Handy-App und PC-Skripte geben die Verbindung zum Fire TV bei jedem Abbruch frei und laden Gimbo auch dann, wenn GitHub „zu viele Abrufe“ meldet
+- Einrichtungsseite läuft auch im alten Silk-Browser (Fire OS 5) und sagt am iPhone oder iPad, welcher Weg stattdessen geht
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Fehlte nur „Updates aus der App“ (auf manchem alten Fire OS gar nicht freigebbar), öffnete sich die Einrichtung immer wieder und meldete nie „Fertig“ |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | „Abbrechen“ beendete die Verbindung zum Fernseher nicht: Sie lief unsichtbar weiter und blockierte ihn, denn Fire OS erlaubt nur eine |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Antwortete der Fernseher nicht mehr (eingeschlafen, WLAN weg), wartete jeder weitere Schritt noch einmal die volle Zeit |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Ein schon aktuelles Gimbo wird nicht noch einmal installiert |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Beim Warten auf „Zulassen“ gibt es „Abbrechen“; antwortet unter einer eingegebenen IP nichts, kommt eine klare Meldung und die IP bleibt stehen |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Drehen des Handys oder Wechsel in den Dunkelmodus brach die laufende Einrichtung ab; ein beschädigter ADB-Schlüssel wird neu erzeugt |
+| <picture><img src="https://img.shields.io/badge/Downloads-0EA5E9?style=flat-square" alt="Downloads"></picture> | Handy-App und PC-Skripte laden ohne GitHub-API: kein Abbruch mehr, wenn GitHub „zu viele Abrufe“ meldet (häufig an DS-Lite-Anschlüssen) |
+| <picture><img src="https://img.shields.io/badge/PC--Einrichtung-3B82F6?style=flat-square" alt="PC-Einrichtung"></picture> | Strg+C oder ein Fehler ließ die Verbindung zum Fernseher offen; gefundene Geräte, die nicht passen, blieben verbunden |
+| <picture><img src="https://img.shields.io/badge/PC--Einrichtung-3B82F6?style=flat-square" alt="PC-Einrichtung"></picture> | Installationsfehler werden mit Grund angezeigt; am Mac hängt die Gerätesuche nicht mehr an Adressen ohne Antwort |
+| <picture><img src="https://img.shields.io/badge/Einrichtungsseite-10B981?style=flat-square" alt="Einrichtungsseite"></picture> | Lief im alten Silk-Browser (Fire OS 5) nicht; der Fokusrahmen ist mit der Fernbedienung sichtbar, „Kopieren“ klappt auch ohne Zugriff auf die Zwischenablage |
+| <picture><img src="https://img.shields.io/badge/Einrichtungsseite-10B981?style=flat-square" alt="Einrichtungsseite"></picture> | Am iPhone oder iPad stand der Terminal-Befehl für den Mac, jetzt ein klarer Hinweis; unter Windows ein Hinweis zur Download-Warnung des Browsers („Beibehalten“) |
+| <picture><img src="https://img.shields.io/badge/Downloads-0EA5E9?style=flat-square" alt="Downloads"></picture> | Scheiterte beim Release kurz das Hochladen, fehlten Dateien; jetzt bis zu drei Versuche, und alte Releases werden auch beim Nachreichen entfernt |
+
+</details>
+
 ## 2.0.0
 
 - Einrichten ohne PC: Die neue Handy-App „Gimbo Einrichtung“ findet den Fire TV im WLAN und richtet alles ein

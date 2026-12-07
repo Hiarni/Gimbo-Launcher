@@ -69,13 +69,19 @@ if (-not $adbExe -or -not (Test-Path $adbExe)) { Fail 'ADB konnte nicht geladen 
 function AdbRun { $ErrorActionPreference = 'Continue'; & $adbExe @args 2>&1 | ForEach-Object { "$_" } }
 function A { AdbRun -s $script:Target @args }
 function Sh($c) { (A shell $c) -join "`n" }
+# Unerwarteter Abbruch (z. B. kein Internet): Meldung zeigen und die ADB-Verbindung freigeben (Fire OS erlaubt nur eine)
+trap {
+    Write-Host "  [X]  $_" -ForegroundColor Red
+    if ($script:Target) { try { AdbRun disconnect $script:Target | Out-Null } catch {} }
+    exit 1
+}
 
 # ===== Ohne IP: Geräte im Heimnetz selbst finden und alles einrichten =====
 # Sucht im eigenen Netz (/24) nach offenem ADB-Port 5555, fragt jedes Gerät, was es ist, und ruft sich dann je Gerät
 # selbst auf: Fire TV (Stick, Cube, Fire-TV-Fernseher) bekommt Gimbo, ein Android-TV-Fernseher die Home-Brücke.
 function Find-Devices {
     if (Get-Command Get-NetIPAddress -ErrorAction SilentlyContinue) {
-        $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.PrefixLength -ge 16 } | ForEach-Object { $_.IPAddress })
+        $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress })
     } else {
         $ips = @(ipconfig | Select-String -Pattern '(\d+\.){3}\d+' -AllMatches | ForEach-Object { $_.Matches.Value } | Where-Object { $_ -notmatch '^255\.' })
     }
@@ -90,7 +96,7 @@ function Find-Devices {
         Start-Sleep -Milliseconds 1200
         foreach ($t in $tries) {
             if ($t.Task.Status -eq 'RanToCompletion' -and $t.Client.Connected) { $hits += $t.Ip }
-            $t.Client.Dispose()
+            $t.Client.Close()
         }
     }
     return $hits
@@ -141,9 +147,13 @@ if (-not $Ip) {
             $kind = Get-Kind $t
             $name = ((AdbRun -s $t shell 'getprop ro.product.model') -join '').Trim()
             if ($kind) { $plan += [pscustomobject]@{ Ip = $ip; Kind = $kind; Name = $name } }
+            else { AdbRun disconnect $t | Out-Null }   # weder Fire TV noch Fernseher: Verbindung nicht offen lassen
         }
         # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
-        if (-not ($plan | Where-Object Kind -eq 'launcher')) { $plan = @($plan | Where-Object Kind -ne 'bridge') }
+        if (-not ($plan | Where-Object Kind -eq 'launcher')) {
+            $plan | Where-Object Kind -eq 'bridge' | ForEach-Object { AdbRun disconnect "$($_.Ip):5555" | Out-Null }
+            $plan = @($plan | Where-Object Kind -ne 'bridge')
+        }
         if (-not $plan) { Fail 'Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher (oder "Zulassen" fehlte). Einfach erneut starten.' }
         Say ''
         Say 'Richte ein / setting up:'
@@ -200,19 +210,19 @@ function Has-Logs($pkg) {
 }
 
 # --- APK besorgen ---
-function Get-ReleaseApk($prefix) {
-    $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing
-    $asset = $rel.assets | Where-Object { $_.name -like "$prefix*.apk" } | Select-Object -First 1
-    if (-not $asset) { Fail "Keine $prefix-APK im neuesten Release gefunden." }
-    $out = Join-Path $env:TEMP $asset.name
-    Say "Lade $($asset.name) ($($rel.tag_name)) ..."
-    Invoke-WebRequest $asset.browser_download_url -OutFile $out -UseBasicParsing
+# Ohne GitHub-API (Abruf-Limit 60 pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): Die Dateien haben im
+# neuesten Release feste Namen
+function Get-ReleaseApk($name) {
+    $out = Join-Path $env:TEMP $name
+    Say "Lade $name ..."
+    try { Invoke-WebRequest "https://github.com/$Repo/releases/latest/download/$name" -OutFile $out -UseBasicParsing }
+    catch { Fail "$name nicht geladen (Internet?): $($_.Exception.Message)" }
     return $out
 }
 
 if ($Bridge) {
     # ===== Home-Brücke auf einem Android-TV-Fernseher =====
-    if (-not $Apk) { $Apk = Get-ReleaseApk 'Gimbo-TV-Home-Bridge' }
+    if (-not $Apk) { $Apk = Get-ReleaseApk 'Gimbo-TV-Home-Bridge.apk' }
     Say 'Installiere die Home-Brücke ...'
     $r = (A install -r $Apk) -join ' '
     if ($r -notmatch 'Success') { Fail "Installation fehlgeschlagen: $r" }
@@ -228,13 +238,9 @@ if ($Bridge) {
     # Kachel „Fire TV Stick“ für die Startseite des Fernsehers (schaltet direkt auf den Eingang des Sticks)
     $stickOk = $false
     try {
-        $rel = Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing
-        $asset = $rel.assets | Where-Object { $_.name -like 'Gimbo-TV-Stick-Tile*.apk' } | Select-Object -First 1
-        if ($asset) {
-            $stickApk = Join-Path $env:TEMP $asset.name
-            Invoke-WebRequest $asset.browser_download_url -OutFile $stickApk -UseBasicParsing
-            $stickOk = ((A install -r $stickApk) -join ' ') -match 'Success'
-        }
+        $stickApk = Join-Path $env:TEMP 'Gimbo-TV-Stick-Tile.apk'
+        Invoke-WebRequest "https://github.com/$Repo/releases/latest/download/Gimbo-TV-Stick-Tile.apk" -OutFile $stickApk -UseBasicParsing
+        $stickOk = ((A install -r $stickApk) -join ' ') -match 'Success'
     } catch {}
     if ($stickOk) { Ok 'Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)' } else { Warn 'Kachel „Fire TV Stick“ nicht installiert' }
     Sh "am start -n $BridgePkg/.SettingsActivity" | Out-Null
@@ -245,7 +251,7 @@ if ($Bridge) {
 }
 
 # ===== Gimbo Launcher auf dem Fire TV =====
-if (-not $Apk) { $Apk = Get-ReleaseApk 'Gimbo-Launcher' }
+if (-not $Apk) { $Apk = Get-ReleaseApk 'Gimbo-Launcher.apk' }
 Say 'Installiere Gimbo ...'
 $r = (A install -r $Apk) -join ' '
 if ($r -notmatch 'Success') { Fail "Installation fehlgeschlagen: $r" }

@@ -39,6 +39,8 @@ data class UiState(
     val devices: List<Device> = emptyList(),
     val download: Step? = null,
     val message: String? = null,
+    // zuletzt eingetippte IP (bleibt im Feld stehen, wenn dort nichts antwortet)
+    val ip: String = "",
 )
 
 // Ablauf: suchen → am Fernseher zulassen → laden → je Gerät installieren und Freigaben setzen → prüfen
@@ -56,26 +58,27 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
 
     fun reset() {
         job?.cancel()
+        synchronized(tvs) { accepting = false }
         closeAll()
-        state = UiState()
+        edit { UiState() }
     }
 
     fun search() = run {
         if (Adb.ownAddresses().isEmpty()) {
-            state = UiState(Phase.NoWifi)
+            edit { UiState(Phase.NoWifi) }
             return@run
         }
-        state = UiState(Phase.Searching)
+        edit { UiState(Phase.Searching) }
         val found = withContext(Dispatchers.IO) { Adb.scan() }
-        if (found.isEmpty()) state = UiState(Phase.NotFound) else allowAndSetUp(found)
+        if (found.isEmpty()) edit { UiState(Phase.NotFound) } else allowAndSetUp(found)
     }
 
     fun connectTo(ip: String) = run {
         val host = ip.trim()
         if (host.isEmpty()) return@run
-        state = UiState(Phase.Searching)
+        edit { UiState(Phase.Searching) }
         val ok = withContext(Dispatchers.IO) { Adb.reachable(host) }
-        if (!ok) state = UiState(Phase.NotFound, message = Str.check1) else allowAndSetUp(listOf(host))
+        if (!ok) edit { UiState(Phase.NotFound, message = Str.ipNoAnswer.replace("{0}", host), ip = host) } else allowAndSetUp(listOf(host))
     }
 
     // „Weiter ohne die anderen“: nicht länger auf Geräte warten, an denen niemand „Zulassen“ drückt
@@ -110,7 +113,7 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
     private suspend fun allowAndSetUp(ips: List<String>) {
         closeAll()
         allowed.set(0)
-        state = UiState(Phase.Allow, devices = ips.map { Device(it, status = Str.waitingAllow) })
+        edit { UiState(Phase.Allow, devices = ips.map { Device(it, status = Str.waitingAllow) }) }
         val skip = CompletableDeferred<Unit>().also { skipWaiting = it }
         accepting = true
         // Alle gleichzeitig verbinden: an jedem Fernseher erscheint die Frage, zwei Minuten Zeit zum Bestätigen
@@ -226,7 +229,9 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
 
     private fun setUpLauncher(tv: Installer.Tv, apk: File, version: String): Boolean {
         mark(tv.ip, 0, StepState.Running)
-        if (Installer.installedVersion(tv, Installer.LAUNCHER) == version) {
+        // Gleiche oder neuere Version schon drauf: nicht installieren (pm install würde ein Downgrade ablehnen)
+        val installed = Installer.installedVersion(tv, Installer.LAUNCHER)
+        if (installed != null && !Installer.isNewer(version, installed)) {
             mark(tv.ip, 0, StepState.Done, Str.alreadyCurrent)
         } else if (Installer.install(tv, apk)) {
             mark(tv.ip, 0, StepState.Done, "v$version")
@@ -284,6 +289,7 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
 
     fun dispose() {
         job?.cancel()
+        synchronized(tvs) { accepting = false }
         closeAll()
     }
 }

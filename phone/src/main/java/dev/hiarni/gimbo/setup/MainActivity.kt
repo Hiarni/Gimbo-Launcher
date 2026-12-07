@@ -2,6 +2,7 @@ package dev.hiarni.gimbo.setup
 
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.widget.Toast
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -21,11 +22,12 @@ class MainActivity : ComponentActivity() {
         // Nur Debug-Build, für Tests vom PC aus: gezielt ein Gerät einrichten (am start … --es ip 192.168.x.y)
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable && savedInstanceState == null) intent.getStringExtra("ip")?.let(flow::connectTo)
-        // Zurück während der Einrichtung: App nur in den Hintergrund, die Einrichtung läuft weiter (Abbruch mitten in der
-        // Installation ließe den Fernseher halb eingerichtet zurück)
+        // Zurück während der Einrichtung: nur ein Hinweis. Im Hintergrund könnte Android die App anhalten, und ein
+        // Abbruch mitten in der Installation ließe den Fernseher halb eingerichtet zurück.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (flow.state.phase == Phase.Working) moveTaskToBack(true) else finish()
+                if (flow.state.phase == Phase.Working) Toast.makeText(this@MainActivity, Str.keepOpen, Toast.LENGTH_SHORT).show()
+                else finish()
             }
         })
         setContent {
@@ -43,7 +45,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) flow.dispose()
+        // Auch beim Neuaufbau: Die neue Oberfläche beginnt von vorn, alte Verbindungen würden den Fernseher blockieren
+        flow.dispose()
         super.onDestroy()
     }
 }

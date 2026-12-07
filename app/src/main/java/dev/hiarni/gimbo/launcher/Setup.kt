@@ -33,7 +33,15 @@ object Setup {
         add(Item(tr("ADB-Debugging", "ADB debugging"), adb, if (adb) tr("An", "On") else tr("Aus", "Off")))
     }
 
-    fun complete(context: Context): Boolean = items(context).filter { it.title != tr("ADB-Debugging", "ADB debugging") }.all { it.ok }
+    // Was die Home-Taste wirklich braucht: Protokoll lesen, ab Android 6 die Einblendung. „Zuletzt genutzt“ und
+    // „Updates aus der App“ sind Zugaben (auf manchem alten Fire OS gar nicht freigebbar) und zählen hier nicht.
+    fun homeReady(context: Context): Boolean = !shotNotReady &&
+        HomeWatchService.canReadLogs(context) && (Build.VERSION.SDK_INT < 23 || HomeOverlay.canShow(context))
+
+    // Nur für die README-Aufnahme: dort meldet die Testumgebung alle Rechte als vorhanden, gezeigt wird aber die Anleitung
+    internal var shotNotReady = false
+
+    fun complete(context: Context): Boolean = homeReady(context)
 
     fun adbOn(context: Context): Boolean =
         runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)

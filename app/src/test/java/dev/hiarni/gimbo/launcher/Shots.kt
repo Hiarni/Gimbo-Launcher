@@ -225,7 +225,14 @@ class Shots {
     @Test fun ruhemodusSeite() = both {
         shoot("ruhemodus-seite", config = base.copy(ambientBackground = AmbientBackground.Medien), sheets = listOf("settings", "ambient"))
     }
-    @Test fun einrichtung() = both { shoot("einrichtung", sheets = listOf("settings", "setup")) }
+    @Test fun einrichtung() {
+        Setup.shotNotReady = true
+        try {
+            both { shoot("einrichtung", sheets = listOf("settings", "setup")) }
+        } finally {
+            Setup.shotNotReady = false
+        }
+    }
     // Galerien für die README: alle Uhr- und Wetter-Stile (Kopfbereich schneidet galerie.py aus) und die Kachel-Arten
     @Test fun galerieUhren() {
         extra()

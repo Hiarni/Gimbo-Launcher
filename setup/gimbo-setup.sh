@@ -35,7 +35,7 @@ ADB=${ADB:-$(command -v adb || true)}
 if [ -z "$ADB" ]; then
   echo "ADB wurde nicht gefunden. / ADB not found."
   if [ -n "$IP" ]; then
-    read -r -p "Offizielle Platform-Tools von Google nach ~/platform-tools laden (ca. 7 MB)? [j/N] " a < /dev/tty
+    a=""; read -r -p "Offizielle Platform-Tools von Google nach ~/platform-tools laden (ca. 7 MB)? [j/N] " a < /dev/tty
     case "$a" in [jJyY]*) ;; *) fail "Ohne ADB geht es nicht: https://developer.android.com/tools/releases/platform-tools" ;; esac
   else
     echo "Lade die offiziellen Platform-Tools von Google (ca. 7 MB) ..."
@@ -58,7 +58,9 @@ local_nets() {
   } | grep -oE '([0-9]+\.){3}[0-9]+' | grep -vE '^(127\.|169\.254\.|0\.)' | sed -E 's/\.[0-9]+$//' | sort -u
 }
 port_open() {
-  if command -v nc >/dev/null 2>&1; then nc -z -w 1 "$1" 5555 >/dev/null 2>&1
+  # macOS-nc begrenzt den Verbindungsaufbau nur mit -G
+  if command -v nc >/dev/null 2>&1 && [ "$(uname -s)" = Darwin ]; then nc -z -G 1 -w 1 "$1" 5555 >/dev/null 2>&1
+  elif command -v nc >/dev/null 2>&1; then nc -z -w 1 "$1" 5555 >/dev/null 2>&1
   elif command -v timeout >/dev/null 2>&1; then timeout 1 bash -c "exec 3<>/dev/tcp/$1/5555" >/dev/null 2>&1
   else (exec 3<>"/dev/tcp/$1/5555") >/dev/null 2>&1; fi
 }
@@ -99,16 +101,18 @@ if [ -z "$IP" ]; then
       elif "$ADB" -s "$t" shell pm list features 2>/dev/null </dev/null | grep -q android.software.leanback \
         && "$ADB" -s "$t" shell dumpsys tv_input 2>/dev/null </dev/null | grep -qi hdmi; then
         BRIDGES="$BRIDGES $h"; printf '  %-16s %-24s Home-Brücke + Kachel „Fire TV Stick“\n' "$h" "$name"
+      else
+        "$ADB" disconnect "$t" >/dev/null 2>&1   # weder Fire TV noch Fernseher: Verbindung nicht offen lassen
       fi
     done
     # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
-    [ -z "$LAUNCH" ] && BRIDGES=""
+    if [ -z "$LAUNCH" ]; then for h in $BRIDGES; do "$ADB" disconnect "$h:5555" >/dev/null 2>&1; done; BRIDGES=""; fi
     [ -z "$LAUNCH$BRIDGES" ] && fail "Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher (oder \"Zulassen\" fehlte). Einfach erneut starten."
     SELF="$0"; [ -f "$SELF" ] || { SELF="$TMPD/gimbo-setup.sh"; curl -fsSL "https://raw.githubusercontent.com/$REPO/main/setup/gimbo-setup.sh" -o "$SELF"; }
     EXTRA="--quiet"; [ "$FAST" = 1 ] && EXTRA="$EXTRA --fast"
     FAILED=""
-    for h in $LAUNCH; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" $EXTRA </dev/tty || FAILED="$FAILED $h"; done
-    for h in $BRIDGES; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" --bridge --quiet </dev/tty || FAILED="$FAILED $h"; done
+    for h in $LAUNCH; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" $EXTRA </dev/null || FAILED="$FAILED $h"; done
+    for h in $BRIDGES; do echo; echo "===== $h ====="; ADB="$ADB" bash "$SELF" "$h" --bridge --quiet </dev/null || FAILED="$FAILED $h"; done
     echo
     [ -n "$FAILED" ] && fail "Nicht fertig:$FAILED – Meldungen oben ansehen und einfach erneut starten."
     ok "Alles eingerichtet. / All set."
@@ -120,6 +124,8 @@ IP=$(printf '%s' "$IP" | tr -d ' \r')
 [ -z "$IP" ] && fail "Keine IP-Adresse angegeben."
 case "$IP" in *:*) T="$IP" ;; *) T="$IP:5555" ;; esac
 A()  { "$ADB" -s "$T" "$@" 2>&1 </dev/null | tr -d '\r'; }
+# Strg+C: Verbindung freigeben (Fire OS erlaubt nur eine ADB-Verbindung)
+trap '"$ADB" disconnect "$T" >/dev/null 2>&1; exit 130' INT TERM
 sh_() { A shell "$1"; }
 
 echo
@@ -140,15 +146,12 @@ ok "$MODEL · $FIREOS · API $SDK"
 [ "$SDK" -lt 22 ] && fail "Zu alt: Gimbo braucht mindestens Fire OS 5 (Android 5.1)."
 
 # Läuft in $(…): Fehler deshalb nach stderr und mit return 1, die Aufrufer brechen dann ab
+# Ohne GitHub-API (Abruf-Limit 60 pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): Die Dateien haben im
+# neuesten Release feste Namen
 release_apk() {
-  local json url name
-  json=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest") || { warn "GitHub nicht erreichbar (oder Abruf-Limit)" >&2; return 1; }
-  url=$(printf '%s' "$json" | grep -o "\"browser_download_url\": *\"[^\"]*/download/[^/\"]*/$1[^/\"]*\.apk\"" | head -1 | sed 's/.*: *"//; s/"$//')
-  [ -z "$url" ] && { warn "Keine $1-APK im neuesten Release gefunden." >&2; return 1; }
-  name=$(basename "$url")
-  echo "Lade $name ..." >&2
-  curl -fsSL "$url" -o "$TMPD/$name" || { warn "Download fehlgeschlagen" >&2; return 1; }
-  printf '%s' "$TMPD/$name"
+  echo "Lade $1.apk ..." >&2
+  curl -fsSL "https://github.com/$REPO/releases/latest/download/$1.apk" -o "$TMPD/$1.apk" || { warn "$1.apk nicht geladen (Internet?)" >&2; return 1; }
+  printf '%s' "$TMPD/$1.apk"
 }
 # READ_LOGS: nur echte Freigabe zählt (ab Android 6 „granted=true“, davor die Liste grantedPermissions)
 has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $1" | sed -n '/grantedPermissions:/,/^ *[a-zA-Z]*:$/p' | grep -q 'android.permission.READ_LOGS'; }
@@ -156,7 +159,7 @@ has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_
 if [ "$MODE" = bridge ]; then
   if [ -z "$APK" ]; then APK=$(release_apk Gimbo-TV-Home-Bridge) || fail "Home-Brücke nicht geladen"; fi
   echo "Installiere die Home-Brücke ..."
-  A install -r "$APK" | grep -q Success || fail "Installation fehlgeschlagen"
+  R=$(A install -r "$APK"); echo "$R" | grep -q Success || fail "Installation fehlgeschlagen: $(echo "$R" | tail -1)"
   ok "Installiert"
   sh_ "pm grant $BRIDGE android.permission.READ_LOGS" >/dev/null
   SVC="$BRIDGE/$BRIDGE.BridgeService"
@@ -177,7 +180,7 @@ fi
 
 if [ -z "$APK" ]; then APK=$(release_apk Gimbo-Launcher) || fail "Gimbo nicht geladen"; fi
 echo "Installiere Gimbo ..."
-A install -r "$APK" | grep -q Success || fail "Installation fehlgeschlagen"
+R=$(A install -r "$APK"); echo "$R" | grep -q Success || fail "Installation fehlgeschlagen: $(echo "$R" | tail -1)"
 ok "Installiert"
 
 echo "Setze Freigaben ..."

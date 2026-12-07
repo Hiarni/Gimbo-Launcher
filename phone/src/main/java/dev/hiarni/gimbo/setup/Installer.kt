@@ -2,7 +2,6 @@ package dev.hiarni.gimbo.setup
 
 import android.content.Context
 import dadb.Dadb
-import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.ServerSocket
@@ -13,7 +12,10 @@ import java.net.URL
 object Installer {
     const val LAUNCHER = "dev.hiarni.gimbo.launcher"
     const val BRIDGE = "dev.hiarni.gimbo.bridge"
-    private const val API = "https://api.github.com/repos/Hiarni/Gimbo-Launcher/releases/latest"
+    // Ohne GitHub-API (60 Abrufe pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): Die Version steht in
+    // der Weiterleitung von …/releases/latest, die Dateien haben im Release feste Namen.
+    private const val LATEST = "https://github.com/Hiarni/Gimbo-Launcher/releases/latest"
+    private val ASSETS = listOf("Gimbo-Launcher.apk", "Gimbo-TV-Home-Bridge.apk", "Gimbo-TV-Stick-Tile.apk")
     private const val REMOTE = "/data/local/tmp/gimbo-setup.apk"
 
     enum class Kind { Launcher, Bridge }
@@ -59,26 +61,37 @@ object Installer {
     // --- Neueste Version von GitHub ---
 
     fun latestRelease(): Release {
-        val c = (URL(API).openConnection() as HttpURLConnection).apply {
+        val c = (URL(LATEST).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 15_000
-            setRequestProperty("Accept", "application/vnd.github+json")
+            instanceFollowRedirects = false
+            requestMethod = "HEAD"
             setRequestProperty("User-Agent", "Gimbo-Setup")
         }
-        val json = try {
-            check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
-            JSONObject(c.inputStream.bufferedReader().readText())
+        val location = try {
+            check(c.responseCode in 300..399) { "HTTP ${c.responseCode}" }
+            c.getHeaderField("Location").orEmpty()
         } finally {
             c.disconnect()
         }
-        val assets = json.getJSONArray("assets")
-        val map = LinkedHashMap<String, String>()
-        for (i in 0 until assets.length()) {
-            val a = assets.getJSONObject(i)
-            map[a.getString("name")] = a.getString("browser_download_url")
-        }
-        return Release(json.getString("tag_name").removePrefix("v"), map)
+        val version = location.substringAfterLast("/tag/", "").removePrefix("v")
+        check(version.isNotEmpty()) { "keine Version" }
+        return Release(version, ASSETS.associateWith { "$LATEST/download/$it" })
     }
+
+    // „2.0.10“ > „2.0.9“: Zahl für Zahl vergleichen
+    fun isNewer(a: String, b: String): Boolean {
+        val x = a.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        val y = b.split('.').map { it.takeWhile(Char::isDigit).toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(x.size, y.size)) {
+            val d = x.getOrElse(i) { 0 } - y.getOrElse(i) { 0 }
+            if (d != 0) return d > 0
+        }
+        return false
+    }
+
+    // Lange Schritte mit langer Lesezeit (siehe TvAdb.slow)
+    private fun <T> slow(tv: Tv, block: () -> T): T = (tv.adb as? TvAdb)?.slow(block) ?: block()
 
     fun download(context: Context, url: String, progress: (Int) -> Unit): File {
         val file = File(context.cacheDir, url.substringAfterLast('/'))
@@ -138,10 +151,10 @@ object Installer {
         try {
             if (transferNc(tv, apk)) log("übertragen per nc") else {
                 log("nc klappte nicht, übertrage per push")
-                runCatching { tv.adb.push(apk, REMOTE) }
+                runCatching { slow(tv) { tv.adb.push(apk, REMOTE) } }
                 if (remoteSize(tv) != apk.length()) return false
             }
-            return tv.adb.shell("pm install -r \"$REMOTE\" 2>&1").allOutput.contains("Success")
+            return slow(tv) { tv.adb.shell("pm install -r \"$REMOTE\" 2>&1").allOutput }.contains("Success")
         } finally {
             runCatching { tv.adb.shell("rm -f \"$REMOTE\"") }
         }
@@ -151,8 +164,9 @@ object Installer {
         runCatching { tv.adb.shell("wc -c < \"$REMOTE\" 2>/dev/null").output.trim().filter(Char::isDigit).toLongOrNull() }.getOrNull()
 
     private fun transferNc(tv: Tv, apk: File): Boolean = runCatching {
+        // Eigene Adresse der ADB-Verbindung: die erreicht der Fernseher sicher (auch in Netzen, die kein /24 sind)
         val net = tv.ip.substringBeforeLast('.')
-        val own = Adb.ownAddresses().firstOrNull { it.substringBeforeLast('.') == net } ?: return false
+        val own = (tv.adb as? TvAdb)?.localAddress ?: Adb.ownAddresses().firstOrNull { it.substringBeforeLast('.') == net } ?: return false
         // Nur im eigenen WLAN lauschen und nur dem Fernseher die Datei geben
         ServerSocket(0, 1, java.net.InetAddress.getByName(own)).use { server ->
             server.soTimeout = 30_000
@@ -169,7 +183,7 @@ object Installer {
                     }
                 }
             }.apply { start() }
-            tv.adb.shell("rm -f \"$REMOTE\"; toybox nc -w 30 $own ${server.localPort} > \"$REMOTE\"")
+            slow(tv) { tv.adb.shell("rm -f \"$REMOTE\"; toybox nc -w 30 $own ${server.localPort} > \"$REMOTE\"") }
             sender.join(60_000)
         }
         remoteSize(tv) == apk.length()
@@ -190,7 +204,7 @@ object Installer {
     }
 
     fun compile(tv: Tv, pkg: String) {
-        if (tv.sdk >= 24) sh(tv, "cmd package compile -m speed -f $pkg")
+        if (tv.sdk >= 24) slow(tv) { sh(tv, "cmd package compile -m speed -f $pkg") }
     }
 
     fun startLauncher(tv: Tv) {

@@ -15,7 +15,7 @@
         <!-- Kein Neuaufbau beim Drehen: die Einrichtung läuft dabei weiter -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode|fontWeightAdjustment|mcc|mnc|touchscreen"
             android:exported="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

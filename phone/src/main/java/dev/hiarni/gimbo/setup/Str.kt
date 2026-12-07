@@ -80,6 +80,7 @@ object Str {
     val noInternet get() = t("Keine Verbindung zu GitHub. Ist das Handy online?", "Can't reach GitHub. Is the phone online?")
     val nothingAllowed get() = t("Am Fernseher wurde nichts zugelassen. Nochmal versuchen und dort „OK“ drücken.", "Nothing was allowed on the TV. Try again and press “OK” there.")
     val noFireTv get() = t("Nur ein Android-TV-Fernseher gefunden. Die Home-Brücke braucht einen Fire TV im selben WLAN: Ist er an und ADB-Debugging eingeschaltet?", "Only an Android TV television was found. The Home bridge needs a Fire TV on the same Wi-Fi: is it on with ADB debugging enabled?")
+    val ipNoAnswer get() = t("Unter {0} antwortet kein Gerät mit ADB-Debugging.", "No device with ADB debugging answers at {0}.")
     val cancel get() = t("Abbrechen", "Cancel")
     val nothingSupported get() = t("Die gefundenen Geräte sind keine Fire TVs.", "The devices found are not Fire TVs.")
     val installFailed get() = t("Installation fehlgeschlagen", "Installation failed")

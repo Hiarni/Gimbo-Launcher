@@ -104,7 +104,7 @@ fun SetupScreen(
                             Phase.Start -> StartPage(onSearch)
                             Phase.NoWifi -> Problem(Str.noWifi, Str.noWifiText, Str.again, onSearch)
                             Phase.Searching -> Busy(Str.searching)
-                            Phase.NotFound -> NotFoundPage(state.message, onSearch, onConnect)
+                            Phase.NotFound -> NotFoundPage(state.message, state.ip, onSearch, onConnect)
                             Phase.Allow -> AllowPage(state, onContinue, onRestart)
                             Phase.Working -> WorkingPage(state)
                             Phase.Done -> DonePage(state, onRestart, onClose)
@@ -248,9 +248,14 @@ private fun Problem(title: String, text: String, button: String, onClick: () -> 
 }
 
 @Composable
-private fun NotFoundPage(message: String?, onSearch: () -> Unit, onConnect: (String) -> Unit) {
+private fun NotFoundPage(message: String?, lastIp: String, onSearch: () -> Unit, onConnect: (String) -> Unit) {
     Card {
         Title(Str.notFound)
+        // Nach einer eingetippten IP: sagen, dass dort nichts antwortet
+        if (message != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(message, color = Color(0xFFFFB4A9), fontSize = 15.sp)
+        }
         Spacer(Modifier.height(10.dp))
         Bullet(Str.check1)
         Bullet(Str.check2)
@@ -263,7 +268,7 @@ private fun NotFoundPage(message: String?, onSearch: () -> Unit, onConnect: (Str
     Card {
         Label(Str.orIp)
         Spacer(Modifier.height(10.dp))
-        var ip by remember { mutableStateOf("") }
+        var ip by remember { mutableStateOf(lastIp) }
         OutlinedTextField(
             value = ip,
             onValueChange = { v -> ip = v.filter { it.isDigit() || it == '.' }.take(15) },

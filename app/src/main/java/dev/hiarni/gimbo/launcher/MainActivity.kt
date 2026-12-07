@@ -269,7 +269,7 @@ class MainActivity : ComponentActivity() {
         homeSetupMissing = !HomeWatchService.canReadLogs(this) || !HomeOverlay.canShow(this) ||
             HomeWatchService.logBlind
         // Ohne logBlind: das gilt erst, wenn der Dienst läuft, und wäre nach jedem Kaltstart kurz falsch
-        if (Setup.justCompleted(this, !HomeWatchService.canReadLogs(this) || !HomeOverlay.canShow(this))) {
+        if (Setup.justCompleted(this, !Setup.homeReady(this))) {
             toast(tr("Fertig eingerichtet: Die Home-Taste führt jetzt zu Gimbo.", "All set: the Home button now leads to Gimbo."))
         }
         HomeWatchService.start(this)

@@ -288,7 +288,10 @@ fun LauncherScreen(
     }
     // Beim ersten Start ohne eingerichtete Home-Taste einmal die Einrichtung zeigen (z. B. nach Installation per Downloader)
     LaunchedEffect(showHomeSetup) {
-        if (showHomeSetup && editable && sheets.isEmpty() && dev.hiarni.gimbo.launcher.Setup.autoOpenPending(context)) {
+        // Nur wenn wirklich Rechte fehlen; „Gimbo einmal neu starten“ (logBlind) lösen die drei Schritte nicht
+        if (showHomeSetup && editable && sheets.isEmpty() && !dev.hiarni.gimbo.launcher.Setup.homeReady(context) &&
+            dev.hiarni.gimbo.launcher.Setup.autoOpenPending(context)
+        ) {
             kotlinx.coroutines.delay(1_200)
             if (sheets.isEmpty()) {
                 push(Sheet.Setup)

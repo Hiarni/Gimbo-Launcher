@@ -12,6 +12,33 @@
 
 </div>
 
+## 2.0.1
+
+- More reliable setup: the phone app and PC scripts always release the connection to the Fire TV when cancelled, and still download Gimbo when GitHub reports “too many requests”
+- The setup page also works in the old Silk browser (Fire OS 5) and tells iPhone and iPad users which way to go instead
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | If only “Updates from the app” was missing (some old Fire OS versions can’t grant it at all), the setup kept reopening and never reported “done” |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | “Cancel” didn’t end the connection to the TV: it kept running invisibly and blocked the TV, since Fire OS allows only one |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | When the TV stopped responding (asleep, Wi-Fi gone), every further step waited the full timeout again |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | An up-to-date Gimbo is no longer installed again |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | While waiting for “Allow” there is a “Cancel” button; if nothing answers at an entered IP, a clear message appears and the IP stays filled in |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Rotating the phone or switching to dark mode cancelled a running setup; a damaged ADB key is now regenerated |
+| <picture><img src="https://img.shields.io/badge/Downloads-0EA5E9?style=flat-square" alt="Downloads"></picture> | The phone app and PC scripts download without the GitHub API: no more failures when GitHub reports “too many requests” (common on DS-Lite connections) |
+| <picture><img src="https://img.shields.io/badge/PC_setup-3B82F6?style=flat-square" alt="PC setup"></picture> | Ctrl+C or an error left the connection to the TV open; found devices that didn’t fit stayed connected |
+| <picture><img src="https://img.shields.io/badge/PC_setup-3B82F6?style=flat-square" alt="PC setup"></picture> | Installation errors now show the reason; on a Mac the device search no longer hangs on addresses that don’t answer |
+| <picture><img src="https://img.shields.io/badge/Setup_page-10B981?style=flat-square" alt="Setup page"></picture> | Didn’t work in the old Silk browser (Fire OS 5); the focus outline is visible with the remote, and “Copy” works without clipboard access |
+| <picture><img src="https://img.shields.io/badge/Setup_page-10B981?style=flat-square" alt="Setup page"></picture> | On iPhone or iPad the Mac terminal command was shown, now there is a clear note; on Windows a note about the browser’s download warning (“Keep”) |
+| <picture><img src="https://img.shields.io/badge/Downloads-0EA5E9?style=flat-square" alt="Downloads"></picture> | If uploading briefly failed during a release, files were missing; now up to three attempts, and old releases are removed when files are added later too |
+
+</details>
+
 ## 2.0.0
 
 - Set up without a computer: the new phone app "Gimbo Setup" finds the Fire TV on Wi-Fi and sets everything up

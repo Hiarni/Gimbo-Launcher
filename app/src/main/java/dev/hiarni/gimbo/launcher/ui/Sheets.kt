@@ -392,16 +392,18 @@ fun AmbientSheet(
 @Composable
 fun SetupSheet() {
     val context = LocalContext.current
-    val items by produceState(dev.hiarni.gimbo.launcher.Setup.items(context)) {
+    val snapshot by produceState(dev.hiarni.gimbo.launcher.Setup.items(context) to dev.hiarni.gimbo.launcher.Setup.homeReady(context)) {
         while (true) {
             kotlinx.coroutines.delay(2_000)
-            value = dev.hiarni.gimbo.launcher.Setup.items(context)
+            value = dev.hiarni.gimbo.launcher.Setup.items(context) to dev.hiarni.gimbo.launcher.Setup.homeReady(context)
         }
     }
+    val items = snapshot.first
     val adbTitle = tr("ADB-Debugging", "ADB debugging")
     val adb = items.firstOrNull { it.title == adbTitle }?.ok == true
     val status = items.filter { it.title != adbTitle }
-    val done = status.all { it.ok }
+    // Fertig, sobald die Home-Taste ihre Rechte hat; fehlende Zugaben stehen nur im Stand
+    val done = snapshot.second
     val ip = remember { dev.hiarni.gimbo.launcher.Setup.ipAddress() }
     SideSheet(
         title = tr("Einrichtung", "Setup"),
