@@ -33,7 +33,8 @@ For Fire TV Stick, Cube and Fire TV televisions from Fire OS 5 · free · no ads
 way for your phone, computer or Fire TV.
 
 1. **Turn on ADB debugging on the Fire TV:** *Settings › My Fire TV › Developer options › ADB debugging*. If developer
-   options are missing, press the device name 7 times under *About*.
+   options are missing, press the device name 7 times under *About*. If the stick sits in an Android TV television,
+   also turn on *USB debugging* there ([Home Bridge](#android-tv-televisions-with-a-fire-tv-stick)).
 2. **Start setup**, on the same Wi-Fi. The Fire TV is found automatically:
    - **Android phone:** download the app [`Gimbo-Einrichtung.apk`](../../releases/latest/download/Gimbo-Einrichtung.apk),
      install it, open it and tap *Find Fire TV*.
@@ -269,7 +270,13 @@ with the TV, Home otherwise opens the TV's own menu. The **Gimbo Home Bridge** r
 to Gimbo on the stick while its HDMI input is shown. **Press Home twice quickly** for the TV's home screen; on all other
 inputs Home works as usual.
 
-Set it up with the same script, just with the IP of the **TV** (turn on *USB debugging* there):
+**Setup:** the normal [setup](#setup) takes care of it. On the TV also turn on *USB debugging* (*Settings › System ›
+About*: press *Build* 7 times, then *Developer options › USB debugging*). The phone app or computer finds the TV and the
+stick together, then "Allow" on both devices. Bridge and tile only go onto the TV if a Fire TV is found on the Wi-Fi too.
+
+**Updates:** bridge and tile do not update themselves. For a new version, simply run setup again.
+
+Only set up the TV, with its IP:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP-of-the-TV> -Bridge
@@ -283,7 +290,7 @@ The bridge picks the stick's input and the stick on the network by itself (other
 "Send Home to the stick".
 
 If the TV comes up on its own home screen when switched on, the bridge switches to the stick by itself (can be turned
-off under *When the TV turns on*). The script also installs the small **Fire TV Stick** app: a tile that switches
+off under *When the TV turns on*). Setup also installs the small **Fire TV Stick** app: a tile that switches
 straight to the stick's input and can be added to the favourite apps on the TV's home screen.
 
 <details>

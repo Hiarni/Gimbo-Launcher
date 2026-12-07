@@ -33,7 +33,8 @@ Für Fire TV Stick, Cube und Fire-TV-Fernseher ab Fire OS 5 · kostenlos · ohne
 am Handy, am PC und am Fire TV gleich den passenden Weg.
 
 1. **Am Fire TV ADB-Debugging einschalten:** *Einstellungen › Mein Fire TV › Entwickleroptionen › ADB-Debugging*.
-   Fehlen die Entwickleroptionen, unter *Info* 7× auf den Gerätenamen drücken.
+   Fehlen die Entwickleroptionen, unter *Info* 7× auf den Gerätenamen drücken. Hängt der Stick an einem
+   Android-TV-Fernseher, dort zusätzlich *USB-Debugging* einschalten ([Home-Brücke](#fernseher-mit-android-tv-und-fire-tv-stick)).
 2. **Einrichtung starten**, im selben WLAN. Der Fire TV wird von selbst gefunden:
    - **Android-Handy:** App [`Gimbo-Einrichtung.apk`](../../releases/latest/download/Gimbo-Einrichtung.apk) laden,
      installieren, öffnen und *Fire TV suchen* tippen.
@@ -273,7 +274,15 @@ Fernseher gekoppelt, öffnet Home sonst das Menü des Fernsehers. Die **Gimbo Ho
 schickt Home übers WLAN an Gimbo auf dem Stick, solange dessen HDMI-Eingang läuft. **Zweimal schnell Home** öffnet die
 Startseite des Fernsehers, auf allen anderen Eingängen bleibt Home wie gewohnt.
 
-Einrichten mit demselben Skript, nur mit der IP des **Fernsehers** (dort *USB-Debugging* einschalten):
+**Einrichten:** Das erledigt die normale [Einrichtung](#einrichten) gleich mit. Am Fernseher dafür zusätzlich
+*USB-Debugging* einschalten (*Einstellungen › System › Info*: 7× auf *Build*, dann *Entwickleroptionen ›
+USB-Debugging*). Handy-App oder PC finden Fernseher und Stick gemeinsam, „Zulassen“ dann an beiden Geräten. Brücke und
+Kachel kommen nur auf den Fernseher, wenn im WLAN auch ein Fire TV gefunden wird.
+
+**Updates:** Brücke und Kachel aktualisieren sich nicht selbst. Für eine neue Version die Einrichtung einfach erneut
+starten.
+
+Nur den Fernseher einrichten, mit seiner IP:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP-des-Fernsehers> -Bridge
@@ -286,7 +295,7 @@ curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gi
 Eingang des Sticks und den Stick im Netz wählt die Brücke selbst (sonst am Fernseher wählen); testen mit „Home an den Stick schicken“.
 
 Kommt der Fernseher beim Einschalten auf seiner eigenen Startseite hoch, schaltet die Brücke von selbst auf den Stick
-(abschaltbar unter *Beim Einschalten*). Das Skript installiert außerdem die kleine App **Fire TV Stick**: eine Kachel,
+(abschaltbar unter *Beim Einschalten*). Die Einrichtung installiert außerdem die kleine App **Fire TV Stick**: eine Kachel,
 die direkt auf den Eingang des Sticks schaltet und sich auf der Startseite des Fernsehers zu den Lieblings-Apps legen lässt.
 
 <details>
