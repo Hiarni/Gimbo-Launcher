@@ -370,6 +370,8 @@ reads the input currently shown from it) and is neither stored nor transmitted. 
 
 Every push to `main` builds the APKs; a new version number is published as a release.
 
+<p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Launcher"></p>
+
 ## License
 
 The code is licensed under the [MIT License](LICENSE). Bundled fonts and libraries have their own licenses, see

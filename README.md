@@ -375,6 +375,8 @@ am Fernseher liest daraus nur den gerade gezeigten Eingang), und weder gespeiche
 
 Jeder Push auf `main` baut die APKs; eine neue Versionsnummer erscheint als Release.
 
+<p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Launcher"></p>
+
 ## Lizenz
 
 Der Code steht unter der [MIT-Lizenz](LICENSE). Mitgelieferte Schriften und Bibliotheken haben eigene Lizenzen,
