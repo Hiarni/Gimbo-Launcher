@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.0.3
+
+- New app icon: its own colour and a large motif (violet with four tiles), also as the tile on the Fire TV home screen and on the setup page
+
 ## 2.0.2
 
 - Thorough bug hunt: Home button, menus and signing in to Jellyfin, Emby and Plex are more reliable; after closing a menu, focus returns to the button at the top right

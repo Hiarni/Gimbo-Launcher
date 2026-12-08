@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.0.3
+
+- Neues App-Icon: eigene Farbe und großes Motiv (Violett mit vier Kacheln), auch als Kachel auf der Fire-TV-Startseite und auf der Einrichtungsseite
+
 ## 2.0.2
 
 - Gründliche Fehlersuche: Home-Taste, Menüs und Anmeldung bei Jellyfin, Emby und Plex verlässlicher; nach dem Schließen eines Menüs steht der Fokus wieder auf dem Knopf oben rechts
