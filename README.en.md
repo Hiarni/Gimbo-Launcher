@@ -150,7 +150,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles |
 | **Everything at a glance** | Clock, weather and tiles always fit on one screen; tiles, clock, weather and continue watching scale smoothly on their own |
 | **Backup** | All settings including your own images as a file in the Download folder |
-| **Updates & setup** | New versions right from the app, also for SmartTube and Jellyfin; *Check setup* shows what is missing, the three steps with a QR code and free storage |
+| **Updates & setup** | New versions right from the app, also for SmartTube and Jellyfin (from the Appstore by switching to the GitHub version); *Check setup* shows what is missing, the three steps with a QR code and free storage |
 | **10 languages** | All texts, date and word clock in the chosen language |
 
 Controls: **☰** or **long-press OK** opens the menu of a tile or app (edit, move, remove), the gear opens the settings, the grid next to it All apps.

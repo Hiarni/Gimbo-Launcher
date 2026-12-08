@@ -28,11 +28,15 @@ data class AppUpdate(
     val downloadUrl: String,
     val sizeBytes: Long,
     val repo: String,
+    // Aus einem App-Store installiert oder anders signiert: kein Update, sondern Wechsel auf die GitHub-Version
+    // (alte Version entfernen, dann installieren), weil Android Apps mit anderem Schlüssel nicht überschreibt
+    val switch: Boolean = false,
 )
 
 sealed interface AppUpdateState {
     data object Idle : AppUpdateState
     data class Downloading(val progress: Float) : AppUpdateState
+    data object Removing : AppUpdateState
     data object Installing : AppUpdateState
     data object Done : AppUpdateState
     data class Failed(val message: String) : AppUpdateState
@@ -41,6 +45,8 @@ sealed interface AppUpdateState {
 object AppUpdates {
     const val ACTION_STATUS = "dev.hiarni.gimbo.launcher.APP_UPDATE_STATUS"
     private const val EXTRA_PKG = "pkg"
+    private const val EXTRA_PHASE = "phase"
+    private const val PHASE_REMOVE = "remove"
     private const val API = "https://api.github.com/repos/"
     private const val PREFS = "app_updates"
     private const val KEY_LIST = "list"
@@ -53,9 +59,11 @@ object AppUpdates {
     private const val LIMIT_MAX_MS = 6 * 60 * 60 * 1000L
     private const val DIR = "app-updates"
 
-    // Für die Oberfläche: verfügbare Updates, laufende Suche, letzter Fehler und der Stand je Paket
-    var updates by mutableStateOf<List<AppUpdate>>(emptyList())
-        private set
+    // Für die Oberfläche: verfügbare Updates, mögliche Wechsel, laufende Suche, letzter Fehler und der Stand je Paket.
+    // Nur echte Updates zählen für Abzeichen und Anzahl; ein Wechsel steht nur in den App-Updates
+    private var all by mutableStateOf<List<AppUpdate>>(emptyList())
+    val updates: List<AppUpdate> get() = all.filter { !it.switch }
+    val switches: List<AppUpdate> get() = all.filter { it.switch }
     var checking by mutableStateOf(false)
         private set
     var lastError by mutableStateOf<String?>(null)
@@ -66,7 +74,10 @@ object AppUpdates {
     fun stateOf(pkg: String): AppUpdateState = states[pkg] ?: AppUpdateState.Idle
 
     val busy: Boolean
-        get() = checking || states.values.any { it is AppUpdateState.Downloading || it is AppUpdateState.Installing }
+        get() = checking || states.values.any { it.running }
+
+    private val AppUpdateState.running: Boolean
+        get() = this is AppUpdateState.Downloading || this == AppUpdateState.Removing || this == AppUpdateState.Installing
 
     // --- Bekannte Apps ---
 
@@ -159,7 +170,7 @@ object AppUpdates {
 
     // Gespeichertes Ergebnis ohne Netz laden; fällt weg, was inzwischen aktuell oder deinstalliert ist
     fun restore(context: Context) {
-        updates = current(context, cached(context))
+        all = current(context, cached(context))
     }
 
     // Läuft zu Ende, auch wenn die Oberfläche vorher geschlossen wird
@@ -169,13 +180,13 @@ object AppUpdates {
     private class NoRelease : Exception("Kein Release")
 
     private suspend fun checkNow(context: Context): List<AppUpdate> {
-        if (checking) return updates
+        if (checking) return all
         val p = prefs(context)
         val now = System.currentTimeMillis()
         if (now < p.getLong(KEY_BACKOFF, 0L)) {
             restore(context)
             lastError = tr("GitHub-Limit erreicht, später erneut versuchen", "GitHub limit reached, try again later")
-            return updates
+            return all
         }
         checking = true
         try {
@@ -192,12 +203,11 @@ object AppUpdates {
                         previous[k.pkg]?.let(list::add)
                         continue
                     }
-                    // Anders signiert installiert (z. B. aus dem Amazon Appstore): das GitHub-Update ließe sich nie einspielen
-                    if (p.getString(FOREIGN + k.pkg, null) == version) continue
                     try {
                         val (latest, asset) = latest(k, bodies) ?: continue
                         if (isNewer(version, latest)) {
-                            list += AppUpdate(k.pkg, k.label, version, latest, asset.url, asset.size, k.repo)
+                            // Aus dem Amazon Appstore oder anders signiert: nur als Wechsel anbieten (überschreiben lehnt Android ab)
+                            list += AppUpdate(k.pkg, k.label, version, latest, asset.url, asset.size, k.repo, isForeign(context, k.pkg, version))
                         }
                     } catch (e: RateLimited) {
                         limitedUntil = e.until
@@ -210,6 +220,8 @@ object AppUpdates {
                         previous[k.pkg]?.let(list::add)
                     }
                 }
+                // Mitten im Wechsel (alte Version entfernt, neue noch nicht installiert): weiter anbieten
+                previous.values.filter { u -> u.switch && list.none { it.pkg == u.pkg } }.let(list::addAll)
                 list
             }
             val result = current(context, found)
@@ -229,7 +241,7 @@ object AppUpdates {
                 }
             }
             edit.apply()
-            updates = result
+            all = result
             // Alte Fehlermeldungen und „Fertig“ verwerfen, laufende Installationen behalten
             clearFinished()
             withContext(Dispatchers.IO) { cleanup(context, result.map { it.pkg }.toSet()) }
@@ -296,7 +308,7 @@ object AppUpdates {
     private suspend fun installNow(context: Context, update: AppUpdate, onProgress: (Float) -> Unit): Boolean {
         val pkg = update.pkg
         val s = stateOf(pkg)
-        if (s is AppUpdateState.Downloading || s is AppUpdateState.Installing) return false
+        if (s.running) return false
         setState(pkg, AppUpdateState.Downloading(0f))
         onProgress(0f)
         val file = withContext(Dispatchers.IO) {
@@ -311,12 +323,15 @@ object AppUpdates {
             setState(pkg, AppUpdateState.Failed(tr("Download fehlgeschlagen", "Download failed")))
             return false
         }
-        val problem = withContext(Dispatchers.IO) { verify(context, file, pkg) }
-        if (problem != null) {
+        val checked = withContext(Dispatchers.IO) { verify(context, file, pkg, update.switch) }
+        if (checked.problem != null) {
             file.delete()
-            setState(pkg, AppUpdateState.Failed(problem))
+            // Erst beim Prüfen als anders signiert erkannt: ab jetzt als Wechsel anbieten
+            all = current(context, all)
+            setState(pkg, AppUpdateState.Failed(checked.problem))
             return false
         }
+        if (checked.removeFirst) return removeThenInstall(context, pkg, file)
         setState(pkg, AppUpdateState.Installing)
         synchronized(installingSince) { installingSince[pkg] = SystemClock.elapsedRealtime() }
         val status = Intent(context, UpdateReceiver::class.java).setAction(ACTION_STATUS).putExtra(EXTRA_PKG, pkg)
@@ -328,28 +343,86 @@ object AppUpdates {
         return true
     }
 
-    // Wurde die Installer-Abfrage ohne Antwort verlassen (z. B. mit Home), kommt keine Rückmeldung: wieder anbieten
-    fun releaseStale() {
+    // Wechsel: die geprüfte Datei bereitlegen, die alte Version entfernen lassen (Fire OS fragt nach), danach installieren.
+    // Die Datei ist schon geprüft (Paket, Version, Android-Version), damit die App nach dem Entfernen sicher wiederkommt.
+    private val pendingSwitch = HashMap<String, File>()
+
+    private suspend fun removeThenInstall(context: Context, pkg: String, file: File): Boolean {
+        setState(pkg, AppUpdateState.Removing)
+        synchronized(installingSince) { installingSince[pkg] = SystemClock.elapsedRealtime() }
+        synchronized(pendingSwitch) { pendingSwitch[pkg] = file }
+        val status = Intent(context, UpdateReceiver::class.java).setAction(ACTION_STATUS).putExtra(EXTRA_PKG, pkg).putExtra(EXTRA_PHASE, PHASE_REMOVE)
+        val ok = withContext(Dispatchers.IO) { runCatching { ApkInstall.uninstall(context, pkg, status) }.isSuccess }
+        if (!ok) {
+            synchronized(pendingSwitch) { pendingSwitch.remove(pkg) }?.delete()
+            setState(pkg, AppUpdateState.Failed(tr("Entfernen hier nicht möglich", "Removing isn't possible here")))
+        }
+        return ok
+    }
+
+    // Wurde die Abfrage des Systems ohne Antwort verlassen (z. B. mit Home), kommt keine Rückmeldung: wieder anbieten.
+    // Entfernen: Fire OS 6 meldet „Abbrechen“ nicht zurück. Ist Gimbo wieder vorne und die App noch da, wurde abgebrochen
+    // (nach OK läuft das Entfernen, bevor Gimbo wieder nach vorne kommt).
+    fun releaseStale(context: Context) {
         val now = SystemClock.elapsedRealtime()
-        states.filterValues { it is AppUpdateState.Installing }.keys.forEach { pkg ->
+        states.filterValues { it == AppUpdateState.Installing || it == AppUpdateState.Removing }.forEach { (pkg, state) ->
             val since = synchronized(installingSince) { installingSince[pkg] ?: 0L }
-            if (now - since > 60_000L) setState(pkg, AppUpdateState.Idle)
+            val removeCancelled = state == AppUpdateState.Removing && now - since > 1_500L && installedVersion(context, pkg) != null
+            if (removeCancelled || now - since > 60_000L) {
+                if (state == AppUpdateState.Removing) synchronized(pendingSwitch) { pendingSwitch.remove(pkg) }?.delete()
+                setState(pkg, if (removeCancelled) AppUpdateState.Failed(cancelledText()) else AppUpdateState.Idle)
+            }
         }
     }
 
+    private fun cancelledText() = tr("Abgebrochen, die bisherige Version bleibt", "Cancelled, the current version stays")
+
     fun onInstallStatus(context: Context, intent: Intent) {
         val pkg = intent.getStringExtra(EXTRA_PKG) ?: return
+        val app = context.applicationContext
+        if (intent.getStringExtra(EXTRA_PHASE) == PHASE_REMOVE) {
+            ApkInstall.onStatus(
+                context, intent,
+                onSuccess = { removed(app, pkg) },
+                onFail = {
+                    synchronized(pendingSwitch) { pendingSwitch.remove(pkg) }?.delete()
+                    setState(pkg, AppUpdateState.Failed(it))
+                },
+                aborted = cancelledText(),
+                failed = tr("Entfernen fehlgeschlagen, die bisherige Version bleibt", "Removing failed, the current version stays"),
+            )
+            return
+        }
         ApkInstall.onStatus(
             context, intent,
-            onSuccess = { finished(context.applicationContext, pkg) },
+            onSuccess = { finished(app, pkg) },
             onFail = { setState(pkg, AppUpdateState.Failed(it)) },
         )
     }
 
+    // Alte Version ist weg: die bereitgelegte Datei installieren (im Hintergrund, die Datei ist groß). Bis die neue Version da ist,
+    // bleibt der Wechsel in der Liste, auch wenn die App gerade fehlt (z. B. Installation abgebrochen: noch einmal wechseln)
+    private fun removed(context: Context, pkg: String) {
+        prefs(context).edit().putBoolean(REMOVED + pkg, true).apply()
+        val file = synchronized(pendingSwitch) { pendingSwitch.remove(pkg) }
+        if (file == null || !file.exists()) {
+            setState(pkg, AppUpdateState.Failed(tr("Entfernt, aber die Datei fehlt: bitte neu installieren", "Removed, but the file is missing: please reinstall")))
+            return
+        }
+        setState(pkg, AppUpdateState.Installing)
+        synchronized(installingSince) { installingSince[pkg] = SystemClock.elapsedRealtime() }
+        Thread {
+            val status = Intent(context, UpdateReceiver::class.java).setAction(ACTION_STATUS).putExtra(EXTRA_PKG, pkg)
+            val ok = runCatching { ApkInstall.commit(context, file, pkg, status) }.isSuccess
+            file.delete()
+            if (!ok) setState(pkg, AppUpdateState.Failed(tr("Entfernt, aber nicht installiert: bitte noch einmal", "Removed, but not installed: please try again")))
+        }.start()
+    }
+
     private fun finished(context: Context, pkg: String) {
         setState(pkg, AppUpdateState.Done)
-        updates = updates.filter { it.pkg != pkg }
-        prefs(context).edit().putString(KEY_LIST, serialize(cached(context).filter { it.pkg != pkg })).apply()
+        all = all.filter { it.pkg != pkg }
+        prefs(context).edit().putString(KEY_LIST, serialize(cached(context).filter { it.pkg != pkg })).remove(FOREIGN + pkg).remove(REMOVED + pkg).apply()
         dir(context).listFiles()?.filter { it.name.startsWith("$pkg-") }?.forEach { it.delete() }
     }
 
@@ -361,21 +434,31 @@ object AppUpdates {
         return file
     }
 
-    // Nur installieren, was wirklich ein Update der vorhandenen App ist: gleiches Paket, gleiche Signatur, höhere Versionsnummer
-    private fun verify(context: Context, file: File, pkg: String): String? {
-        val invalid = tr("Die Datei ist kein gültiges Update", "The file isn't a valid update")
+    private class Checked(val problem: String?, val removeFirst: Boolean = false)
+
+    // Nur installieren, was wirklich ein Update der vorhandenen App ist: gleiches Paket, gleiche Signatur, höhere Versionsnummer.
+    // Beim Wechsel (switch) darf die Signatur abweichen, dann wird die alte Version vorher entfernt; die Datei muss aber
+    // dieselbe App sein und auf dem Gerät laufen, sonst wäre die App danach weg.
+    private fun verify(context: Context, file: File, pkg: String, switch: Boolean): Checked {
+        val invalid = Checked(tr("Die Datei ist kein gültiges Update", "The file isn't a valid update"))
         return runCatching {
             val pm = context.packageManager
             val archive = pm.getPackageArchiveInfo(file.path, signatureFlags()) ?: return invalid
             if (archive.packageName != pkg) return invalid
-            val installed = pm.getPackageInfo(pkg, signatureFlags())
+            if (Build.VERSION.SDK_INT >= 24 && (archive.applicationInfo?.minSdkVersion ?: 0) > Build.VERSION.SDK_INT) {
+                return Checked(tr("Diese Version läuft auf dem Gerät nicht", "This version doesn't run on this device"))
+            }
+            // Beim Wechsel schon entfernt (Installation abgebrochen): einfach installieren
+            val installed = runCatching { pm.getPackageInfo(pkg, signatureFlags()) }.getOrNull()
+                ?: return if (switch) Checked(null) else invalid
             if (!sameSigner(installed, archive)) {
-                // Bis zu einer anderen installierten Version nicht mehr anbieten (sonst täglich ein vergeblicher Download)
+                // Merken: ab jetzt nur noch als Wechsel anbieten, bis eine andere Version installiert ist
                 prefs(context).edit().putString(FOREIGN + pkg, installed.versionName).apply()
-                return tr("Die Datei ist anders signiert als die installierte App", "The file is signed differently than the installed app")
+                if (switch) return Checked(null, removeFirst = true)
+                return Checked(tr("Anders signiert, nur ein Wechsel ist möglich (siehe unten)", "Signed differently, only switching is possible (see below)"))
             }
             if (PackageInfoCompat.getLongVersionCode(archive) <= PackageInfoCompat.getLongVersionCode(installed)) return invalid
-            null
+            Checked(null)
         }.getOrDefault(invalid)
     }
 
@@ -412,7 +495,7 @@ object AppUpdates {
 
     @Synchronized
     private fun clearFinished() {
-        states = states.filterValues { it is AppUpdateState.Downloading || it is AppUpdateState.Installing }
+        states = states.filterValues { it.running }
     }
 
     private fun installedVersion(context: Context, pkg: String): String? =
@@ -420,10 +503,27 @@ object AppUpdates {
 
     // Mit der jetzt installierten Version abgleichen: inzwischen aktualisierte oder entfernte Apps fallen weg
     private fun current(context: Context, list: List<AppUpdate>): List<AppUpdate> = list.mapNotNull { u ->
-        val version = installedVersion(context, u.pkg) ?: return@mapNotNull null
-        if (prefs(context).getString(FOREIGN + u.pkg, null) == version) return@mapNotNull null
-        if (isNewer(version, u.latestVersion)) u.copy(installedVersion = version) else null
+        val p = prefs(context)
+        val version = installedVersion(context, u.pkg)
+            ?: return@mapNotNull u.takeIf { u.switch && p.getBoolean(REMOVED + u.pkg, false) }
+        if (p.contains(REMOVED + u.pkg)) p.edit().remove(REMOVED + u.pkg).apply()
+        if (isNewer(version, u.latestVersion)) u.copy(installedVersion = version, switch = isForeign(context, u.pkg, version)) else null
     }
+
+    // App-Stores signieren mit eigenem Schlüssel (Amazon Appstore: „CN=Jellyfin“ statt des Schlüssels der GitHub-Releases)
+    private val STORES = mapOf("com.amazon.venezia" to "Amazon Appstore", "com.android.vending" to "Google Play")
+
+    private fun installer(context: Context, pkg: String): String? = runCatching {
+        val pm = context.packageManager
+        if (Build.VERSION.SDK_INT >= 30) pm.getInstallSourceInfo(pkg).installingPackageName
+        else @Suppress("DEPRECATION") pm.getInstallerPackageName(pkg)
+    }.getOrNull()
+
+    // Name des Stores, aus dem die App stammt (für den Hinweis beim Wechsel), sonst null
+    fun storeName(context: Context, pkg: String): String? = STORES[installer(context, pkg)]
+
+    private fun isForeign(context: Context, pkg: String, version: String): Boolean =
+        storeName(context, pkg) != null || prefs(context).getString(FOREIGN + pkg, null) == version
 
     // Geladene APKs von Apps ohne offenes Update wegräumen (Platz im Cache)
     private fun cleanup(context: Context, keep: Set<String>) {
@@ -437,7 +537,7 @@ object AppUpdates {
         (0 until a.length()).map { a.getJSONObject(it) }.map {
             AppUpdate(
                 it.getString("pkg"), it.getString("label"), it.getString("installed"), it.getString("latest"),
-                it.getString("url"), it.optLong("size", -1L), it.getString("repo"),
+                it.getString("url"), it.optLong("size", -1L), it.getString("repo"), it.optBoolean("switch"),
             )
         }
     }.getOrDefault(emptyList())
@@ -446,12 +546,14 @@ object AppUpdates {
         list.forEach {
             put(
                 JSONObject().put("pkg", it.pkg).put("label", it.label).put("installed", it.installedVersion)
-                    .put("latest", it.latestVersion).put("url", it.downloadUrl).put("size", it.sizeBytes).put("repo", it.repo),
+                    .put("latest", it.latestVersion).put("url", it.downloadUrl).put("size", it.sizeBytes).put("repo", it.repo)
+                    .put("switch", it.switch),
             )
         }
     }.toString()
 
     private const val FOREIGN = "foreign_signer_"
+    private const val REMOVED = "switch_removed_"
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }

@@ -153,7 +153,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite; Kacheln, Uhr, Wetter und Weiterschauen einzeln stufenlos skalierbar |
 | **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner |
-| **Updates & Einrichtung** | Neue Versionen direkt aus der App, auch für SmartTube und Jellyfin; *Einrichtung prüfen* zeigt, was fehlt, die drei Schritte samt QR-Code und den freien Speicher |
+| **Updates & Einrichtung** | Neue Versionen direkt aus der App, auch für SmartTube und Jellyfin (aus dem Appstore per Wechsel auf die GitHub-Version); *Einrichtung prüfen* zeigt, was fehlt, die drei Schritte samt QR-Code und den freien Speicher |
 | **10 Sprachen** | Alle Texte, Datum und Wortuhr in der gewählten Sprache |
 
 Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App (Bearbeiten, Verschieben, Entfernen), das Zahnrad die Einstellungen, das Raster daneben Alle Apps.

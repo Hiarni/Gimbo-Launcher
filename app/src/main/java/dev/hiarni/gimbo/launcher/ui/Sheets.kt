@@ -111,6 +111,10 @@ fun TileMenuSheet(
         SheetRow(tr("Bearbeiten", "Edit"), autoFocus = update == null, onClick = onEdit)
         SheetRow(tr("Verschieben", "Move"), onClick = onMove)
         SheetRow(tr("App hinzufügen", "Add app"), onClick = onAdd)
+        // Aus dem Appstore: kein Update, aber der Wechsel auf die GitHub-Version (erklärt in den App-Updates)
+        dev.hiarni.gimbo.launcher.AppUpdates.switches.firstOrNull { it.pkg == tile.packageName }?.let { s ->
+            SheetRow(tr("Zu GitHub wechseln", "Switch to GitHub"), value = "${s.installedVersion} → ${s.latestVersion}", onClick = onAppUpdates)
+        }
         Box(Modifier.padding(top = 12.dp)) { SheetRow(tr("Entfernen", "Remove"), danger = true, onClick = onRemove) }
     }
 }
@@ -1425,12 +1429,23 @@ fun SizeSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) {
     }
 }
 
+// Stand einer Installation oder eines Wechsels für die Zeile
+private fun appUpdateValue(state: dev.hiarni.gimbo.launcher.AppUpdateState, u: dev.hiarni.gimbo.launcher.AppUpdate): String = when (state) {
+    is dev.hiarni.gimbo.launcher.AppUpdateState.Downloading -> trf("Lädt … {0} %", "Downloading … {0}%", (state.progress * 100).roundToInt())
+    dev.hiarni.gimbo.launcher.AppUpdateState.Removing -> tr("Alte Version wird entfernt …", "Removing the old version …")
+    dev.hiarni.gimbo.launcher.AppUpdateState.Installing -> tr("Wird installiert …", "Installing …")
+    dev.hiarni.gimbo.launcher.AppUpdateState.Done -> tr("Installiert", "Installed")
+    is dev.hiarni.gimbo.launcher.AppUpdateState.Failed -> state.message
+    dev.hiarni.gimbo.launcher.AppUpdateState.Idle -> "${u.installedVersion} → ${u.latestVersion}"
+}
+
 // Updates anderer Apps (SmartTube, Jellyfin) aus ihren GitHub-Releases, per Klick installieren
 @Composable
 fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val updates = dev.hiarni.gimbo.launcher.AppUpdates.updates
+    val switches = dev.hiarni.gimbo.launcher.AppUpdates.switches
     val checking = dev.hiarni.gimbo.launcher.AppUpdates.checking
     val last = remember(checking) { dev.hiarni.gimbo.launcher.AppUpdates.lastChecked(context) }
     SideSheet(
@@ -1440,27 +1455,32 @@ fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) 
         if (updates.isNotEmpty()) {
             SheetSection(tr("Verfügbar", "Available"))
             updates.forEachIndexed { i, u ->
-                val state = dev.hiarni.gimbo.launcher.AppUpdates.stateOf(u.pkg)
-                SheetRow(
-                    u.label,
-                    value = when (state) {
-                        is dev.hiarni.gimbo.launcher.AppUpdateState.Downloading -> trf("Lädt … {0} %", "Downloading … {0}%", (state.progress * 100).roundToInt())
-                        dev.hiarni.gimbo.launcher.AppUpdateState.Installing -> tr("Wird installiert …", "Installing …")
-                        dev.hiarni.gimbo.launcher.AppUpdateState.Done -> tr("Installiert", "Installed")
-                        is dev.hiarni.gimbo.launcher.AppUpdateState.Failed -> state.message
-                        dev.hiarni.gimbo.launcher.AppUpdateState.Idle -> "${u.installedVersion} → ${u.latestVersion}"
-                    },
-                    autoFocus = i == 0,
-                ) {
+                SheetRow(u.label, value = appUpdateValue(dev.hiarni.gimbo.launcher.AppUpdates.stateOf(u.pkg), u), autoFocus = i == 0) {
                     if (!dev.hiarni.gimbo.launcher.AppUpdates.busy) scope.launch { dev.hiarni.gimbo.launcher.AppUpdates.install(context, u) }
                 }
             }
+        }
+        // Aus dem Appstore installiert (anders signiert): Android überschreibt sie nicht, nur Entfernen und neu Installieren geht
+        if (switches.isNotEmpty()) {
+            SheetSection(tr("Zur GitHub-Version wechseln", "Switch to the GitHub version"))
+            switches.forEachIndexed { i, u ->
+                SheetRow(u.label, value = appUpdateValue(dev.hiarni.gimbo.launcher.AppUpdates.stateOf(u.pkg), u), autoFocus = updates.isEmpty() && i == 0) {
+                    if (!dev.hiarni.gimbo.launcher.AppUpdates.busy) scope.launch { dev.hiarni.gimbo.launcher.AppUpdates.install(context, u) }
+                }
+            }
+            val store = remember(switches) { switches.firstNotNullOfOrNull { dev.hiarni.gimbo.launcher.AppUpdates.storeName(context, it.pkg) } }
+            Hint(
+                (if (store != null) trf("Aus dem {0} installiert", "Installed from {0}", store) else tr("Anders installiert", "Installed elsewhere")) + tr(
+                    " und anders signiert als auf GitHub: Ein Update darüber lässt Android nicht zu, der Store aktualisiert selbst. Wechseln entfernt erst die bisherige Version (Fire OS fragt nach) und installiert dann die von GitHub; Anmeldung und Einstellungen der App gehen dabei verloren. Danach kommen die Updates über Gimbo.",
+                    " and signed differently than on GitHub: Android won't install an update over it, the store keeps it up to date. Switching first removes the current version (Fire OS asks), then installs the one from GitHub; the app's sign-in and settings are lost. After that, updates come through Gimbo.",
+                ),
+            )
         }
         SheetSection(tr("Suche", "Check"))
         SheetRow(
             if (checking) tr("Suche …", "Checking …") else tr("Jetzt suchen", "Check now"),
             value = if (updates.isEmpty() && !checking && last > 0) tr("Alles aktuell", "All up to date") else dev.hiarni.gimbo.launcher.AppUpdates.lastError,
-            autoFocus = updates.isEmpty(),
+            autoFocus = updates.isEmpty() && switches.isEmpty(),
         ) {
             if (!checking) scope.launch { dev.hiarni.gimbo.launcher.AppUpdates.check(context) }
         }

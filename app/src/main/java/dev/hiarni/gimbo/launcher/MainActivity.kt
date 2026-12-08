@@ -224,7 +224,7 @@ class MainActivity : ComponentActivity() {
         online = isOnline()
         if (config.autoUpdate && online && Updater.dueForCheck(this)) lifecycleScope.launch { Updater.check(this@MainActivity) }
         ImageCache.retryMissing()
-        AppUpdates.releaseStale()
+        AppUpdates.releaseStale(this)
         refresh()
         resumeCount++
         HomeOverlay.hideSoon()

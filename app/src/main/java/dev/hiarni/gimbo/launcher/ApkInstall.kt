@@ -77,18 +77,32 @@ object ApkInstall {
         }
     }
 
+    // Entfernt eine App über den Paket-Installer; ohne Systemrechte fragt das System nach (Rückmeldung wie beim Installieren)
+    fun uninstall(context: Context, pkg: String, status: Intent) {
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
+        val pending = PendingIntent.getBroadcast(context, ("remove:$pkg").hashCode(), status, flags)
+        context.packageManager.packageInstaller.uninstall(pkg, pending.intentSender)
+    }
+
     // Auswertung der Rückmeldung; die Bestätigung des Systems wird hier geöffnet
-    fun onStatus(context: Context, intent: Intent, onSuccess: () -> Unit = {}, onFail: (String) -> Unit) {
+    fun onStatus(
+        context: Context,
+        intent: Intent,
+        onSuccess: () -> Unit = {},
+        onFail: (String) -> Unit,
+        aborted: String = tr("Installation abgebrochen", "Installation cancelled"),
+        failed: String = tr("Installation fehlgeschlagen", "Installation failed"),
+    ) {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                 runCatching { context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    .onFailure { onFail(tr("Installation fehlgeschlagen", "Installation failed")) }
+                    .onFailure { onFail(failed) }
             }
             PackageInstaller.STATUS_SUCCESS -> onSuccess()
-            PackageInstaller.STATUS_FAILURE_ABORTED -> onFail(tr("Installation abgebrochen", "Installation cancelled"))
-            else -> onFail(tr("Installation fehlgeschlagen", "Installation failed"))
+            PackageInstaller.STATUS_FAILURE_ABORTED -> onFail(aborted)
+            else -> onFail(failed)
         }
     }
 }

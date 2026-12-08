@@ -12,6 +12,21 @@
 
 </div>
 
+## 2.0.4
+
+- App-Updates: Apps aus dem Amazon Appstore (z. B. Jellyfin) lassen sich mit einem Klick auf die GitHub-Version umstellen, danach kommen ihre Updates über Gimbo; ein Update darüber lässt Android wegen der anderen Signatur nicht zu
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Apps aus dem Appstore zeigten ein Update, das nach dem Download mit „anders signiert“ scheiterte: jetzt kein Update-Abzeichen mehr, stattdessen der Wechsel mit Hinweis |
+
+</details>
+
 ## 2.0.3
 
 - Neues App-Icon: eigene Farbe und großes Motiv (Violett mit vier Kacheln), auch als Kachel auf der Fire-TV-Startseite und auf der Einrichtungsseite
