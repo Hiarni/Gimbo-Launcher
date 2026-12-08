@@ -273,7 +273,13 @@ object WeatherRepository {
         }
         val hasOffset = root.has("utc_offset_seconds")
         val offsetMs = root.optInt("utc_offset_seconds", 0) * 1000L
-        val hourFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+        // Stunden in der Zeitzone des Orts lesen: mit nur dem aktuellen Versatz läge in der Nacht der Zeitumstellung
+        // jede Stunde danach um eine Stunde falsch. Unbekannte Zone (Java liefert dann GMT): wie bisher UTC minus Versatz.
+        val placeZone = root.optString("timezone").takeIf { it.contains('/') }
+            ?.let { java.util.TimeZone.getTimeZone(it) }?.takeIf { it.id != "GMT" }
+        val hourFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US)
+            .apply { timeZone = placeZone ?: java.util.TimeZone.getTimeZone("UTC") }
+        val hourShiftMs = if (placeZone != null) 0L else offsetMs
 
         val hours = root.optJSONObject("hourly")?.let { h ->
             val times = h.optJSONArray("time") ?: return@let emptyList()
@@ -288,7 +294,7 @@ object WeatherRepository {
                 val stamp = times.getString(i)
                 HourForecast(
                     label = stamp.substringAfter('T').take(2).trimStart('0').ifEmpty { "0" },
-                    time = runCatching { hourFormat.parse(stamp)!!.time - offsetMs }.getOrDefault(0L),
+                    time = runCatching { hourFormat.parse(stamp)!!.time - hourShiftMs }.getOrDefault(0L),
                     code = hCodes?.optInt(i, 3) ?: 3,
                     temperature = t.roundToInt(),
                     rainChance = chances?.optInt(i, 0) ?: 0,

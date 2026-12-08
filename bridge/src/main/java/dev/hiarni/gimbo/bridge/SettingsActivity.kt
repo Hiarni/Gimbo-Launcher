@@ -67,8 +67,12 @@ class SettingsActivity : Activity() {
             text(getString(R.string.setup_hint), 15f, DIM, top = 10)
             if (!logs) text("adb shell pm grant $packageName android.permission.READ_LOGS", 15f, Color.WHITE, mono = true, top = 6)
             if (!service) {
-                // hängt die Brücke an, statt andere Bedienungshilfen (z. B. TalkBack) abzuschalten
-                text("adb shell 'settings put secure enabled_accessibility_services \"$(settings get secure enabled_accessibility_services | sed s/^null$//):$packageName/$packageName.BridgeService\"'", 15f, Color.WHITE, mono = true, top = 6)
+                // hängt die Brücke an, statt andere Bedienungshilfen (z. B. TalkBack) abzuschalten; die schon aktiven liest die
+                // Brücke selbst, so kommt der Befehl ohne $(…) aus und klappt in cmd, PowerShell und bash gleich
+                val ours = "$packageName/$packageName.BridgeService"
+                val enabled = runCatching { Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) }.getOrNull().orEmpty()
+                val others = enabled.split(':').filter { it.isNotBlank() && it != ours && it != "null" && !it.contains(' ') }
+                text("adb shell settings put secure enabled_accessibility_services ${(others + ours).joinToString(":")}", 15f, Color.WHITE, mono = true, top = 6)
                 text("adb shell settings put secure accessibility_enabled 1", 15f, Color.WHITE, mono = true, top = 6)
             }
         }

@@ -10,6 +10,14 @@
         android:name="android.permission.READ_LOGS"
         tools:ignore="ProtectedPermissions" />
 
+    <!-- Ab Android 11 sieht die Brücke sonst nur einen Teil der Apps: Ein Wechsel vom Stick-Eingang direkt in eine
+         Play-Store-App bliebe unbemerkt, und Home ginge weiter an den Stick -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+        </intent>
+    </queries>
+
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 

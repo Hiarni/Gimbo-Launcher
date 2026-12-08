@@ -8,7 +8,8 @@ import java.util.TimeZone
 // jedem Neustart auf ihre Werkseinstellung New York zurück und lassen sich in den Einstellungen nicht umstellen. Steht
 // das System auf so einer Werkseinstellung und liegt der Wetter-Ort in einer anderen Zeitzone, nimmt Gimbo die des
 // Wetter-Orts (kommt von Open-Meteo mit den Wetterdaten). Wer wirklich in New York lebt, behält seine Zeit: Fire OS merkt
-// sich die eingestellte Zone zusätzlich unter „notifiedTimeZone“; nur wenn die abweicht, gilt es als Rücksprung.
+// sich die eingestellte Zone zusätzlich unter „notifiedTimeZone“; nur wenn die abweicht, gilt es als Rücksprung. Fehlt
+// dieser Eintrag, gilt nur UTC/GMT als Werkseinstellung (New York kann dann echt sein).
 object ClockZone {
     private const val PREFS = "clock"
     private const val KEY_PLACE = "place_zone"
@@ -46,7 +47,8 @@ object ClockZone {
         val place = placeZone
         if (system in FACTORY && place != null && place != system) {
             val noted = runCatching { Settings.Global.getString(context.contentResolver, "notifiedTimeZone") }.getOrNull()
-            if (noted.isNullOrBlank() || noted != system) TimeZone.setDefault(TimeZone.getTimeZone(place))
+            val factory = if (noted.isNullOrBlank()) system != "America/New_York" else noted != system
+            if (factory) TimeZone.setDefault(TimeZone.getTimeZone(place))
         }
         return TimeZone.getDefault().id != before
     }

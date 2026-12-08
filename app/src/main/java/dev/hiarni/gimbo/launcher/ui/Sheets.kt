@@ -901,6 +901,7 @@ internal fun BackdropSwatch(b: Backdrop, active: Boolean) {
 fun WeatherPlaceSheet(current: WeatherPlace, onPick: (WeatherPlace) -> Unit) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
+    var search by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var results by remember { mutableStateOf<List<WeatherPlace>?>(null) }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -916,7 +917,9 @@ fun WeatherPlaceSheet(current: WeatherPlace, onPick: (WeatherPlace) -> Unit) {
             query = q
             loading = true
             failed = false
-            scope.launch {
+            // Eine noch laufende ältere Suche abbrechen: ihre spätere Antwort stünde sonst unter dem neuen Suchwort
+            search?.cancel()
+            search = scope.launch {
                 val found = WeatherRepository.search(q)
                 failed = found == null
                 results = found.orEmpty()

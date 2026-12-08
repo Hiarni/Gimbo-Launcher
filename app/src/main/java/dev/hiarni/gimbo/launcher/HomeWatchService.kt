@@ -100,8 +100,16 @@ class HomeWatchService : Service() {
 
     private fun restartAllowed(): Boolean {
         val prefs = getSharedPreferences("gimbo", Context.MODE_PRIVATE)
-        val boot = (System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 60_000L
-        val sameBoot = kotlin.math.abs(prefs.getLong("watch_restart_boot", 0L) - boot) <= 1
+        // Ab Android 7 zählt das System die Starts mit; sonst Startzeitpunkt aus der Uhr (kann springen, wenn die Uhr
+        // nach dem Hochfahren gestellt wird; dann darf der Zähler eben einmal mehr neu beginnen)
+        val count24 = if (Build.VERSION.SDK_INT >= 24) {
+            runCatching { android.provider.Settings.Global.getInt(contentResolver, android.provider.Settings.Global.BOOT_COUNT) }.getOrNull()
+        } else {
+            null
+        }
+        val boot = count24?.let { -1L - it } ?: ((System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 60_000L)
+        val saved = prefs.getLong("watch_restart_boot", 0L)
+        val sameBoot = if (count24 != null) saved == boot else kotlin.math.abs(saved - boot) <= 1
         val count = if (sameBoot) prefs.getInt("watch_restart_count", 0) else 0
         if (count >= 2) return false
         prefs.edit().putLong("watch_restart_boot", boot).putInt("watch_restart_count", count + 1).commit()
@@ -123,6 +131,7 @@ class HomeWatchService : Service() {
     }
 
     private fun watchLoop() {
+        var restarted = false
         while (running) {
             try {
                 val p = ProcessBuilder(
@@ -134,9 +143,13 @@ class HomeWatchService : Service() {
                 process = p
                 try {
                     if (running) {
+                        // „-T 1“ liefert nach einem Neustart die schon gelesene letzte Zeile noch einmal: sonst löste ein
+                        // Home davor ein zweites Mal aus
+                        var skip = restarted
                         p.inputStream.bufferedReader().useLines { lines ->
                             for (line in lines) {
                                 if (!running) break
+                                if (skip) { skip = false; continue }
                                 handleLine(line)
                             }
                         }
@@ -147,6 +160,7 @@ class HomeWatchService : Service() {
             } catch (e: Exception) {
                 Log.w(TAG, "logcat beendet: ${e.message}")
             }
+            restarted = true
             if (running) SystemClock.sleep(1_000)
         }
     }
@@ -234,7 +248,9 @@ class HomeWatchService : Service() {
 
     private fun onAmazonHome() {
         val now = SystemClock.uptimeMillis()
-        if (now < allowAmazonUntil || now - lastTrigger < 400) return
+        // Nur gegen die letzte echte Home-Taste entprellen (doppelte START-Zeilen): Gimbos eigenes Öffnen nach Zurück oder
+        // über die Brücke darf eine gleich danach gedrückte Home-Taste nicht verschlucken
+        if (now < allowAmazonUntil || now - lastHomeKey < 400) return
         lastTrigger = now
         lastHomeKey = now
         HomeOverlay.show(this)

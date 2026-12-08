@@ -82,6 +82,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -592,7 +593,8 @@ fun NameRow(
             singleLine = true,
             textStyle = RowText.copy(color = Palette.Base),
             cursorBrush = SolidColor(Palette.Base),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            // Als Passwort melden: sonst lernt die Tastatur das Passwort und zeigt es in ihrer Vollbild-Eingabe lesbar
+            keyboardOptions = KeyboardOptions(keyboardType = if (secret) KeyboardType.Password else KeyboardType.Text, imeAction = ImeAction.Done),
             visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardActions = KeyboardActions(onDone = { finish(true) }),
             modifier = Modifier

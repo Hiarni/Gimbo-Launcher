@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,7 @@ import dev.hiarni.gimbo.launcher.Weather
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.math.PI
@@ -577,8 +579,14 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
         LaunchedEffect(Unit) {
             var last = SystemClock.uptimeMillis()
             while (true) {
+                // Ohne Fensterfokus (andere App vorne, Gimbo nur gestoppt) schlafen statt viermal pro Sekunde nachzusehen
+                if (!window.isWindowFocused) {
+                    snapshotFlow { window.isWindowFocused }.first { it }
+                    last = SystemClock.uptimeMillis()
+                    continue
+                }
                 val now = SystemClock.uptimeMillis()
-                if (now - Motion.lastInput < Motion.CALM_MS || !window.isWindowFocused) {
+                if (now - Motion.lastInput < Motion.CALM_MS) {
                     last = now
                     delay(250)
                     continue

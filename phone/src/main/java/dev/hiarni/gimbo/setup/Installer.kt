@@ -152,7 +152,9 @@ object Installer {
             if (transferNc(tv, apk)) log("übertragen per nc") else {
                 log("nc klappte nicht, übertrage per push")
                 runCatching { slow(tv) { tv.adb.push(apk, REMOTE) } }
-                if (remoteSize(tv) != apk.length()) return false
+                // Fire OS 5 hat noch kein toybox (kein wc): Größe unbekannt, dann prüft pm install die Datei selbst
+                val size = remoteSize(tv)
+                if (size != null && size != apk.length()) return false
             }
             return slow(tv) { tv.adb.shell("pm install -r \"$REMOTE\" 2>&1").allOutput }.contains("Success")
         } finally {

@@ -12,6 +12,43 @@
 
 </div>
 
+## 2.0.2
+
+- Gründliche Fehlersuche: Home-Taste, Menüs und Anmeldung bei Jellyfin, Emby und Plex verlässlicher; nach dem Schließen eines Menüs steht der Fokus wieder auf dem Knopf oben rechts
+- Updates kommen auch an, wenn GitHub „zu viele Abrufe“ meldet; Strg+C in der PC-Einrichtung gibt den Fernseher jetzt auch unter Windows wirklich frei
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-22.svg" alt="22 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Home gleich nachdem Gimbo von selbst nach vorne kam (Zurück aus Jellyfin, Home über die Brücke) wurde manchmal verschluckt, man blieb auf der Amazon-Startseite |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Startete die Home-Erkennung im Hintergrund neu, konnte ein früheres Home ein zweites Mal auslösen |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Nach dem Schließen von Einstellungen, Alle Apps, Eingängen oder Update steht der Fokus wieder auf dem Knopf oben rechts statt unten auf einer Kachel |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Kachel mit gehaltener Taste verschieben: Auf langsamen Sticks gingen Schritte verloren |
+| <picture><img src="https://img.shields.io/badge/Bedienung-EF4444?style=flat-square" alt="Bedienung"></picture> | Dasselbe Menü gleich noch einmal geöffnet (z. B. Alle Apps aus der Einblendung) beginnt frisch oben statt mit dem alten Zustand |
+| <picture><img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"></picture> | „Eigenes Bild“ gewählt und die Bildauswahl abgebrochen: Der bisherige Hintergrund bleibt, statt ohne Bild auf „Bild“ zu stehen |
+| <picture><img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"></picture> | Läuft eine andere App, weckt der bewegte Hintergrund Gimbo nicht mehr viermal pro Sekunde |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Ist nur „Neu hinzugefügt“ an, wird eine abgelaufene Jellyfin- oder Emby-Anmeldung erkannt, statt für immer den alten Stand zu zeigen |
+| <picture><img src="https://img.shields.io/badge/Anmeldung-E5A00D?style=flat-square" alt="Anmeldung"></picture> | Zurück während der Anmeldung bei Jellyfin, Emby oder Plex: Die Reihe geht trotzdem an, statt angemeldet, aber leer zu bleiben |
+| <picture><img src="https://img.shields.io/badge/Anmeldung-E5A00D?style=flat-square" alt="Anmeldung"></picture> | Passwortfelder melden sich der Tastatur als Passwort: Sie merkt es sich nicht und schlägt es nicht vor |
+| <picture><img src="https://img.shields.io/badge/Anmeldung-E5A00D?style=flat-square" alt="Anmeldung"></picture> | Eine Serveradresse mit großem Anfangsbuchstaben („Http://…“) wird erkannt |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Das Gimbo-Update kommt auch an, wenn GitHub „zu viele Abrufe“ meldet (häufig an DS-Lite-Anschlüssen), dann eben ohne Notizen |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | App-Updates: Eine App ohne Release auf GitHub meldete ständig „Keine Verbindung zu GitHub“ und ließ alle 20 Minuten neu suchen |
+| <picture><img src="https://img.shields.io/badge/Wetter_%26_Uhr-0EA5E9?style=flat-square" alt="Wetter & Uhr"></picture> | Stundenvorhersage in der Nacht der Zeitumstellung nicht mehr um eine Stunde verschoben |
+| <picture><img src="https://img.shields.io/badge/Wetter_%26_Uhr-0EA5E9?style=flat-square" alt="Wetter & Uhr"></picture> | Wetter-Ort: Eine schnelle zweite Suche zeigt nicht mehr die Treffer der ersten |
+| <picture><img src="https://img.shields.io/badge/Wetter_%26_Uhr-0EA5E9?style=flat-square" alt="Wetter & Uhr"></picture> | Uhr: Die Zeitzone des Wetter-Orts gilt nur noch, wenn das System sicher auf seiner Werkseinstellung steht; Fotos im Ruhemodus zeigen westlich von UTC den richtigen Monat |
+| <picture><img src="https://img.shields.io/badge/PC--Einrichtung-F59E0B?style=flat-square" alt="PC-Einrichtung"></picture> | Windows: Strg+C gibt die Verbindung zum Fernseher jetzt wirklich frei, auch während der Gerätesuche |
+| <picture><img src="https://img.shields.io/badge/PC--Einrichtung-F59E0B?style=flat-square" alt="PC-Einrichtung"></picture> | Mac und Linux: Strg+C bricht die Einrichtung ab, statt beim nächsten Gerät weiterzumachen, und gibt alle Verbindungen frei |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Fire OS 5: Nach der Übertragung meldete die Handy-App fälschlich „Installation fehlgeschlagen“ |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-10B981?style=flat-square" alt="Home-Brücke"></picture> | Ab Android 11 sieht die Brücke auch Apps aus dem Play Store: Wird vom Stick-Eingang direkt eine App geöffnet, geht Home nicht mehr an den Stick |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-10B981?style=flat-square" alt="Home-Brücke"></picture> | Der angezeigte adb-Befehl für die Bedienungshilfe klappt in der Eingabeaufforderung, in PowerShell und in bash |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Wurde ein Release gelöscht, legt der Ablauf es auf dem vorhandenen Tag neu an; Speicher für Bildgrößen wächst nicht mehr über Monate; Neustart-Zähler der Home-Erkennung am Boot-Zähler |
+
+</details>
+
 ## 2.0.1
 
 - Einrichtung zuverlässiger: Handy-App und PC-Skripte geben die Verbindung zum Fire TV bei jedem Abbruch frei und laden Gimbo auch dann, wenn GitHub „zu viele Abrufe“ meldet

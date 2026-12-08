@@ -86,8 +86,10 @@ import dev.hiarni.gimbo.launcher.Shelves
 import dev.hiarni.gimbo.launcher.Source
 import dev.hiarni.gimbo.launcher.tr
 import dev.hiarni.gimbo.launcher.trf
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // Weiterschauen-Reihen
 private val CardWidth = 212.dp
@@ -746,8 +748,11 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
         while (System.currentTimeMillis() < deadline) {
             delay(2_000)
             if (client.quickConnectApproved(address, qc.secret)) {
-                if (client.quickConnectFinish(context, address, serverName, qc.secret) != null) onConnected()
-                else {
+                // Nicht abbrechbar: das Konto wird beim Anmelden gespeichert, dann soll auch die Reihe angehen
+                val done = withContext(NonCancellable) {
+                    (client.quickConnectFinish(context, address, serverName, qc.secret) != null).also { if (it) onConnected() }
+                }
+                if (!done) {
                     error = tr("Anmeldung fehlgeschlagen. Bitte noch einmal versuchen.", "Sign-in failed. Please try again.")
                     // verbrauchten Code nicht weiter als „wartet“ zeigen, sondern einen neuen anbieten
                     code = null
@@ -849,7 +854,9 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
                 NameRow(tr("Passwort", "Password"), value = password, initialText = password, secret = true) { password = it }
                 SheetRow(tr("Anmelden", "Sign in"), autoFocus = remember { user.isNotEmpty() }) {
                     val address = server ?: return@SheetRow
-                    scope.launch {
+                    // Nicht abbrechbar: Zurück während der Anfrage ließe sonst ein gespeichertes Konto ohne eingeschaltete
+                    // Reihe zurück (die Anmeldung speichert das Konto, onConnected schaltet die Reihe an)
+                    scope.launch(NonCancellable) {
                         busy = true
                         error = null
                         val ok = client.passwordLogin(context, address, serverName, user, password) != null
@@ -898,7 +905,7 @@ fun PlexSetupSheet(onConnected: () -> Unit) {
 
     fun choose(server: PlexServer) {
         val t = token ?: return
-        scope.launch {
+        scope.launch(NonCancellable) {
             busy = true
             error = null
             if (Plex.connect(context, t, server)) onConnected()

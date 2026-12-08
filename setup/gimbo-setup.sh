@@ -29,6 +29,9 @@ ok()   { printf '  \033[32m[OK]\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m[!]\033[0m  %s\n' "$*"; }
 # Bei Fehlern die Verbindung freigeben: Fire OS erlaubt nur eine ADB-Verbindung
 fail() { printf '  \033[31m[X]\033[0m  %s\n' "$*"; [ -n "${T:-}" ] && [ -n "${ADB:-}" ] && "$ADB" disconnect "$T" >/dev/null 2>&1; exit 1; }
+# Strg+C: die genannten Verbindungen freigeben und wirklich am Signal enden. Nur so bricht auch ein wartender
+# Gerätesuch-Lauf ab, statt mit dem nächsten Gerät weiterzumachen (bash setzt ihn sonst nach exit 130 fort).
+quit_on() { for c in $1; do "$ADB" disconnect "$c" >/dev/null 2>&1; done; trap - INT TERM; kill -"$2" $$; }
 
 ADB=${ADB:-$(command -v adb || true)}
 [ -z "$ADB" ] && [ -x "$HOME/platform-tools/adb" ] && ADB="$HOME/platform-tools/adb"
@@ -81,9 +84,10 @@ if [ -z "$IP" ]; then
     else read -r -p "Immer noch nichts. IP-Adresse des Fire TV (Mein Fire TV > Info > Netzwerk) / device IP: " IP < /dev/tty; fi
   fi
   if [ -n "$HITS" ]; then
-    LAUNCH=""; BRIDGES=""
+    LAUNCH=""; BRIDGES=""; CONN=""
+    trap 'quit_on "$CONN" INT' INT; trap 'quit_on "$CONN" TERM' TERM
     for h in $HITS; do
-      t="$h:5555"; "$ADB" connect "$t" >/dev/null 2>&1 </dev/null; warned=0
+      t="$h:5555"; CONN="$CONN $t"; "$ADB" connect "$t" >/dev/null 2>&1 </dev/null; warned=0
       for i in $(seq 1 40); do
         st=$("$ADB" -s "$t" get-state 2>&1 </dev/null | tr -d '\r'); [ "$st" = device ] && break
         if echo "$st" | grep -qiE 'unauthori[sz]ed|authoriz'; then
@@ -125,7 +129,7 @@ IP=$(printf '%s' "$IP" | tr -d ' \r')
 case "$IP" in *:*) T="$IP" ;; *) T="$IP:5555" ;; esac
 A()  { "$ADB" -s "$T" "$@" 2>&1 </dev/null | tr -d '\r'; }
 # Strg+C: Verbindung freigeben (Fire OS erlaubt nur eine ADB-Verbindung)
-trap '"$ADB" disconnect "$T" >/dev/null 2>&1; exit 130' INT TERM
+trap 'quit_on "$T" INT' INT; trap 'quit_on "$T" TERM' TERM
 sh_() { A shell "$1"; }
 
 echo

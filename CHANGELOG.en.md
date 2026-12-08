@@ -12,6 +12,43 @@
 
 </div>
 
+## 2.0.2
+
+- Thorough bug hunt: Home button, menus and signing in to Jellyfin, Emby and Plex are more reliable; after closing a menu, focus returns to the button at the top right
+- Updates also arrive when GitHub reports “too many requests”; Ctrl+C in the PC setup now really releases the TV on Windows too
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-22.svg" alt="22 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | Home right after Gimbo came to the front by itself (Back from Jellyfin, Home via the bridge) was sometimes swallowed, leaving you on the Amazon home screen |
+| <picture><img src="https://img.shields.io/badge/Home-8B5CF6?style=flat-square" alt="Home"></picture> | When Home detection restarted in the background, an earlier Home could fire a second time |
+| <picture><img src="https://img.shields.io/badge/Navigation-EF4444?style=flat-square" alt="Navigation"></picture> | After closing Settings, All apps, Inputs or Update, focus returns to the button at the top right instead of a tile below |
+| <picture><img src="https://img.shields.io/badge/Navigation-EF4444?style=flat-square" alt="Navigation"></picture> | Moving a tile with the key held down: slow sticks lost steps |
+| <picture><img src="https://img.shields.io/badge/Navigation-EF4444?style=flat-square" alt="Navigation"></picture> | Opening the same menu again right away (e.g. All apps from the overlay) starts fresh at the top instead of keeping the old state |
+| <picture><img src="https://img.shields.io/badge/Background-D946EF?style=flat-square" alt="Background"></picture> | Picking “Own image” and cancelling the image picker keeps the previous background instead of leaving “Image” without a picture |
+| <picture><img src="https://img.shields.io/badge/Background-D946EF?style=flat-square" alt="Background"></picture> | While another app is open, the animated background no longer wakes Gimbo four times a second |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | With only “Recently added” on, an expired Jellyfin or Emby sign-in is detected instead of showing the old list forever |
+| <picture><img src="https://img.shields.io/badge/Sign--in-E5A00D?style=flat-square" alt="Sign-in"></picture> | Back during sign-in to Jellyfin, Emby or Plex: the row is still switched on instead of staying signed in but empty |
+| <picture><img src="https://img.shields.io/badge/Sign--in-E5A00D?style=flat-square" alt="Sign-in"></picture> | Password fields tell the keyboard they hold a password, so it neither learns nor suggests it |
+| <picture><img src="https://img.shields.io/badge/Sign--in-E5A00D?style=flat-square" alt="Sign-in"></picture> | A server address starting with a capital letter (“Http://…”) is accepted |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | The Gimbo update also arrives when GitHub reports “too many requests” (common on DS-Lite connections), just without notes |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | App updates: an app without a release on GitHub kept reporting “Can't reach GitHub” and triggered a new check every 20 minutes |
+| <picture><img src="https://img.shields.io/badge/Weather_%26_clock-0EA5E9?style=flat-square" alt="Weather & clock"></picture> | The hourly forecast is no longer off by an hour in the night the clocks change |
+| <picture><img src="https://img.shields.io/badge/Weather_%26_clock-0EA5E9?style=flat-square" alt="Weather & clock"></picture> | Weather location: a quick second search no longer shows the results of the first |
+| <picture><img src="https://img.shields.io/badge/Weather_%26_clock-0EA5E9?style=flat-square" alt="Weather & clock"></picture> | Clock: the weather location's time zone is only used when the system is surely on its factory zone; ambient photos show the right month west of UTC |
+| <picture><img src="https://img.shields.io/badge/PC_setup-F59E0B?style=flat-square" alt="PC setup"></picture> | Windows: Ctrl+C now really releases the connection to the TV, also during the device search |
+| <picture><img src="https://img.shields.io/badge/PC_setup-F59E0B?style=flat-square" alt="PC setup"></picture> | Mac and Linux: Ctrl+C stops the setup instead of carrying on with the next device, and releases all connections |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Fire OS 5: the phone app wrongly reported “Installation failed” after the transfer |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-10B981?style=flat-square" alt="Home bridge"></picture> | From Android 11 the bridge also sees Play Store apps: if an app opens straight from the stick's input, Home no longer goes to the stick |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-10B981?style=flat-square" alt="Home bridge"></picture> | The adb command shown for the accessibility service works in Command Prompt, PowerShell and bash |
+| <picture><img src="https://img.shields.io/badge/Small_fixes-64748B?style=flat-square" alt="Small fixes"></picture> | A deleted release is recreated on its existing tag; memory for image sizes no longer grows over months; the Home detection restart counter uses the boot count |
+
+</details>
+
 ## 2.0.1
 
 - More reliable setup: the phone app and PC scripts always release the connection to the Fire TV when cancelled, and still download Gimbo when GitHub reports “too many requests”

@@ -78,6 +78,11 @@ object MediaImages {
         minOf(32L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 5).toInt(),
     ) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+
+        // Verdrängt oder entfernt: auch die gemerkte Breite vergessen (sonst wächst die Tabelle über Monate)
+        override fun entryRemoved(evicted: Boolean, key: String, oldValue: Bitmap, newValue: Bitmap?) {
+            if (newValue == null) loadedFor.remove(key)
+        }
     }
 
     fun authorize(prefix: String, header: String?) = synchronized(headers) {

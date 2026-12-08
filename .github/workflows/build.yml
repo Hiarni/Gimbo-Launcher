@@ -55,7 +55,9 @@ jobs:
           up() { for n in 1 2 3; do gh release upload "$tag" "$@" --clobber && return 0; echo "::warning::Hochladen fehlgeschlagen, neuer Versuch in 10 s"; sleep 10; done; return 1; }
           # Ältere Releases entfernen: auch im Nachreich-Lauf, falls der erste Lauf vor dem Aufräumen abbrach
           prune() { for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do [ "$t" = "$tag" ] || gh release delete "$t" --yes --cleanup-tag; done; }
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+          # Nach dem Release fragen, nicht nach dem Tag: Wurde das Release in der Oberfläche gelöscht, bleibt der Tag stehen,
+          # und das Release wird dann auf diesem Tag neu angelegt (der Tag selbst wird nie verschoben)
+          if gh release view "$tag" >/dev/null 2>&1; then
             # Fehlen Brücke oder Stick-Kachel (Hochladen beim ersten Lauf gescheitert), werden sie nachgereicht
             assets=$(gh release view "$tag" --json assets -q '.assets[].name')
             echo "$assets" | grep -qx "$apk" || up "$apk"

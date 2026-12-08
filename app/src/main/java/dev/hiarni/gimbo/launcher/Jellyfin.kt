@@ -143,7 +143,9 @@ open class MediaServerClient(
 
     fun normalize(input: String): String {
         var a = input.trim().trimEnd('/')
-        val explicit = a.startsWith("http://") || a.startsWith("https://")
+        // „Http://…“ von einer Tastatur mit großem Anfangsbuchstaben gilt auch als angegebenes Schema
+        val explicit = a.startsWith("http://", ignoreCase = true) || a.startsWith("https://", ignoreCase = true)
+        if (explicit) a = a.substringBefore("://").lowercase() + "://" + a.substringAfter("://")
         if (!explicit) a = "http://$a"
         val hostPart = a.substringAfter("://")
         if (!explicit && !hostPart.substringBefore('/').contains(':')) {
@@ -289,7 +291,12 @@ open class MediaServerClient(
             "${account.server}/Users/${account.userId}/Items/Latest?Limit=$limit&IncludeItemTypes=Movie,Episode&GroupItems=true&IsPlayed=false$fields",
             auth = auth,
         )
-        // Abmelden übernimmt Weiterschauen; hier nur die alte Reihe behalten
+        // Anmeldung abgelaufen: abmelden wie bei Weiterschauen (die Reihe kann allein eingeschaltet sein);
+        // sonst bei einem Fehler die alte Reihe behalten
+        if (code == 401) {
+            signOut(context)
+            return@withContext emptyList()
+        }
         if (code != 200 || body == null) return@withContext null
         val arr = runCatching { JSONArray(body) }.getOrNull() ?: return@withContext null
         val result = ArrayList<MediaItem>()

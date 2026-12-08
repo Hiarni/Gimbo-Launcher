@@ -230,6 +230,8 @@ fun LauncherScreen(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(config)
+    // (Stand bei der letzten Komposition, daraus gesendeter Stand) für schnell wiederholtes Verschieben
+    val movePending = remember { arrayOfNulls<Pair<LauncherConfig, LauncherConfig>>(1) }
     HdmiInputs.configure(config.hdmiNames, config.hdmiHidden, config.hdmiShowPort)
     dev.hiarni.gimbo.launcher.AppNames.names = config.appNames
 
@@ -273,9 +275,28 @@ fun LauncherScreen(
     val sheetStates = rememberSaveableStateHolder()
     fun sheetKey(index: Int, sheet: Sheet) = "$index:$sheet"
     val restoreId = remember { arrayOfNulls<String>(1) }
+    // Über einen Knopf oben rechts geöffnet: beim Schließen dorthin zurück statt auf die Kachel
+    val restoreButton = remember { arrayOfNulls<String>(1) }
+    val buttonRequesters = remember { mutableMapOf<String, FocusRequester>() }
+    fun buttonRequester(name: String) = buttonRequesters.getOrPut(name) { FocusRequester() }
+    // Welcher Knopf gerade den Fokus hat: prüft, ob das Zurückholen geklappt hat
+    val focusedButton = remember { arrayOfNulls<String>(1) }
+    fun Modifier.headerButton(name: String) = focusRequester(buttonRequester(name)).onFocusChanged {
+        if (it.hasFocus) focusedButton[0] = name else if (focusedButton[0] == name) focusedButton[0] = null
+    }
+    // Wird bei jedem closeAll neu gezählt: so baut sich auch dasselbe Sheet frisch auf, wenn es gleich wieder kommt
+    var sheetGen by remember { mutableIntStateOf(0) }
     fun push(sheet: Sheet) {
-        if (sheets.isEmpty()) restoreId[0] = focusedId
+        if (sheets.isEmpty()) {
+            restoreId[0] = focusedId
+            restoreButton[0] = null
+        }
         sheets = sheets + sheet
+    }
+    fun pushFromButton(name: String, sheet: Sheet) {
+        val first = sheets.isEmpty()
+        push(sheet)
+        if (first) restoreButton[0] = name
     }
     fun pop() {
         val top = sheets.lastOrNull() ?: return
@@ -285,6 +306,7 @@ fun LauncherScreen(
     fun closeAll() {
         sheets.forEachIndexed { i, sh -> sheetStates.removeState(sheetKey(i, sh)) }
         sheets = emptyList()
+        sheetGen++
     }
     // Beim ersten Start ohne eingerichtete Home-Taste einmal die Einrichtung zeigen (z. B. nach Installation per Downloader)
     LaunchedEffect(showHomeSetup) {
@@ -307,18 +329,24 @@ fun LauncherScreen(
         val index = latest.tiles.indexOfFirst { it.id == id }
         focusedId = rest.getOrNull(index.coerceAtMost(rest.size - 1))?.id
         restoreId[0] = null
+        restoreButton[0] = null
         onConfigChange(latest.copy(tiles = rest))
         closeAll()
         focusTick++
     }
     fun move(id: String, delta: Int) {
-        val list = latest.tiles.toMutableList()
+        // Tasten-Wiederholungen können schneller kommen als die nächste Komposition: dann vom zuletzt gesendeten Stand
+        // weiterrechnen, sonst gingen Schritte verloren
+        val base = movePending[0]?.takeIf { it.first === latest }?.second ?: latest
+        val list = base.tiles.toMutableList()
         val from = list.indexOfFirst { it.id == id }
         if (from < 0) return
         val to = (from + delta).coerceIn(0, list.size - 1)
         if (to == from) return
         list.add(to, list.removeAt(from))
-        onConfigChange(latest.copy(tiles = list))
+        val next = base.copy(tiles = list)
+        movePending[0] = latest to next
+        onConfigChange(next)
         focusTick++
     }
 
@@ -329,7 +357,21 @@ fun LauncherScreen(
         if (sheets.isNotEmpty()) return@LaunchedEffect
         val wanted = restoreId[0] ?: focusedId
         restoreId[0] = null
+        val button = restoreButton[0]
+        restoreButton[0] = null
         withFrameNanos { }
+        // Knopf noch da (z. B. „Update“ ist nach dem Einspielen weg): dorthin, sonst auf die Kachel
+        if (button != null) {
+            // Beim Öffnen wandert der Fokus kurz über die Kacheln: die gemerkte Kachel gilt wieder, damit Runter
+            // vom Knopf dorthin führt
+            if (wanted != null && config.tiles.any { it.id == wanted }) {
+                focusedId = wanted
+                AppLauncher.lastFocusedTileId = wanted
+            }
+            runCatching { buttonRequester(button).requestFocus() }
+            withFrameNanos { }
+            if (focusedButton[0] == button) return@LaunchedEffect
+        }
         val id = wanted?.takeIf { fid -> config.tiles.any { it.id == fid } } ?: config.tiles.firstOrNull()?.id
         if (id == null) {
             if (editable) runCatching { addRequester.requestFocus() }
@@ -367,6 +409,7 @@ fun LauncherScreen(
         // Offene Vorschau (Uhr-, Wetter-Stil, Hintergrund) verwerfen statt den gerade gezeigten Stil zu behalten
         if (sheets.isNotEmpty()) BackDispatch.sheetBack?.invoke()
         closeAll()
+        restoreButton[0] = null
         movingId = null
         TextEditing.active = false
         OkGuard.swallow = false
@@ -701,27 +744,37 @@ fun LauncherScreen(
                         }
                     }
                     if (editable && update != null) {
-                        UpdateButton(trf("Update {0}", "Update {0}", update.version), homeFocusable) { push(Sheet.Update) }
+                        Box(Modifier.headerButton("update")) {
+                            UpdateButton(trf("Update {0}", "Update {0}", update.version), homeFocusable) { pushFromButton("update", Sheet.Update) }
+                        }
                         Spacer(Modifier.width(14.dp))
                     }
                     if (showHomeSetup) {
-                        Pill(tr("Home-Taste einrichten", "Set up Home button"), homeFocusable) {
-                            if (editable) push(Sheet.Setup) else onOpenHomeSetup()
+                        Box(Modifier.headerButton("setup")) {
+                            Pill(tr("Home-Taste einrichten", "Set up Home button"), homeFocusable) {
+                                if (editable) pushFromButton("setup", Sheet.Setup) else onOpenHomeSetup()
+                            }
                         }
                         Spacer(Modifier.width(10.dp))
                     }
                     if (hasInputs) {
-                        InputsButton(homeFocusable) {
-                            if (editable) push(Sheet.Inputs) else onOpenHomeSheet(HomeSheet.Inputs)
+                        Box(Modifier.headerButton("inputs")) {
+                            InputsButton(homeFocusable) {
+                                if (editable) pushFromButton("inputs", Sheet.Inputs) else onOpenHomeSheet(HomeSheet.Inputs)
+                            }
                         }
                         Spacer(Modifier.width(10.dp))
                     }
-                    AppsButton(homeFocusable) {
-                        if (editable) push(Sheet.AllApps) else onOpenHomeSheet(HomeSheet.AllApps)
+                    Box(Modifier.headerButton("apps")) {
+                        AppsButton(homeFocusable) {
+                            if (editable) pushFromButton("apps", Sheet.AllApps) else onOpenHomeSheet(HomeSheet.AllApps)
+                        }
                     }
                     Spacer(Modifier.width(10.dp))
-                    GearButton(homeFocusable) {
-                        if (editable) push(Sheet.Settings) else onOpenHomeSheet(HomeSheet.Settings)
+                    Box(Modifier.headerButton("gear")) {
+                        GearButton(homeFocusable) {
+                            if (editable) pushFromButton("gear", Sheet.Settings) else onOpenHomeSheet(HomeSheet.Settings)
+                        }
                     }
                 }
 
@@ -739,7 +792,7 @@ fun LauncherScreen(
                 }
 
                 sheets.lastOrNull()?.let { sheet ->
-                    key(sheet) {
+                    key(sheet, sheetGen) {
                         sheetStates.SaveableStateProvider(sheetKey(sheets.lastIndex, sheet)) {
                         SheetHost(
                             sheet = sheet,
@@ -756,7 +809,7 @@ fun LauncherScreen(
                                 ambient = true
                             },
                             onRemove = ::remove,
-                            onStartMove = { id -> closeAll(); focusedId = id; restoreId[0] = null; movingId = id; focusTick++ },
+                            onStartMove = { id -> closeAll(); focusedId = id; restoreId[0] = null; restoreButton[0] = null; movingId = id; focusTick++ },
                             onCreated = { tile ->
                                 onConfigChange(latest.copy(tiles = latest.tiles + tile))
                                 focusedId = tile.id
@@ -917,8 +970,12 @@ private fun SheetHost(
             onPreview = { onConfigChange(config.copy(backdrop = Backdrop.entries[it])) },
             onDone = {
                 onPop()
-                // Eigenes Bild ohne Bild: gleich eins aussuchen
-                if (config.backdrop == Backdrop.Bild && config.backdropImage == null) onPush(Sheet.PickImage(null))
+                // Eigenes Bild ohne Bild: gleich eins aussuchen. Bis dahin der alte Hintergrund; die Auswahl setzt „Bild“
+                // selbst, und bricht man sie ab, bleibt nicht „Bild“ ohne Bild stehen
+                if (config.backdrop == Backdrop.Bild && config.backdropImage == null) {
+                    onConfigChange(config.copy(backdrop = opened.backdrop.takeIf { it != Backdrop.Bild } ?: Backdrop.entries.first()))
+                    onPush(Sheet.PickImage(null))
+                }
             },
             onDiscard = { onConfigChange(current.copy(backdrop = opened.backdrop)) },
             leading = { i -> BackdropSwatch(Backdrop.entries[i], i == config.backdrop.ordinal) },

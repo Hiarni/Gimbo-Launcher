@@ -78,8 +78,9 @@ object AmbientPhotos {
         return out
     }
 
-    // Datum aus Jellyfin („2025-08-14T10:22:00.0000000Z“) in Millisekunden
+    // Datum aus Jellyfin („2025-08-14T10:22:00.0000000Z“) in Millisekunden; als Tag in der Zeitzone des Geräts gelesen,
+    // weil `caption` auch dort formatiert (sonst wird westlich von UTC aus dem 1. August der Juli)
     fun parseIso(date: String): Long = runCatching {
-        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }.parse(date.take(10))!!.time
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(date.take(10))!!.time
     }.getOrDefault(0L)
 }

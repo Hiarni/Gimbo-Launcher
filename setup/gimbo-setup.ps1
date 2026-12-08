@@ -32,12 +32,15 @@ $BridgePkg = 'dev.hiarni.gimbo.bridge'
 function Say($t) { Write-Host $t }
 function Ok($t) { Write-Host "  [OK] $t" -ForegroundColor Green }
 function Warn($t) { Write-Host "  [!]  $t" -ForegroundColor Yellow }
+# Freigeben übernimmt der finally-Block am Ende (läuft auch bei exit und Strg+C)
 function Fail($t) {
     Write-Host "  [X]  $t" -ForegroundColor Red
-    # Verbindung freigeben: Fire OS erlaubt nur eine, sonst ist der Fire TV für Handy-App oder neuen Versuch blockiert
-    if ($script:Target) { try { AdbRun disconnect $script:Target | Out-Null } catch {} }
     exit 1
 }
+# Jede hergestellte ADB-Verbindung; am Ende wieder getrennt, auch bei Abbruch. Fire OS erlaubt nur eine, sonst wäre der
+# Fire TV für Handy-App oder neuen Versuch blockiert, bis der PC neu startet.
+$script:Connected = New-Object System.Collections.ArrayList
+function Connect-Adb($t) { if (-not $script:Connected.Contains($t)) { [void]$script:Connected.Add($t) }; AdbRun connect $t | Out-Null }
 
 # --- ADB finden (oder auf Wunsch die offiziellen Platform-Tools von Google laden) ---
 function Find-Adb {
@@ -63,18 +66,14 @@ function Find-Adb {
     return $local
 }
 
+# Alles Weitere in try/finally: trap fängt nur Fehler, finally läuft auch bei Strg+C
+try {
 $adbExe = Find-Adb
 if (-not $adbExe -or -not (Test-Path $adbExe)) { Fail 'ADB konnte nicht geladen werden.' }
 # adb schreibt Meldungen wie "device unauthorized" nach stderr; mit 'Stop' würde PowerShell daran abbrechen
 function AdbRun { $ErrorActionPreference = 'Continue'; & $adbExe @args 2>&1 | ForEach-Object { "$_" } }
 function A { AdbRun -s $script:Target @args }
 function Sh($c) { (A shell $c) -join "`n" }
-# Unerwarteter Abbruch (z. B. kein Internet): Meldung zeigen und die ADB-Verbindung freigeben (Fire OS erlaubt nur eine)
-trap {
-    Write-Host "  [X]  $_" -ForegroundColor Red
-    if ($script:Target) { try { AdbRun disconnect $script:Target | Out-Null } catch {} }
-    exit 1
-}
 
 # ===== Ohne IP: Geräte im Heimnetz selbst finden und alles einrichten =====
 # Sucht im eigenen Netz (/24) nach offenem ADB-Port 5555, fragt jedes Gerät, was es ist, und ruft sich dann je Gerät
@@ -132,7 +131,7 @@ if (-not $Ip) {
         $plan = @()
         foreach ($ip in $found) {
             $t = "${ip}:5555"
-            AdbRun connect $t | Out-Null
+            Connect-Adb $t
             $warned = $false
             for ($i = 0; $i -lt 40; $i++) {
                 $st = (AdbRun -s $t get-state) -join ''
@@ -141,7 +140,7 @@ if (-not $Ip) {
                     if (-not $warned) { Warn "$ip`: Am Fernseher Haken bei ""Immer zulassen"" setzen und ""OK"" wählen."; $warned = $true }
                 } elseif ($i -ge 2) { break }   # kein Android-Gerät (z. B. NAS) oder aus: nicht 80 s warten
                 Start-Sleep 2
-                AdbRun connect $t | Out-Null
+                Connect-Adb $t
             }
             if (((AdbRun -s $t get-state) -join '') -notmatch '^device') { AdbRun disconnect $t | Out-Null; Warn "$ip`: keine Freigabe, übersprungen"; continue }
             $kind = Get-Kind $t
@@ -184,14 +183,14 @@ $script:Target = if ($Ip -match ':\d+$') { $Ip } else { "${Ip}:5555" }
 
 Say ''
 Say "Verbinde mit $script:Target ... (am Fernseher ggf. 'USB-Debugging zulassen' bestätigen)"
-AdbRun connect $script:Target | Out-Null
+Connect-Adb $script:Target
 $warned = $false
 for ($i = 0; $i -lt 30; $i++) {
     $state = (AdbRun -s $script:Target get-state) -join ''
     if ($state -match '^device') { break }
     if (-not $warned -and $state -match 'unauthori[sz]ed|authoriz') { Warn 'Am Fernseher Haken bei "Immer zulassen" setzen und "OK" wählen.'; $warned = $true }
     Start-Sleep 2
-    AdbRun connect $script:Target | Out-Null
+    Connect-Adb $script:Target
 }
 if (((AdbRun -s $script:Target get-state) -join '') -notmatch '^device') {
     Fail 'Keine Verbindung. ADB-Debugging am Gerät an (Mein Fire TV > Entwickleroptionen) und am Fernseher "Zulassen" gewählt?'
@@ -298,3 +297,10 @@ if ($sdk -ge 30) {
 AdbRun disconnect $script:Target | Out-Null   # Fire OS erlaubt nur eine ADB-Verbindung (z. B. später für die Handy-App)
 Say ''
 if (-not $Quiet) { Say 'Fertig! Drück am Fernseher die Home-Taste: Jetzt kommt Gimbo. Updates holt er sich künftig selbst.' }
+} catch {
+    # Unerwarteter Abbruch (z. B. kein Internet): Meldung zeigen
+    Write-Host "  [X]  $_" -ForegroundColor Red
+    exit 1
+} finally {
+    foreach ($c in $script:Connected) { try { AdbRun disconnect $c | Out-Null } catch {} }
+}

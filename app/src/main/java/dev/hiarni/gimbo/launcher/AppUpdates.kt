@@ -166,6 +166,7 @@ object AppUpdates {
     suspend fun check(context: Context): List<AppUpdate> = withContext(NonCancellable) { checkNow(context.applicationContext) }
 
     private class RateLimited(val until: Long) : Exception("GitHub-Limit")
+    private class NoRelease : Exception("Kein Release")
 
     private suspend fun checkNow(context: Context): List<AppUpdate> {
         if (checking) return updates
@@ -201,6 +202,9 @@ object AppUpdates {
                     } catch (e: RateLimited) {
                         limitedUntil = e.until
                         previous[k.pkg]?.let(list::add)
+                    } catch (e: NoRelease) {
+                        // Repo ohne Release, umbenannt oder gelöscht: kein Update, aber auch kein Verbindungsfehler
+                        // (sonst „Keine Verbindung zu GitHub“ und alle 20 Minuten jede App erneut abgefragt)
                     } catch (e: Exception) {
                         failed = true
                         previous[k.pkg]?.let(list::add)
@@ -263,6 +267,7 @@ object AppUpdates {
         try {
             val code = c.responseCode
             if (code == 403 || code == 429) throw RateLimited(limitEnd(c))
+            if (code == 404) throw NoRelease()
             kotlin.check(code == 200) { "HTTP $code" }
             return c.inputStream.bufferedReader().use { it.readText() }
         } finally {

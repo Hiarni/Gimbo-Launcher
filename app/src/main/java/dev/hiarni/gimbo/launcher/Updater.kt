@@ -29,6 +29,7 @@ sealed interface UpdateState {
 
 object Updater {
     private const val API = "https://api.github.com/repos/Hiarni/Gimbo-Launcher/releases/latest"
+    private const val LATEST = "https://github.com/Hiarni/Gimbo-Launcher/releases/latest"
     private const val PREFS = "gimbo"
     private const val KEY_CHECKED = "update_checked_at"
     private const val KEY_INFO = "update_info"
@@ -165,7 +166,11 @@ object Updater {
         val c = ApkInstall.open(API)
         c.setRequestProperty("Accept", "application/vnd.github+json")
         try {
-            kotlin.check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
+            val code = c.responseCode
+            // GitHub-Limit (60 Anfragen pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele Anschlüsse eine):
+            // Version aus der Weiterleitung der Release-Seite, Datei unter festem Namen, dann eben ohne Notizen
+            if (code == 403 || code == 429) return fetchLatestWithoutApi()
+            kotlin.check(code == 200) { "HTTP $code" }
             val root = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             val assets = root.optJSONArray("assets") ?: return null
             // Im Release liegt auch die Home-Brücke (für den Fernseher): nur die Launcher-APK nehmen
@@ -177,6 +182,22 @@ object Updater {
                 size = apk.optLong("size"),
                 notes = root.optString("body"),
             )
+        } finally {
+            c.disconnect()
+        }
+    }
+
+    private fun fetchLatestWithoutApi(): UpdateInfo {
+        val c = ApkInstall.open(LATEST).apply {
+            instanceFollowRedirects = false
+            requestMethod = "HEAD"
+        }
+        try {
+            val code = c.responseCode
+            kotlin.check(code in 300..399) { "HTTP $code" }
+            val tag = c.getHeaderField("Location").orEmpty().substringAfterLast("/tag/", "").substringBefore('?')
+            kotlin.check(tag.isNotEmpty()) { "kein Tag" }
+            return UpdateInfo(version = tag.removePrefix("v"), url = "$LATEST/download/Gimbo-Launcher.apk", size = -1L, notes = "")
         } finally {
             c.disconnect()
         }
