@@ -137,6 +137,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | Nach einem Fire-OS-Update geht Home nicht mehr | Fire OS setzt Freigaben manchmal zurück: Skript erneut starten. |
 | „Zuletzt genutzt“ bleibt leer | Freigabe `GET_USAGE_STATS` fehlt, siehe *Einrichtung prüfen*. |
 | Kein Wetter oder keine Updates | Netzwerk prüfen; unter *Zahnrad › Updates* lässt sich die Suche von Hand anstoßen. |
+| Einrichtung oder Home-Brücke findet den Stick nicht | Der Router trennt WLAN-Geräte voneinander: erlauben, dass sie untereinander kommunizieren (FRITZ!Box: *WLAN › Sicherheit › Aktive WLAN-Geräte dürfen untereinander kommunizieren*). |
 
 </details>
 

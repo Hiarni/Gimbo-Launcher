@@ -33,6 +33,7 @@ object Str {
     val check2 get() = t("Ist das Handy im selben WLAN?", "Is the phone on the same Wi-Fi?")
     val check3 get() = t("Ist der Fernseher an (nicht im Standby)?", "Is the TV on (not in standby)?")
     val check4 get() = t("Ist gerade ein PC mit dem Fernseher verbunden? Dann dort trennen.", "Is a computer connected to the TV right now? Disconnect it there.")
+    val check5 get() = t("Erlaubt der Router, dass WLAN-Geräte untereinander kommunizieren? (FRITZ!Box: WLAN › Sicherheit)", "Does the router let Wi-Fi devices talk to each other? (FRITZ!Box: Wi-Fi › Security)")
     val searchAgain get() = t("Nochmal suchen", "Search again")
     val orIp get() = t("Oder die Adresse eingeben", "Or enter the address")
     val ipLabel get() = t("IP-Adresse des Fernsehers", "TV's IP address")

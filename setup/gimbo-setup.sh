@@ -77,6 +77,7 @@ if [ -z "$IP" ]; then
     echo "      1. Fire TV und Computer im selben WLAN bzw. Heimnetz?"
     echo "      2. Am Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-Debugging an."
     echo "         Keine Entwickleroptionen? Unter \"Info\" 7x auf den Gerätenamen drücken."
+    echo "      3. Router: WLAN-Geräte dürfen untereinander kommunizieren (FRITZ!Box: WLAN > Sicherheit)."
     echo "      Ich suche alle paar Sekunden weiter - Fenster einfach offen lassen. / Still searching ..."
     end=$(( $(date +%s) + 300 ))
     while [ -z "$HITS" ] && [ "$(date +%s)" -lt "$end" ]; do sleep 3; HITS=$(scan); done

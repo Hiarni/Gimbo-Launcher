@@ -121,6 +121,7 @@ if (-not $Ip) {
         Say  '      1. Fire TV und PC im selben WLAN bzw. Heimnetz?'
         Say  '      2. Am Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-Debugging an.'
         Say  '         Keine Entwickleroptionen? Unter "Info" 7x auf den Gerätenamen drücken.'
+        Say  '      3. Router: WLAN-Geräte dürfen untereinander kommunizieren (FRITZ!Box: WLAN > Sicherheit).'
         Say  '      Ich suche alle paar Sekunden weiter - Fenster einfach offen lassen. / Still searching ...'
         $until = (Get-Date).AddMinutes(5)
         while (-not $found -and (Get-Date) -lt $until) { Start-Sleep 3; $found = @(Find-Devices) }

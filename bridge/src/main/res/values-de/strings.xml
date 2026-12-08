@@ -13,7 +13,7 @@
     <string name="no_inputs">Dieser Fernseher meldet keine HDMI-Eingänge.</string>
     <string name="section_device">Gimbo auf dem Stick</string>
     <string name="searching">Suche im Netzwerk …</string>
-    <string name="no_devices">Kein Gimbo gefunden. Auf dem Stick muss der Gimbo Launcher ab 1.19.0 eingerichtet sein (Home-Taste aktiv).</string>
+    <string name="no_devices">Kein Gimbo gefunden. Auf dem Stick muss der Gimbo Launcher ab 1.19.0 eingerichtet sein (Home-Taste aktiv). Ist er das, blockiert oft der Router: Dort muss erlaubt sein, dass WLAN-Geräte untereinander kommunizieren (FRITZ!Box: WLAN › Sicherheit › „Aktive WLAN-Geräte dürfen untereinander kommunizieren“).</string>
     <string name="saved_not_found">Gewählt, gerade nicht gefunden</string>
     <string name="search_again">Erneut suchen</string>
     <string name="section_test">Test</string>

@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.0.5
+
+- Findet die Home-Brücke, die Handy-App oder die PC-Einrichtung den Stick nicht, nennen sie jetzt die häufige Ursache: Der Router lässt WLAN-Geräte nicht untereinander sprechen (bei der FRITZ!Box „Aktive WLAN-Geräte dürfen untereinander kommunizieren“)
+
 ## 2.0.4
 
 - App-Updates: Apps aus dem Amazon Appstore (z. B. Jellyfin) lassen sich mit einem Klick auf die GitHub-Version umstellen, danach kommen ihre Updates über Gimbo; ein Update darüber lässt Android wegen der anderen Signatur nicht zu

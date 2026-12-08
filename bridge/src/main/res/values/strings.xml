@@ -13,7 +13,7 @@
     <string name="no_inputs">This TV reports no HDMI inputs.</string>
     <string name="section_device">Gimbo on the stick</string>
     <string name="searching">Searching the network …</string>
-    <string name="no_devices">No Gimbo found. Gimbo Launcher 1.19.0 or newer must be set up on the stick (Home button active).</string>
+    <string name="no_devices">No Gimbo found. Gimbo Launcher 1.19.0 or newer must be set up on the stick (Home button active). If it is, the router is often blocking: it has to let Wi-Fi devices talk to each other (FRITZ!Box: Wi-Fi › Security › “Active Wi-Fi devices may communicate with each other”).</string>
     <string name="saved_not_found">Chosen, not found right now</string>
     <string name="search_again">Search again</string>
     <string name="section_test">Test</string>

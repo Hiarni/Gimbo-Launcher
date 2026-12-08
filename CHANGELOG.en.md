@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.0.5
+
+- If the Home bridge, the phone app or the PC setup can't find the stick, they now name the common cause: the router doesn't let Wi-Fi devices talk to each other (on a FRITZ!Box “Active Wi-Fi devices may communicate with each other”)
+
 ## 2.0.4
 
 - App updates: apps from the Amazon Appstore (e.g. Jellyfin) can be switched to the GitHub version with one click, after which their updates come through Gimbo; Android refuses an update over them because of the different signature

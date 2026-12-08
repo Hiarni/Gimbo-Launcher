@@ -134,6 +134,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | Home stopped working after a Fire OS update | Fire OS sometimes resets permissions: run the script again. |
 | "Recently used" stays empty | The `GET_USAGE_STATS` permission is missing, see *Check setup*. |
 | No weather or no updates | Check the network; *Gear › Updates* starts a check by hand. |
+| Setup or the Home bridge can't find the stick | The router keeps Wi-Fi devices apart: let them talk to each other (FRITZ!Box: *Wi-Fi › Security › Active Wi-Fi devices may communicate with each other*). |
 
 </details>
 

@@ -261,6 +261,7 @@ private fun NotFoundPage(message: String?, lastIp: String, onSearch: () -> Unit,
         Bullet(Str.check2)
         Bullet(Str.check3)
         Bullet(Str.check4)
+        Bullet(Str.check5)
     }
     Spacer(Modifier.height(18.dp))
     BigButton(Str.searchAgain, onSearch)
