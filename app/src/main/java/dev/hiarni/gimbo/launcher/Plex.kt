@@ -163,7 +163,7 @@ object Plex {
                 }.joinToString(" · "),
                 progress = progress,
                 thumbUrl = img(o.optString("thumb").ifEmpty { o.optString("grandparentArt") }, 480, 270),
-                backdropUrl = img(o.optString("grandparentArt").ifEmpty { o.optString("art") }, 960, 540),
+                backdropUrl = img(o.optString("grandparentArt").ifEmpty { o.optString("art") }, 1920, 1080),
                 source = Source.Plex,
                 logoUrl = clearLogo,
             )
@@ -175,7 +175,7 @@ object Plex {
                     .ifEmpty { tr("Weiterschauen", "Continue watching") },
                 progress = progress,
                 thumbUrl = img(o.optString("art").ifEmpty { o.optString("thumb") }, 480, 270),
-                backdropUrl = img(o.optString("art"), 960, 540),
+                backdropUrl = img(o.optString("art"), 1920, 1080),
                 source = Source.Plex,
                 logoUrl = clearLogo,
             )

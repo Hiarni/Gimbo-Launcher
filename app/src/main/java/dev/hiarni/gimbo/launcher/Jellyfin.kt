@@ -334,7 +334,7 @@ open class MediaServerClient(
                     progress = 0f,
                     thumbUrl = primary?.let { img(id, "Primary", it, 480) }
                         ?: parentBackdrop.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 480) },
-                    backdropUrl = parentBackdrop.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 960) },
+                    backdropUrl = parentBackdrop.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 1920) },
                     source = Source.Latest,
                     ref = source.name,
                     logoUrl = o.optString("ParentLogoItemId").ifEmpty { series }.takeIf { it.isNotEmpty() }
@@ -352,7 +352,7 @@ open class MediaServerClient(
                     progress = 0f,
                     thumbUrl = thumbTag?.let { img(id, "Thumb", it, 480) } ?: backdropTag?.let { img(id, "Backdrop", it, 480) }
                         ?: primary?.let { img(id, "Primary", it, 480) },
-                    backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 960) },
+                    backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 1920) },
                     source = Source.Latest,
                     ref = source.name,
                     logoUrl = imageTags?.optString("Logo")?.takeIf { it.isNotEmpty() }?.let { logo(id, it) },
@@ -366,7 +366,7 @@ open class MediaServerClient(
                 progress = 0f,
                 thumbUrl = thumbTag?.let { img(id, "Thumb", it, 480) } ?: backdropTag?.let { img(id, "Backdrop", it, 480) }
                     ?: primary?.let { img(id, "Primary", it, 480) },
-                backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 960) },
+                backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 1920) },
                 source = Source.Latest,
                 ref = source.name,
                 logoUrl = imageTags?.optString("Logo")?.takeIf { it.isNotEmpty() }?.let { logo(id, it) },
@@ -419,7 +419,7 @@ open class MediaServerClient(
                 thumbUrl = imageTags?.optString("Primary")?.takeIf { it.isNotEmpty() }?.let { img(id, "Primary", it, 480) }
                     ?: o.optString("ParentThumbItemId").takeIf { it.isNotEmpty() && o.optString("ParentThumbImageTag").isNotEmpty() }
                         ?.let { img(it, "Thumb", o.optString("ParentThumbImageTag"), 480) },
-                backdropUrl = parentBackdropId.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 960) },
+                backdropUrl = parentBackdropId.takeIf { it.isNotEmpty() }?.let { img(it, "Backdrop", parentBackdropTag, 1920) },
                 source = source,
                 logoUrl = o.optString("ParentLogoItemId").ifEmpty { o.optString("SeriesId") }.takeIf { it.isNotEmpty() }
                     ?.let { pid -> o.optString("ParentLogoImageTag").takeIf { it.isNotEmpty() }?.let { logo(pid, it) } },
@@ -437,7 +437,7 @@ open class MediaServerClient(
                     backdropTag != null -> img(id, "Backdrop", backdropTag, 480)
                     else -> imageTags?.optString("Primary")?.takeIf { it.isNotEmpty() }?.let { img(id, "Primary", it, 480) }
                 },
-                backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 960) },
+                backdropUrl = backdropTag?.let { img(id, "Backdrop", it, 1920) },
                 source = source,
                 logoUrl = imageTags?.optString("Logo")?.takeIf { it.isNotEmpty() }?.let { logo(id, it) },
             )

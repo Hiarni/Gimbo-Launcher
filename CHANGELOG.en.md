@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.0.6
+
+- Background title image (Continue watching, Recently added) in full screen resolution when blur is off: sharp instead of upscaled
+
 ## 2.0.5
 
 - If the Home bridge, the phone app or the PC setup can't find the stick, they now name the common cause: the router doesn't let Wi-Fi devices talk to each other (on a FRITZ!Box “Active Wi-Fi devices may communicate with each other”)

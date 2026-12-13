@@ -122,7 +122,8 @@ object MediaImages {
 
     fun peek(url: String): Bitmap? = cache.get(url)
 
-    fun peekBackdrop(url: String, blur: Int): Bitmap? = if (blur <= 0) cache.get(url) else cache.get("soft$blur:$url")
+    // Die scharfe Fassung liegt nie im Speicher (siehe backdrop), unter der Adresse läge nur ein kleineres Kartenbild
+    fun peekBackdrop(url: String, blur: Int): Bitmap? = if (blur <= 0) null else cache.get("soft$blur:$url")
 
     fun put(url: String, bitmap: Bitmap) {
         cache.put(url, bitmap)
@@ -177,9 +178,12 @@ object MediaImages {
     suspend fun backdrop(context: Context, url: String, blur: Int): Bitmap? {
         val key = "soft$blur:$url"
         cache.get(key)?.let { return it }
-        // Weichgezeichnet wird nur die weiche Fassung abgelegt; die scharfe würde sonst doppelt Platz belegen
-        val sharp = image(context, url, keep = blur <= 0) ?: return null
-        if (blur <= 0) return sharp   // liegt schon unter der Adresse im Speicher, nicht doppelt ablegen
+        // Scharf in voller Bildschirmbreite, sonst wirkt das Bild auf 1080p aufgezogen weich.
+        // shortcut: die scharfe Fassung (8 MB) wird nicht abgelegt, sie würde die Kartenbilder verdrängen; beim
+        // erneuten Auswählen lädt sie neu (im Heimnetz schnell), bei Bedarf einen eigenen Platz für 1–2 Bilder anlegen
+        if (blur <= 0) return image(context, url, maxWidth = 1920, keep = false)
+        // Weichgezeichnet wird nur die weiche Fassung abgelegt
+        val sharp = image(context, url, keep = false) ?: return null
         return withContext(Dispatchers.Default) {
             runCatching { TileImages.soften(sharp, width = 960, radius = blur, passes = 2) }.getOrDefault(sharp)
         }.also {
