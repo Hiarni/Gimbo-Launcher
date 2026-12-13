@@ -135,12 +135,12 @@ class Shots {
     }
     // Neu hinzugefügt (Plakate aus denselben Testbildern)
     private val latestItems get() = listOf(
-        MediaItem("n1", l("Gipfelwege", "Summit Trails"), l("Film · 2025", "Movie · 2025"), 0f, "art:peaks2", "art:peaks2", Source.Latest, posterUrl = "art:peaks2"),
-        MediaItem("n2", l("Polarnacht", "Polar Night"), l("3 neue Folgen", "3 new episodes"), 0f, "art:aurora2", "art:aurora2", Source.Latest, posterUrl = "art:aurora2"),
-        MediaItem("n3", l("Stadtlichter", "City Lights"), l("Film · 2024", "Movie · 2024"), 0f, "art:city2", "art:city2", Source.Latest, posterUrl = "art:city2"),
-        MediaItem("n4", l("Küstenlinie", "Coastline"), l("S1 · F2 · Neu", "S1 · E2 · New"), 0f, "art:bay2", "art:bay2", Source.Latest, posterUrl = "art:bay2"),
-        MediaItem("n5", l("Leuchtturm", "Lighthouse"), l("Film · 2025", "Movie · 2025"), 0f, "art:tower2", "art:tower2", Source.Latest, posterUrl = "art:tower2"),
-        MediaItem("n6", l("Nordlicht", "Northern Lights"), l("Doku · 2025", "Documentary · 2025"), 0f, "art:aurora", "art:aurora", Source.Latest, posterUrl = "art:aurora"),
+        MediaItem("n1", l("Gipfelwege", "Summit Trails"), l("Film · 2025", "Movie · 2025"), 0f, "art:peaks2", "art:peaks2", Source.Latest, posterUrl = "poster:peaks2"),
+        MediaItem("n2", l("Polarnacht", "Polar Night"), l("3 neue Folgen", "3 new episodes"), 0f, "art:aurora2", "art:aurora2", Source.Latest, posterUrl = "poster:aurora2"),
+        MediaItem("n3", l("Stadtlichter", "City Lights"), l("Film · 2024", "Movie · 2024"), 0f, "art:city2", "art:city2", Source.Latest, posterUrl = "poster:city2"),
+        MediaItem("n4", l("Küstenlinie", "Coastline"), l("S1 · F2 · Neu", "S1 · E2 · New"), 0f, "art:bay2", "art:bay2", Source.Latest, posterUrl = "poster:bay2"),
+        MediaItem("n5", l("Leuchtturm", "Lighthouse"), l("Film · 2025", "Movie · 2025"), 0f, "art:tower2", "art:tower2", Source.Latest, posterUrl = "poster:tower2"),
+        MediaItem("n6", l("Nordlicht", "Northern Lights"), l("Doku · 2025", "Documentary · 2025"), 0f, "art:aurora", "art:aurora", Source.Latest, posterUrl = "poster:aurora"),
     )
     private val rowsList get() = listOf(
         MediaRow(Source.Jellyfin, items), MediaRow(Source.Latest, latestItems), MediaRow(Source.Plex, plexItems), MediaRow(Source.Recent, recentItems),
@@ -166,6 +166,10 @@ class Shots {
             val kind = item.thumbUrl!!.removePrefix("art:").trimEnd('2')
             MediaImages.put(item.thumbUrl, art(kind, 480, 270).let { if (item.thumbUrl.endsWith("2")) mirror(it) else it })
             MediaImages.put("soft1:${item.thumbUrl}", art(kind, 960, 540))
+        }
+        latestItems.forEach { item ->
+            val kind = item.thumbUrl!!.removePrefix("art:").trimEnd('2')
+            MediaImages.put(item.posterUrl!!, art(kind, 320, 480, item.title, item.subtitle.substringBefore(" ·").uppercase()))
         }
         MediaImages.put("logo:bay", titleLogo(l("DIE STILLE BUCHT", "THE QUIET BAY")))
         val glyphs = listOf("Videos", "Mediathek", "Sport", "Musik", "Podcasts")
@@ -214,9 +218,18 @@ class Shots {
     private fun both(block: () -> Unit) { en = false; block(); en = true; block(); en = false }
     private fun extraBoth(block: () -> Unit) { extra(); both(block) }
 
-    @Test fun start() = both { shoot("start", config = base.copy(clockStyle = ClockStyle.Kontrast, weatherStyle = WeatherStyle.FuenfTage)) }
-    @Test fun stile() = both { shoot("stile", sheets = listOf("settings", "clock")) }
-    @Test fun alleApps() = both { shoot("alle-apps", sheets = listOf("apps")) }
+    @Test fun start() = both { shoot("start", config = base.copy(backdrop = Backdrop.Wetter, clockStyle = ClockStyle.Kontrast, weatherStyle = WeatherStyle.FuenfTage)) }
+    // Titelbild der README: ein Tag mit „Tageszeit & Wetter“ (heldenbild.py macht daraus die Animation im Fernseher)
+    @Test fun heldenbild() = extraBoth {
+        listOf(Triple("morgen", 8 to 40, 0), Triple("mittag", 12 to 40, 2), Triple("abend", 17 to 52, 0), Triple("nacht", 21 to 30, 0)).forEach { (name, hm, code) ->
+            shoot("held-$name", config = base.copy(backdrop = Backdrop.Wetter, clockStyle = ClockStyle.Kontrast, weatherStyle = WeatherStyle.FuenfTage),
+                readme = false, weather = weather().copy(code = code, isDay = name != "nacht"), prepareMore = {
+                    Shot.now = Calendar.getInstance().apply { set(2026, Calendar.MARCH, 28, hm.first, hm.second, 0) }.timeInMillis
+                })
+        }
+    }
+    @Test fun stile() = both { shoot("stile", config = base.copy(backdrop = Backdrop.Ozean), sheets = listOf("settings", "clock")) }
+    @Test fun alleApps() = both { shoot("alle-apps", config = base.copy(backdrop = Backdrop.Lavendel), sheets = listOf("apps")) }
     @Test fun hintergruende() = both { shoot("hintergruende", config = base.copy(backdrop = Backdrop.Abendrot), sheets = listOf("settings", "backdrops")) }
     // Galerie der Hintergründe für die README (nur Deutsch, ohne Beschriftung; die setzt galerie.py)
     @Test fun galerie() {
@@ -232,12 +245,12 @@ class Shots {
         shoot("ruhemodus", config = base.copy(ambientBackground = AmbientBackground.Medien, clockStyle = ClockStyle.Kontrast), rowsShown = true, prepareMore = { Shot.ambient = true })
     }
     @Test fun ruhemodusSeite() = both {
-        shoot("ruhemodus-seite", config = base.copy(ambientBackground = AmbientBackground.Medien), sheets = listOf("settings", "ambient"))
+        shoot("ruhemodus-seite", config = base.copy(ambientBackground = AmbientBackground.Medien, backdrop = Backdrop.Winter), sheets = listOf("settings", "ambient"))
     }
     @Test fun einrichtung() {
         Setup.shotNotReady = true
         try {
-            both { shoot("einrichtung", sheets = listOf("settings", "setup")) }
+            both { shoot("einrichtung", config = base.copy(backdrop = Backdrop.Tiefsee), sheets = listOf("settings", "setup")) }
         } finally {
             Setup.shotNotReady = false
         }
@@ -265,12 +278,12 @@ class Shots {
             ),
         ), focus = "k1", readme = false)
     }
-    @Test fun bearbeiten() = both { shoot("bearbeiten", sheets = listOf("menu:t3", "edit:t3"), focus = "t3") }
-    @Test fun einstellungen() = both { shoot("einstellungen", sheets = listOf("settings")) }
+    @Test fun bearbeiten() = both { shoot("bearbeiten", config = base.copy(backdrop = Backdrop.Wald), sheets = listOf("menu:t3", "edit:t3"), focus = "t3") }
+    @Test fun einstellungen() = both { shoot("einstellungen", config = base.copy(backdrop = Backdrop.Mitternacht), sheets = listOf("settings")) }
     @Test fun weiterschauen() = both { shoot("weiterschauen", shelf = true) }
-    @Test fun startReihen() = both { shoot("start-reihen", rowsShown = true) }
+    @Test fun startReihen() = both { shoot("start-reihen", config = base.copy(backdrop = Backdrop.Nordlicht), rowsShown = true) }
     @Test fun eingaenge() = both {
-        shoot("eingaenge", sheets = listOf("inputs"), prepareMore = {
+        shoot("eingaenge", config = base.copy(backdrop = Backdrop.Glut), sheets = listOf("inputs"), prepareMore = {
             Shot.inputs = listOf(
                 HdmiInput("hw1", 1, "HDMI 1", "PlayStation 5", android.media.tv.TvInputManager.INPUT_STATE_CONNECTED),
                 HdmiInput("hw2", 2, "HDMI 2", null, android.media.tv.TvInputManager.INPUT_STATE_CONNECTED_STANDBY),
@@ -464,60 +477,146 @@ class Shots {
         return bmp
     }
 
-    private fun art(kind: String, w: Int, h: Int): Bitmap {
+    // Beispielbilder für Medien: eigene, gemalt wirkende Landschaften (Dunstschichten, Lichthof, Korn). Mit title als Plakat.
+    private fun art(kind: String, w: Int, h: Int, title: String? = null, sub: String? = null): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
-        val (top, bottom) = when (kind) {
-            "bay" -> 0xFF1593A8.toInt() to 0xFF0B3C52.toInt()
-            "peaks" -> 0xFF9AB0C8.toInt() to 0xFF3E5A80.toInt()
-            "city" -> 0xFFE58A3C.toInt() to 0xFF8C3A52.toInt()
-            "aurora" -> 0xFF0E3B4A.toInt() to 0xFF0A1F2E.toInt()
-            else -> 0xFFC4363A.toInt() to 0xFF4A0E1E.toInt()
-        }
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), Paint().apply {
-            shader = LinearGradient(0f, 0f, 0f, h.toFloat(), top, bottom, Shader.TileMode.CLAMP)
-        })
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        val rnd = java.util.Random(kind.hashCode().toLong())
         fun x(f: Float) = w * f
         fun y(f: Float) = h * f
+        val m = minOf(w, h).toFloat()
+        // Himmel oben, Mitte, Horizont
+        val (sky, horizon) = when (kind) {
+            "bay" -> intArrayOf(0xFF283A78.toInt(), 0xFFB86A8C.toInt(), 0xFFFFB27A.toInt()) to 0.66f
+            "peaks" -> intArrayOf(0xFF3F6FAE.toInt(), 0xFF9DB8D8.toInt(), 0xFFE6EEF6.toInt()) to 0.5f
+            "city" -> intArrayOf(0xFF100C28.toInt(), 0xFF3A1E52.toInt(), 0xFFB8566A.toInt()) to 0.8f
+            "aurora" -> intArrayOf(0xFF040A18.toInt(), 0xFF0A1C30.toInt(), 0xFF12384A.toInt()) to 0.75f
+            else -> intArrayOf(0xFF1C0A26.toInt(), 0xFF6A1E3C.toInt(), 0xFFE0704A.toInt()) to 0.72f
+        }
+        c.drawRect(0f, 0f, x(1f), y(1f), Paint().apply {
+            shader = LinearGradient(0f, 0f, 0f, y(horizon), sky, floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP)
+        })
+        val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        fun glow(cx: Float, cy: Float, r: Float, color: Int, disc: Int?) {
+            p.shader = android.graphics.RadialGradient(cx, cy, r * 4f, intArrayOf(color, color and 0x00FFFFFF), null, Shader.TileMode.CLAMP)
+            c.drawCircle(cx, cy, r * 4f, p)
+            p.shader = null
+            if (disc != null) { p.color = disc; c.drawCircle(cx, cy, r, p) }
+        }
+        fun stars(n: Int, maxY: Float) = repeat(n) {
+            p.color = (((90 + rnd.nextInt(150)) shl 24) or 0xFFFFFF)
+            c.drawCircle(x(rnd.nextFloat()), y(rnd.nextFloat() * maxY), m * (0.002f + rnd.nextFloat() * 0.003f), p)
+        }
+        // Hügelkette aus überlagerten Sinuswellen, unten zu
+        fun ridge(base: Float, amp: Float, rough: Float, color: Int) {
+            val ph = FloatArray(5) { rnd.nextFloat() * 6f }
+            val path = Path().apply {
+                moveTo(0f, y(1f))
+                var i = 0
+                while (i <= w) {
+                    var v = base
+                    for (k in 1..5) v += amp / k * kotlin.math.sin(i / w.toFloat() * Math.PI.toFloat() * k * rough + ph[k - 1])
+                    lineTo(i.toFloat(), y(v))
+                    i += 4
+                }
+                lineTo(x(1f), y(1f)); close()
+            }
+            p.color = color
+            c.drawPath(path, p)
+        }
         when (kind) {
             "bay" -> {
-                p.color = 0xFF0E4E62.toInt()
-                c.drawPath(Path().apply { moveTo(x(0.55f), y(0.62f)); lineTo(x(0.7f), y(0.2f)); lineTo(x(0.86f), y(0.62f)); close() }, p)
-                p.color = 0xFF0B2A3C.toInt()
-                c.drawPath(Path().apply { moveTo(0f, y(0.62f)); cubicTo(x(0.3f), y(0.5f), x(0.6f), y(0.72f), x(1f), y(0.58f)); lineTo(x(1f), y(1f)); lineTo(0f, y(1f)); close() }, p)
+                glow(x(0.62f), y(0.56f), m * 0.1f, 0x99FFD9A8.toInt(), 0xFFFFEBC8.toInt())
+                ridge(0.6f, 0.05f, 2f, 0xFF9A607E.toInt())
+                ridge(0.66f, 0.04f, 3f, 0xFF5E3E6E.toInt())
+                p.shader = LinearGradient(0f, y(0.7f), 0f, y(1f), 0xFF3A3466.toInt(), 0xFF17163A.toInt(), Shader.TileMode.CLAMP)
+                c.drawRect(0f, y(0.7f), x(1f), y(1f), p); p.shader = null
+                for (i in 0 until 26) {
+                    val yy = y(0.72f) + i * h * 0.011f
+                    val ww = x(0.11f) * (1f - i / 30f) * (0.6f + rnd.nextFloat() * 0.6f)
+                    p.color = (((150 * (1f - i / 26f)).toInt() shl 24) or 0xFFC890)
+                    c.drawRect(x(0.62f) - ww, yy, x(0.62f) + ww, yy + h * 0.004f, p)
+                }
+                p.color = 0xFF1C1736.toInt()
+                c.drawPath(Path().apply { moveTo(0f, y(0.74f)); lineTo(x(0.12f), y(0.68f)); lineTo(x(0.26f), y(0.7f)); lineTo(x(0.3f), y(0.76f)); lineTo(0f, y(0.78f)); close() }, p)
             }
             "peaks" -> {
-                p.color = 0xFF1A2742.toInt()
-                c.drawPath(Path().apply { moveTo(0f, y(0.85f)); lineTo(x(0.22f), y(0.4f)); lineTo(x(0.38f), y(0.62f)); lineTo(x(0.56f), y(0.3f)); lineTo(x(0.8f), y(0.72f)); lineTo(x(1f), y(0.55f)); lineTo(x(1f), y(1f)); lineTo(0f, y(1f)); close() }, p)
-                p.color = 0xFFDDE6F0.toInt()
-                c.drawPath(Path().apply { moveTo(x(0.22f), y(0.4f)); lineTo(x(0.255f), y(0.47f)); lineTo(x(0.185f), y(0.47f)); close() }, p)
-                c.drawPath(Path().apply { moveTo(x(0.56f), y(0.3f)); lineTo(x(0.6f), y(0.37f)); lineTo(x(0.52f), y(0.37f)); close() }, p)
+                glow(x(0.78f), y(0.18f), m * 0.06f, 0x66FFF6E0, 0xCCFFFAEE.toInt())
+                listOf(0.38f to 0xFFB4C6DC, 0.5f to 0xFF8CA4C4, 0.62f to 0xFF5E7AA2, 0.76f to 0xFF34496E, 0.88f to 0xFF1C2844).forEachIndexed { i, (base, col) ->
+                    ridge(base, if (i < 3) 0.12f else 0.07f, 1.6f + i * 0.7f, col.toInt())
+                }
             }
             "city" -> {
-                p.color = 0xFFF2C38A.toInt()
-                c.drawCircle(x(0.72f), y(0.32f), h * 0.13f, p)
-                p.color = 0xFF2E1A3A.toInt()
-                listOf(0.05f to 0.62f, 0.15f to 0.48f, 0.27f to 0.66f, 0.38f to 0.55f, 0.52f to 0.7f, 0.63f to 0.58f, 0.78f to 0.66f, 0.9f to 0.52f).forEach { (fx, fy) ->
-                    c.drawRect(x(fx), y(fy), x(fx + 0.09f), y(1f), p)
+                stars(50, 0.5f)
+                glow(x(0.24f), y(0.2f), m * 0.07f, 0x55D8E0FF, 0xFFEEF0FF.toInt())
+                p.shader = android.graphics.RadialGradient(x(0.6f), y(0.82f), x(0.6f), intArrayOf(0x88FF9A6A.toInt(), 0x00FF9A6A), null, Shader.TileMode.CLAMP)
+                c.drawRect(0f, y(0.4f), x(1f), y(1f), p); p.shader = null
+                var bx = -x(0.02f)
+                while (bx < w) {
+                    val bw = x(0.05f + rnd.nextFloat() * 0.06f)
+                    val top = y(0.42f + rnd.nextFloat() * 0.34f)
+                    p.color = 0xFF150E24.toInt(); c.drawRect(bx, top, bx + bw, y(1f), p)
+                    var wy = top + y(0.02f)
+                    while (wy < y(0.95f)) {
+                        var wx = bx + x(0.008f)
+                        while (wx < bx + bw - x(0.012f)) {
+                            if (rnd.nextFloat() < 0.32f) { p.color = (((140 + rnd.nextInt(100)) shl 24) or 0xFFD28C); c.drawRect(wx, wy, wx + x(0.008f), wy + y(0.012f), p) }
+                            wx += x(0.016f)
+                        }
+                        wy += y(0.028f)
+                    }
+                    bx += bw + x(0.004f)
                 }
-                c.drawRect(0f, y(0.82f), x(1f), y(1f), p)
             }
             "aurora" -> {
-                p.color = 0xAA2FB37A.toInt()
-                c.drawPath(Path().apply { moveTo(0f, y(0.35f)); cubicTo(x(0.3f), y(0.15f), x(0.6f), y(0.55f), x(1f), y(0.25f)); lineTo(x(1f), y(0.45f)); cubicTo(x(0.6f), y(0.7f), x(0.3f), y(0.35f), 0f, y(0.55f)); close() }, p)
-                p.color = 0xFF07141E.toInt()
-                c.drawPath(Path().apply { moveTo(0f, y(0.8f)); lineTo(x(0.25f), y(0.66f)); lineTo(x(0.45f), y(0.78f)); lineTo(x(0.7f), y(0.64f)); lineTo(x(1f), y(0.8f)); lineTo(x(1f), y(1f)); lineTo(0f, y(1f)); close() }, p)
+                stars(90, 0.7f)
+                listOf(Triple(0.28f, 0xAA3CE6A0.toInt(), 0.22f), Triple(0.36f, 0x8830C8D0.toInt(), 0.16f), Triple(0.22f, 0x66A070F0, 0.12f)).forEach { (base, col, thick) ->
+                    val ph = rnd.nextFloat() * 6f
+                    val top = Path(); val pts = ArrayList<Pair<Float, Float>>()
+                    var i = 0
+                    while (i <= w) { pts += i.toFloat() to y(base + 0.08f * kotlin.math.sin(i / w.toFloat() * 5f + ph)); i += 6 }
+                    top.moveTo(pts[0].first, pts[0].second); pts.forEach { (px, py) -> top.lineTo(px, py) }
+                    pts.asReversed().forEach { (px, py) -> top.lineTo(px, py + y(thick)) }
+                    top.close()
+                    p.shader = LinearGradient(0f, y(base - 0.08f), 0f, y(base + thick + 0.08f), intArrayOf(col and 0x00FFFFFF, col, col and 0x00FFFFFF), floatArrayOf(0f, 0.35f, 1f), Shader.TileMode.CLAMP)
+                    c.drawPath(top, p); p.shader = null
+                }
+                ridge(0.74f, 0.06f, 2.5f, 0xFF0A1A26.toInt())
+                ridge(0.84f, 0.04f, 4f, 0xFF050D16.toInt())
             }
             else -> {
-                p.color = 0xFF1A0508.toInt()
-                c.drawPath(Path().apply { moveTo(x(0.47f), y(1f)); lineTo(x(0.49f), y(0.25f)); lineTo(x(0.51f), y(0.25f)); lineTo(x(0.53f), y(1f)); close() }, p)
-                p.color = 0xFFF2E6D8.toInt()
-                c.drawCircle(x(0.5f), y(0.23f), h * 0.03f, p)
-                p.style = Paint.Style.STROKE; p.strokeWidth = h * 0.008f; p.color = 0x66F2E6D8
-                c.drawCircle(x(0.5f), y(0.23f), h * 0.12f, p)
-                c.drawCircle(x(0.5f), y(0.23f), h * 0.22f, p)
+                glow(x(0.3f), y(0.62f), m * 0.08f, 0x77FFB070, 0xFFFFD2A0.toInt())
+                p.shader = LinearGradient(0f, y(0.72f), 0f, y(1f), 0xFF4A2038.toInt(), 0xFF140816.toInt(), Shader.TileMode.CLAMP)
+                c.drawRect(0f, y(0.72f), x(1f), y(1f), p); p.shader = null
+                p.color = 0xFF12060E.toInt()
+                c.drawPath(Path().apply { moveTo(x(0.55f), y(1f)); lineTo(x(0.6f), y(0.7f)); lineTo(x(0.78f), y(0.64f)); lineTo(x(1f), y(0.66f)); lineTo(x(1f), y(1f)); close() }, p)
+                // Leuchtturm mit Lichtkegel
+                val tx = x(0.72f)
+                c.drawPath(Path().apply { moveTo(tx - x(0.03f), y(0.65f)); lineTo(tx - x(0.018f), y(0.3f)); lineTo(tx + x(0.018f), y(0.3f)); lineTo(tx + x(0.03f), y(0.65f)); close() }, p)
+                p.shader = LinearGradient(tx, 0f, x(0.05f), 0f, 0x99FFE6B4.toInt(), 0x00FFE6B4, Shader.TileMode.CLAMP)
+                c.drawPath(Path().apply { moveTo(tx, y(0.3f)); lineTo(x(0.02f), y(0.16f)); lineTo(x(0.02f), y(0.36f)); close() }, p); p.shader = null
+                glow(tx, y(0.3f), m * 0.02f, 0xCCFFE6B4.toInt(), 0xFFFFF4DC.toInt())
             }
+        }
+        // Filmkorn
+        repeat(w * h / 30) {
+            p.color = if (rnd.nextBoolean()) 0x0CFFFFFF else 0x10000000
+            val gx = x(rnd.nextFloat()); val gy = y(rnd.nextFloat())
+            c.drawRect(gx, gy, gx + 1.5f, gy + 1.5f, p)
+        }
+        if (title != null) {
+            p.shader = LinearGradient(0f, y(0.5f), 0f, y(1f), 0x00000000, 0xDD000000.toInt(), Shader.TileMode.CLAMP)
+            c.drawRect(0f, y(0.5f), x(1f), y(1f), p); p.shader = null
+            val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xFFF8F2E6.toInt(); textSize = w * 0.14f; textAlign = Paint.Align.CENTER
+                typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, android.graphics.Typeface.BOLD)
+                setShadowLayer(6f, 0f, 2f, 0x88000000.toInt())
+            }
+            while (tp.measureText(title) > w * 0.9f) tp.textSize -= 1f
+            c.drawText(title, x(0.5f), y(0.86f), tp)
+            if (sub != null) c.drawText(sub, x(0.5f), y(0.93f), Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = 0xCCE8DED2.toInt(); textSize = w * 0.045f; letterSpacing = 0.2f; textAlign = Paint.Align.CENTER
+            })
         }
         return bmp
     }

@@ -1306,7 +1306,11 @@ internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weat
             else -> Scenes.Neutral
         }
     }
-    val sky = { if (backdrop == Backdrop.Wetter) SkyWeather.scene(weather) else Daytime.scene(weather) }
+    // Shot.now: feste Uhrzeit für Screenshots (sonst null)
+    val sky = {
+        val now = java.util.Calendar.getInstance().apply { Shot.now?.let { timeInMillis = it } }
+        if (backdrop == Backdrop.Wetter) SkyWeather.scene(weather, now) else Daytime.scene(weather, now)
+    }
     val daytime by produceState(sky(), weather?.sunrise, weather?.sunset, weather?.code, backdrop) {
         // Alle 2 Minuten neu, die Übergänge mischt SceneBackground weich
         while (backdrop == Backdrop.Tageszeit || backdrop == Backdrop.Wetter) {

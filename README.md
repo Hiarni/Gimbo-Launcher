@@ -14,16 +14,16 @@ Für Fire TV Stick, Cube und Fire-TV-Fernseher ab Fire OS 5 · kostenlos · ohne
 
 </div>
 
-![Startseite](docs/start.png)
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/karten/held.png"><img src="docs/karten/held.webp" width="920" alt="Startseite im Lauf eines Tages mit Tageszeit &amp; Wetter: Morgen, Mittag, Abend und Nacht"></picture></p>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/start-reihen.png" alt="Startseite mit Weiterschauen-Reihen"></td>
-<td width="50%"><img src="docs/stile.png" alt="Uhr- und Wetter-Stil wählen"></td>
+<td width="50%" align="center"><img src="docs/karten/start-reihen.png" alt="Startseite mit Weiterschauen-Reihen"><br><b>Weiterschauen</b><br><sub>Jellyfin, Plex und Kodi direkt auf der Startseite</sub></td>
+<td width="50%" align="center"><img src="docs/karten/stile.png" alt="Uhr- und Wetter-Stil wählen"><br><b>Uhr und Wetter</b><br><sub>viele Stile, sofort vorgeschaut</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/hintergruende.png" alt="Hintergrund wählen"></td>
-<td width="50%"><img src="docs/ruhemodus.png" alt="Ruhemodus mit Diashow"></td>
+<td width="50%" align="center"><img src="docs/karten/hintergruende.png" alt="Hintergrund wählen"><br><b>23 Hintergründe</b><br><sub>von ruhig bis Tageszeit &amp; Wetter</sub></td>
+<td width="50%" align="center"><img src="docs/karten/ruhemodus.png" alt="Ruhemodus mit Diashow"><br><b>Ruhemodus</b><br><sub>Diashow aus deinen Filmen und Serien</sub></td>
 </tr>
 </table>
 
@@ -184,12 +184,12 @@ Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App (Bea
 
 <table>
 <tr>
-<td width="50%"><img src="docs/alle-apps.png" alt="Alle Apps"></td>
-<td width="50%"><img src="docs/bearbeiten.png" alt="Kachel bearbeiten"></td>
+<td width="50%"><img src="docs/karten/alle-apps.png" alt="Alle Apps"></td>
+<td width="50%"><img src="docs/karten/bearbeiten.png" alt="Kachel bearbeiten"></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/einstellungen.png" alt="Einstellungen"></td>
-<td width="50%"><img src="docs/einrichtung.png" alt="Einrichtung prüfen"></td>
+<td width="50%"><img src="docs/karten/einstellungen.png" alt="Einstellungen"></td>
+<td width="50%"><img src="docs/karten/einrichtung.png" alt="Einrichtung prüfen"></td>
 </tr>
 </table>
 
@@ -226,13 +226,13 @@ Nach 5, 10 (Standard) oder 30 Minuten ohne Tastendruck wird Gimbo zum Bildschirm
 
 <br>
 
-![Ruhemodus-Einstellungen](docs/ruhemodus-seite.png)
+![Ruhemodus-Einstellungen](docs/karten/ruhemodus-seite.png)
 
 </details>
 
 ### Weiterschauen
 
-![Weiterschauen](docs/weiterschauen.png)
+![Weiterschauen](docs/karten/weiterschauen.png)
 
 Jede Quelle bekommt eine eigene Reihe unter den Kacheln. Steht der Fokus in einer Reihe, werden Uhr und Wetter klein und
 das Bild des Titels füllt den Hintergrund; ab zwei Reihen gleitet die Startseite beim Hinunterscrollen nach oben.
@@ -261,7 +261,7 @@ deshalb die Apps selbst. Die Kodi-Liste aktualisiert sich, solange Kodi im Hinte
 
 <br>
 
-![HDMI-Eingänge](docs/eingaenge.png)
+![HDMI-Eingänge](docs/karten/eingaenge.png)
 
 </details>
 

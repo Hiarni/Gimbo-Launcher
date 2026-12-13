@@ -14,16 +14,16 @@ For Fire TV Stick, Cube and Fire TV televisions from Fire OS 5 · free · no ads
 
 </div>
 
-![Home screen](docs/en/start.png)
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="docs/en/karten/held.png"><img src="docs/en/karten/held.webp" width="920" alt="Home screen through a day with Time of day &amp; weather: morning, noon, evening and night"></picture></p>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/en/start-reihen.png" alt="Home screen with continue watching rows"></td>
-<td width="50%"><img src="docs/en/stile.png" alt="Choose clock and weather style"></td>
+<td width="50%" align="center"><img src="docs/en/karten/start-reihen.png" alt="Home screen with continue watching rows"><br><b>Continue watching</b><br><sub>Jellyfin, Plex and Kodi right on the home screen</sub></td>
+<td width="50%" align="center"><img src="docs/en/karten/stile.png" alt="Choose clock and weather style"><br><b>Clock and weather</b><br><sub>many styles, previewed instantly</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/en/hintergruende.png" alt="Choose background"></td>
-<td width="50%"><img src="docs/en/ruhemodus.png" alt="Ambient mode with slideshow"></td>
+<td width="50%" align="center"><img src="docs/en/karten/hintergruende.png" alt="Choose background"><br><b>23 backgrounds</b><br><sub>from calm to Time of day &amp; weather</sub></td>
+<td width="50%" align="center"><img src="docs/en/karten/ruhemodus.png" alt="Ambient mode with slideshow"><br><b>Ambient mode</b><br><sub>slideshow of your movies and shows</sub></td>
 </tr>
 </table>
 
@@ -181,12 +181,12 @@ Controls: **☰** or **long-press OK** opens the menu of a tile or app (edit, mo
 
 <table>
 <tr>
-<td width="50%"><img src="docs/en/alle-apps.png" alt="All apps"></td>
-<td width="50%"><img src="docs/en/bearbeiten.png" alt="Edit tile"></td>
+<td width="50%"><img src="docs/en/karten/alle-apps.png" alt="All apps"></td>
+<td width="50%"><img src="docs/en/karten/bearbeiten.png" alt="Edit tile"></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/en/einstellungen.png" alt="Settings"></td>
-<td width="50%"><img src="docs/en/einrichtung.png" alt="Check setup"></td>
+<td width="50%"><img src="docs/en/karten/einstellungen.png" alt="Settings"></td>
+<td width="50%"><img src="docs/en/karten/einrichtung.png" alt="Check setup"></td>
 </tr>
 </table>
 
@@ -222,13 +222,13 @@ After 5, 10 (default) or 30 minutes without a key press, Gimbo becomes a screens
 
 <br>
 
-![Ambient mode settings](docs/en/ruhemodus-seite.png)
+![Ambient mode settings](docs/en/karten/ruhemodus-seite.png)
 
 </details>
 
 ### Continue watching
 
-![Continue watching](docs/en/weiterschauen.png)
+![Continue watching](docs/en/karten/weiterschauen.png)
 
 Each source gets its own row below the tiles. When a row has focus, clock and weather shrink and the title's image
 fills the background; with two or more rows the home screen glides up as you scroll down.
@@ -256,7 +256,7 @@ shows the apps themselves. The Kodi list updates while Kodi runs in the backgrou
 
 <br>
 
-![HDMI inputs](docs/en/eingaenge.png)
+![HDMI inputs](docs/en/karten/eingaenge.png)
 
 </details>
 
