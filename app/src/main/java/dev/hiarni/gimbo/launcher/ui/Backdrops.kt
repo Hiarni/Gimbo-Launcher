@@ -605,7 +605,7 @@ internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int =
     private var next = 0
     private var canvas = canvases[0]
     val image: ImageBitmap get() = images[0]
-    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.DITHER_FLAG)
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
 
     // In den nächsten freien Puffer rechnen und ihn zurückgeben (nur aus einem Thread nacheinander aufrufen)
     fun renderNext(scene: Scene, t: Float): ImageBitmap {
@@ -709,7 +709,7 @@ private class StarPoints {
     }
 }
 
-// Szene als Hintergrund: mischt weich zur nächsten Szene, Bewegung pausiert beim Bedienen. Neu gezeichnet wird höchstens
+// Szene als Hintergrund: mischt weich zur nächsten Szene. Neu gezeichnet wird höchstens
 // etwa 10-mal pro Sekunde (Schnee und Co. bleiben flüssig), gerechnet in 240 × 135 (weich hochskaliert, sieht man nicht; spart knapp die Hälfte Rechenzeit), auch während eines Übergangs.
 @Composable
 internal fun SceneBackground(target: Scene, animate: Boolean = true, flashes: Boolean = true) {
@@ -744,17 +744,11 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true, flashes: Bo
                     last = SystemClock.uptimeMillis()
                     continue
                 }
-                val now = SystemClock.uptimeMillis()
-                if (now - Motion.lastInput < Motion.CALM_MS) {
-                    lit = 0f
-                    last = now
-                    delay(250)
-                    continue
-                }
                 androidx.compose.runtime.withFrameMillis { }
                 val frameNow = SystemClock.uptimeMillis()
                 t = (t + (frameNow - last).coerceAtMost(500L) / 90_000f) % 1f
-                if (flashes) lit = flicker(t * 90f)
+                // Bewegung läuft beim Bedienen weiter (Stehenbleiben wirkte unruhig), nur das Wetterleuchten wartet
+                lit = if (flashes && frameNow - Motion.lastInput >= Motion.CALM_MS) flicker(t * 90f) else 0f
                 last = frameNow
                 delay(100)
             }

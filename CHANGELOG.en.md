@@ -12,6 +12,21 @@
 
 </div>
 
+## 2.0.8
+
+- Backgrounds keep moving calmly while you navigate instead of pausing briefly on every key press
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Background-D946EF?style=flat-square" alt="Background"></picture> | No more fine grid pattern in the backgrounds: the small sky image is no longer dithered before it is scaled up to the screen |
+
+</details>
+
 ## 2.0.7
 
 - New background "Time of day & weather": the time-of-day sky plus the local weather with drifting clouds, rain, snow, fog and gentle sheet lightning during thunderstorms; under a clear sky the sun moves across the day, at night the moon in its real phase

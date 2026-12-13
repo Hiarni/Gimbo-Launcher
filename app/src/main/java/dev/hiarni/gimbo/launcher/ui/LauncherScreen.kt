@@ -43,7 +43,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -611,7 +610,7 @@ fun LauncherScreen(
                 )
                 val pickerOpen = sheets.lastOrNull().let { it == Sheet.ClockStyles || it == Sheet.WeatherStyles || it == Sheet.Sizes }
                 val pickerShift by animateFloatAsState(if (pickerOpen) 1f else 0f, tween(450, easing = FastOutSlowInEasing), label = "pickerShift")
-                BoxWithConstraints(
+                Box(
                     Modifier.fillMaxSize().graphicsLayer {
                         translationX = -pickerShift * (StylePickerWidth / 2).toPx()
                         // Startseite unter dem deckenden Ruhemodus nicht zeichnen (spart auf schwachen Sticks GPU-Zeit)
@@ -1288,7 +1287,7 @@ private fun AddTile(scale: Float, focusEnabled: Boolean, modifier: Modifier, onC
     }
 }
 
-// Letzte Eingabe auf der Fernbedienung (auch aus der Home-Einblendung), damit Hintergrund-Bewegung pausieren kann
+// Letzte Eingabe auf der Fernbedienung: kein Wetterleuchten mitten im Bedienen
 internal object Motion {
     const val CALM_MS = 1_500L
     @Volatile var lastInput = 0L

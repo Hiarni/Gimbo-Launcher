@@ -12,6 +12,21 @@
 
 </div>
 
+## 2.0.8
+
+- Hintergründe bewegen sich beim Bedienen ruhig weiter, statt bei jedem Tastendruck kurz stehenzubleiben
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"></picture> | Kein feines Gitter mehr in den Hintergründen: das kleine Himmelsbild wird nicht mehr gedithert, bevor es auf den Bildschirm hochgerechnet wird |
+
+</details>
+
 ## 2.0.7
 
 - Neuer Hintergrund „Tageszeit & Wetter“: der Himmel der Tageszeit, dazu das Wetter vor Ort mit ziehenden Wolken, Regen, Schnee, Nebel und sanftem Wetterleuchten bei Gewitter; bei klarem Himmel wandert die Sonne über den Tag, nachts der Mond in seiner echten Phase

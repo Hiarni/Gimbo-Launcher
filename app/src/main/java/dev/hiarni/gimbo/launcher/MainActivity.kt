@@ -89,6 +89,8 @@ class MainActivity : ComponentActivity() {
         if (visible) HomeOverlay.hideSoon()
     }
 
+    // Überschreibt die öffentliche Activity-Methode; Lint meldet sie nur, weil androidx.core sie intern markiert
+    @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.keyCode in NavKeyCodes && currentFocus == null) {
             if (event.action == KeyEvent.ACTION_DOWN) {

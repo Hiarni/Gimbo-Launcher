@@ -203,8 +203,7 @@ bubbles, Winter with snow, Cherry blossom and Spooky night with falling leaves, 
 sky, sunset and dusk blend smoothly into each other. **Time of day & weather**
 adds the weather: drifting clouds, rain, snow, fog, sheet lightning during thunderstorms, the sun under a clear sky
 and at night the moon in its real phase. **Follows tile** takes the colors of the selected tile, **Plain**
-stays calm, plus **your own image** (optionally blurred). The color fields drift slowly and hold still while you use
-the remote.
+stays calm, plus **your own image** (optionally blurred). The color fields drift slowly.
 
 ### Ambient mode
 

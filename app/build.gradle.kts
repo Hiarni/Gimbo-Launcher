@@ -16,8 +16,8 @@ android {
         applicationId = "dev.hiarni.gimbo.launcher"
         minSdk = 22
         targetSdk = 35
-        versionCode = 73
-        versionName = "2.0.7"
+        versionCode = 74
+        versionName = "2.0.8"
     }
 
     // Signatur
@@ -50,6 +50,8 @@ android {
     lint {
         // Aufrufe neuerer Android-APIs ohne Abfrage brechen den Build ab (Fire OS 5 = API 22 muss laufen)
         fatal += setOf("NewApi", "InlinedApi")
+        // Meldet jedes produceState, obwohl alle value setzen (Fehlerkennung der Compose-Lint-Regel mit dieser Kotlin-Version)
+        disable += "ProduceStateDoesNotAssignValue"
     }
     kotlinOptions {
         jvmTarget = "17"

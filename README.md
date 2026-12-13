@@ -207,7 +207,7 @@ Sonnenaufgang, blauer Himmel, Sonnenuntergang und Abenddämmerung gehen weich in
 bringt dazu das Wetter ins Bild: ziehende Wolken, Regen, Schnee, Nebel, Wetterleuchten bei Gewitter, bei klarem
 Himmel die Sonne und nachts der Mond in seiner echten Phase. **Folgt der Kachel**
 nimmt die Farben der gewählten Kachel, **Schlicht** bleibt ruhig, dazu ein **eigenes Bild** (auf Wunsch
-weichgezeichnet). Die Farbflächen treiben langsam und halten still, solange man die Fernbedienung benutzt.
+weichgezeichnet). Die Farbflächen treiben langsam.
 
 ### Ruhemodus
 
