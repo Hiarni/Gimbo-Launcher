@@ -147,7 +147,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 |---|---|
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Icon, Glas, eigenes Bild, Banner wenn die App eines hat, Gimbo-Kacheln für Jellyfin und SmartTube), frei verschiebbar |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
-| **Hintergründe** | 22 zur Wahl, von ruhig bis thematisch (Retro, Kino, Stadion, Winter, Kirschblüte, Gruselnacht …), darunter Tageszeit nach dem echten Sonnenstand und ein eigenes Bild |
+| **Hintergründe** | 23 zur Wahl, von ruhig bis thematisch (Retro, Kino, Stadion, Winter, Kirschblüte, Gruselnacht …), darunter Tageszeit nach dem echten Sonnenstand, auf Wunsch mit dem Wetter vor Ort, und ein eigenes Bild |
 | **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Neu hinzugefügt“ aus Jellyfin und „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
 | **Ruhemodus** | Gimbos Bildschirmschoner: Uhr und Wetter auf Schwarz, dem Hintergrund, einer Diashow aus Weiterschauen oder eigenen Fotos; auf Wunsch auch als Bildschirmschoner von Fire OS über allen Apps |
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, umbenennen, ausblenden und deinstallieren |
@@ -203,7 +203,9 @@ Unter *Zahnrad › Hintergrund*. Beim Durchgehen zeigt der Launcher jeden Hinter
 verwirft. Die Themen-Hintergründe bewegen sich sanft: Retro mit Gitter und Sonne, Kino und Stadion mit Scheinwerfern,
 Tiefsee mit Luftblasen, Winter mit Schnee, Kirschblüte und Gruselnacht mit fallenden Blättern, Sommernacht mit
 Glühwürmchen. **Tageszeit** folgt dem echten Sonnenstand am Wetter-Ort: Nacht mit Sternen, Morgendämmerung,
-Sonnenaufgang, blauer Himmel, Sonnenuntergang und Abenddämmerung gehen weich ineinander über. **Folgt der Kachel**
+Sonnenaufgang, blauer Himmel, Sonnenuntergang und Abenddämmerung gehen weich ineinander über. **Tageszeit & Wetter**
+bringt dazu das Wetter ins Bild: ziehende Wolken, Regen, Schnee, Nebel, Wetterleuchten bei Gewitter, bei klarem
+Himmel die Sonne und nachts der Mond in seiner echten Phase. **Folgt der Kachel**
 nimmt die Farben der gewählten Kachel, **Schlicht** bleibt ruhig, dazu ein **eigenes Bild** (auf Wunsch
 weichgezeichnet). Die Farbflächen treiben langsam und halten still, solange man die Fernbedienung benutzt.
 

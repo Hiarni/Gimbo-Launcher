@@ -22,6 +22,14 @@ import org.junit.Assume.assumeFalse
 import org.junit.Rule
 import org.junit.Test
 import java.util.Calendar
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 // Screenshots für README und CI (Vergleich mit docs/, siehe ShotHandler und app/build.gradle.kts).
 // Fernseher 1920×1080, feste Uhrzeit, Beispiel-Apps und -Medien; Seiten und Fokus über die Debug-Haken in ui/Shot.
@@ -173,6 +181,7 @@ class Shots {
         rowsShown: Boolean = false,
         readme: Boolean = true,
         prepareMore: () -> Unit = {},
+        weather: Weather = weather(),
     ) {
         I18n.apply(if (en) AppLanguage.English else AppLanguage.Deutsch)
         prepare()
@@ -189,7 +198,7 @@ class Shots {
         paparazzi.snapshot(if (en) "en-$name" else name) {
             LauncherScreen(
                 config = config,
-                weather = weather(),
+                weather = weather,
                 initialTileId = focus ?: "t1",
                 showHomeSetup = false,
                 onConfigChange = {},
@@ -271,6 +280,50 @@ class Shots {
     }
 
     // Vorschauen für neue Funktionen (ohne Vergleichsbild): ./gradlew :app:recordPaparazziDebug --tests '*Shots.vorschau*'
+    // Tageszeit & Wetter: Raster Uhrzeit × Wetter, dazu die Startseite bei Regen
+    @Test fun vorschauWetter() {
+        extra()
+        val times = listOf("06:25" to (6 to 25), "08:30" to (8 to 30), "13:00" to (13 to 0), "17:55" to (17 to 55), "22:00" to (22 to 0))
+        val codes = listOf("klar" to 0, "bewölkt" to 3, "Regen" to 63, "Gewitter" to 95, "Schnee" to 73, "Nebel" to 45)
+        handler.readme = false
+        paparazzi.snapshot("vorschau-wetter-raster") {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().background(Color.Black)) {
+                times.forEach { (label, hm) ->
+                    androidx.compose.foundation.layout.Row {
+                        codes.forEach { (name, code) ->
+                            val now = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, hm.first); set(Calendar.MINUTE, hm.second) }
+                            androidx.compose.foundation.layout.Box(Modifier.size(160.dp, 90.dp)) {
+                                dev.hiarni.gimbo.launcher.ui.SceneBackground(dev.hiarni.gimbo.launcher.ui.SkyWeather.scene(weather(), now, code), animate = false)
+                                androidx.compose.foundation.text.BasicText(
+                                    "$label · $name",
+                                    style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 9.sp),
+                                    modifier = Modifier.padding(4.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                // Mondphasen, klare Nacht um 22 Uhr
+                androidx.compose.foundation.layout.Row {
+                    listOf(9, 13, 17, 20, 24, 31).forEach { day ->
+                        val now = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, day, 22, 0) }
+                        androidx.compose.foundation.layout.Box(Modifier.size(160.dp, 90.dp)) {
+                            dev.hiarni.gimbo.launcher.ui.SceneBackground(dev.hiarni.gimbo.launcher.ui.SkyWeather.scene(weather(), now, 0), animate = false)
+                            androidx.compose.foundation.text.BasicText(
+                                "Mond $day. 12.",
+                                style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 9.sp),
+                                modifier = Modifier.padding(4.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        val rain = weather().copy(code = 63, isDay = true)
+        both { shoot("vorschau-wetter-regen", config = base.copy(backdrop = Backdrop.Wetter), weather = rain, readme = false) }
+        shoot("vorschau-wetter-sonne", config = base.copy(backdrop = Backdrop.Wetter), weather = weather().copy(code = 0), readme = false)
+    }
+
     @Test fun vorschauUmbenennen() = extraBoth {
         shoot("vorschau-umbenennen", sheets = listOf("apps"), readme = false, prepareMore = {
             Shot.apps = Shot.apps!!.map { if (it.packageName == "app.musik") it.copy(label = l("Meine Musik", "My music")) else it }

@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -16,7 +17,7 @@ import kotlin.math.sin
 // Motive über einer Szene: geben Hintergründen ein Thema (Retro-Gitter, Scheinwerfer, Schnee, Blüten, Glühwürmchen,
 // Luftblasen). Gezeichnet mit derselben langsamen Zeit t (0…1 in 90 s) wie die Farbflächen; ganzzahlige Geschwindigkeiten,
 // damit sich jede Runde nahtlos wiederholt. Je Bild nur wenige Dutzend einfache Formen.
-internal enum class Motif { None, Grid, Rays, Snow, Petals, Fireflies, Bubbles }
+internal enum class Motif { None, Grid, Rays, Snow, Petals, Fireflies, Bubbles, Rain, Sun, Moon }
 
 private const val TAU = (2 * PI).toFloat()
 
@@ -31,7 +32,7 @@ private val Particles: List<Particle> = run {
     List(60) { Particle(rnd.nextFloat(), rnd.nextFloat(), 0.4f + rnd.nextFloat() * 0.6f, 5 + rnd.nextInt(7), rnd.nextFloat() * TAU) }
 }
 
-internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Float, horizon: Float = 0.76f) {
+internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Float, horizon: Float = 0.76f, sun: Offset = Offset(0.5f, 0.3f), phase: Float = 0.5f) {
     if (motif == Motif.None || alpha <= 0.01f) return
     val w = size.width
     val h = size.height
@@ -90,6 +91,52 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             val y = (p.y + t * p.speed) % 1f
             val x = (p.x + 0.015f * sin(t * TAU * (p.speed / 2) + p.phase) + 1f) % 1f
             drawCircle(color.copy(alpha = alpha * (0.35f + 0.55f * p.size)), radius = unit * (1.2f + 2.4f * p.size), center = Offset(x * w, y * h))
+        }
+        // Schräge Striche, deutlich schneller als Schnee (ganzzahliger Faktor, damit beim Zeit-Umlauf nichts springt)
+        Motif.Rain -> Particles.forEach { p ->
+            val y = (p.y + t * p.speed * 6f) % 1f
+            val x = (p.x + y * 0.06f) % 1f
+            val len = unit * (9f + 12f * p.size)
+            drawLine(
+                color.copy(alpha = alpha * (0.18f + 0.32f * p.size)),
+                Offset(x * w, y * h), Offset(x * w - len * 0.06f, y * h - len),
+                strokeWidth = unit * (0.9f + 0.8f * p.size), cap = StrokeCap.Round,
+            )
+        }
+        // Sonne: weicher Hof, Scheibe, heller Kern; der Hof atmet ganz leicht
+        Motif.Sun -> {
+            val c = Offset(sun.x * w, sun.y * h)
+            val r = unit * 18f
+            val breathe = 1f + 0.04f * sin(t * TAU * 6f)
+            drawCircle(
+                Brush.radialGradient(listOf(color.copy(alpha = 0.3f * alpha), Color.Transparent), c, r * 7f * breathe),
+                radius = r * 7f * breathe, center = c,
+            )
+            // Scheibe mit weichem Rand statt harter Kante
+            val disc = color.copy(alpha = 0.8f * alpha)
+            drawCircle(Brush.radialGradient(0f to disc, 0.6f to disc, 1f to Color.Transparent, center = c, radius = r * 1.5f), radius = r * 1.5f, center = c)
+        }
+        // Mond in seiner echten Phase (Nordhalbkugel: zunehmend rechts hell), Rest der Scheibe nur als Schimmer
+        Motif.Moon -> {
+            val c = Offset(sun.x * w, sun.y * h)
+            val r = unit * 14f
+            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.16f * alpha), Color.Transparent), c, r * 6f), radius = r * 6f, center = c)
+            drawCircle(color.copy(alpha = 0.07f * alpha), radius = r, center = c)
+            val side = if (phase < 0.5f) 1f else -1f
+            val k = cos(phase * TAU)   // 1 = Neumond, 0 = Halbmond, -1 = Vollmond
+            val lit = Path()
+            for (i in 0..24) {   // Rand auf der hellen Seite von oben nach unten
+                val a = PI.toFloat() * (i / 24f - 0.5f)
+                val x = c.x + side * r * cos(a)
+                val y = c.y + r * sin(a)
+                if (i == 0) lit.moveTo(x, y) else lit.lineTo(x, y)
+            }
+            for (i in 24 downTo 0) {   // Schattengrenze (halbe Ellipse) zurück nach oben
+                val a = PI.toFloat() * (i / 24f - 0.5f)
+                lit.lineTo(c.x + side * k * r * cos(a), c.y + r * sin(a))
+            }
+            lit.close()
+            drawPath(lit, color.copy(alpha = 0.9f * alpha))
         }
         Motif.Petals -> Particles.take(38).forEach { p ->
             val y = (p.y + t * (p.speed - 2)) % 1f

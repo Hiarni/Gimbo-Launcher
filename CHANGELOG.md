@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.0.7
+
+- Neuer Hintergrund „Tageszeit & Wetter“: der Himmel der Tageszeit, dazu das Wetter vor Ort mit ziehenden Wolken, Regen, Schnee, Nebel und sanftem Wetterleuchten bei Gewitter; bei klarem Himmel wandert die Sonne über den Tag, nachts der Mond in seiner echten Phase
+
 ## 2.0.6
 
 - Titelbild im Hintergrund (Weiterschauen, Neu hinzugefügt) in voller Bildschirmauflösung, wenn die Weichzeichnung aus ist: scharf statt aufgezogen

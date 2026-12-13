@@ -177,7 +177,7 @@ internal fun AmbientLayer(
                     translationY = size.height * 0.02f * kotlin.math.sin(t * TAU / 101f + phase[4])
                 }
             }) {
-                BackdropLayer(config, null, weather)
+                BackdropLayer(config, null, weather, flashes = false)
             }
             dev.hiarni.gimbo.launcher.AmbientBackground.Medien -> if (slide != null) AmbientSlide(slide, brightness, wander, time, phase)
             // Eigene Fotos heller und schärfer als die Filmbilder (die sind nur Kulisse für Uhr und Logo)

@@ -144,7 +144,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 |---|---|
 | **Tiles** | Any app, with name, color and style per tile (Icon, Glass, own image, Banner if the app has one, Gimbo tiles for Jellyfin and SmartTube), freely movable |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
-| **Backgrounds** | 22 to choose from, calm to themed (Retro, Cinema, Stadium, Winter, Cherry blossom, Spooky night …), including Time of day following the real sun and your own image |
+| **Backgrounds** | 23 to choose from, calm to themed (Retro, Cinema, Stadium, Winter, Cherry blossom, Spooky night …), including Time of day following the real sun, optionally with the local weather, and your own image |
 | **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently added" from Jellyfin and "Recently used" with apps like Netflix or Disney+ |
 | **Ambient mode** | Gimbo's screensaver: clock and weather on black, your background, a slideshow from continue watching or your own photos; optionally also as the Fire OS screensaver over all apps |
 | **All apps** | Every installed app, custom order, rename, hide and uninstall |
@@ -200,7 +200,9 @@ Under *Gear › Background*. While browsing, the launcher shows each background 
 The themed backgrounds move gently: Retro with a grid and sun, Cinema and Stadium with spotlights, Deep sea with
 bubbles, Winter with snow, Cherry blossom and Spooky night with falling leaves, Summer night with fireflies.
 **Time of day** follows the real position of the sun at the weather location: night with stars, dawn, sunrise, blue
-sky, sunset and dusk blend smoothly into each other. **Follows tile** takes the colors of the selected tile, **Plain**
+sky, sunset and dusk blend smoothly into each other. **Time of day & weather**
+adds the weather: drifting clouds, rain, snow, fog, sheet lightning during thunderstorms, the sun under a clear sky
+and at night the moon in its real phase. **Follows tile** takes the colors of the selected tile, **Plain**
 stays calm, plus **your own image** (optionally blurred). The color fields drift slowly and hold still while you use
 the remote.
 

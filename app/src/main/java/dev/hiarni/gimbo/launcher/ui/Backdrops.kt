@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 import java.util.Calendar
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.sin
 
 // Hintergründe als kleine Szene: Himmel als Verlauf, vier weiche Farbflächen, die langsam treiben, dazu auf Wunsch
@@ -56,6 +57,15 @@ internal class Scene(
     val motif: Motif = Motif.None,
     val motifColor: Color = Color.White,
     val motifAlpha: Float = 1f,
+    // Lage des Motivs Sonne (Anteil der Breite/Höhe)
+    val sunX: Float = 0.5f,
+    val sunY: Float = 0.3f,
+    // Mondphase 0..1 (0 = Neumond, 0,5 = Vollmond) für das Motiv Mond
+    val phase: Float = 0.5f,
+    // Wolkendecke 0..1 und ihre Farbe; Wetterleuchten (Stärke des Aufhellens, 0 = keins)
+    val clouds: Float = 0f,
+    val cloudColor: Color = Color.White,
+    val flash: Float = 0f,
 )
 
 private fun c(v: Long) = Color(v)
@@ -83,6 +93,12 @@ internal fun mix(a: Scene, b: Scene, t: Float): Scene {
             t < 0.5f -> a.motifAlpha * (1f - 2f * t)
             else -> b.motifAlpha * (2f * t - 1f)
         },
+        sunX = lerp(a.sunX, b.sunX, t),
+        sunY = lerp(a.sunY, b.sunY, t),
+        phase = b.phase,
+        clouds = lerp(a.clouds, b.clouds, t),
+        cloudColor = lerp(a.cloudColor, b.cloudColor, t),
+        flash = lerp(a.flash, b.flash, t),
     )
 }
 
@@ -451,15 +467,37 @@ internal object Daytime {
         return h * 60f + m
     }
 
-    fun scene(weather: Weather?, now: Calendar = Calendar.getInstance()): Scene {
-        var rise = minutes(weather?.sunrise) ?: 7 * 60f
-        var set = minutes(weather?.sunset) ?: 18 * 60f
+    private fun riseSet(weather: Weather?): Pair<Float, Float> {
+        val rise = minutes(weather?.sunrise) ?: 7 * 60f
+        val set = minutes(weather?.sunset) ?: 18 * 60f
         // Polartag/-nacht oder kaputte Werte: feste Zeiten
-        if (set - rise < 240f || rise < 120f || set > 1380f) {
-            rise = 7 * 60f
-            set = 18 * 60f
-        }
-        val m = now.get(Calendar.HOUR_OF_DAY) * 60f + now.get(Calendar.MINUTE) + now.get(Calendar.SECOND) / 60f
+        return if (set - rise < 240f || rise < 120f || set > 1380f) 7 * 60f to 18 * 60f else rise to set
+    }
+
+    private fun minuteOf(now: Calendar) = now.get(Calendar.HOUR_OF_DAY) * 60f + now.get(Calendar.MINUTE) + now.get(Calendar.SECOND) / 60f
+
+    // Wie weit die Sonne über den Tag ist (0 = Aufgang, 1 = Untergang), nachts null
+    fun sunProgress(weather: Weather?, now: Calendar = Calendar.getInstance()): Float? {
+        val (rise, set) = riseSet(weather)
+        return ((minuteOf(now) - rise) / (set - rise)).takeIf { it in 0f..1f }
+    }
+
+    // Wie weit die Nacht ist (0 = Untergang, 1 = Aufgang), tagsüber null
+    fun nightProgress(weather: Weather?, now: Calendar = Calendar.getInstance()): Float? {
+        val (rise, set) = riseSet(weather)
+        val m = minuteOf(now).let { if (it < rise) it + 1440f else it }
+        return ((m - set) / (rise + 1440f - set)).takeIf { it in 0f..1f }
+    }
+
+    // Mondphase aus dem Abstand zu einem bekannten Neumond (6. 1. 2000, 18:14 UTC); 0 = Neumond, 0,5 = Vollmond
+    fun moonPhase(now: Calendar = Calendar.getInstance()): Float {
+        val days = (now.timeInMillis - 947_182_440_000L) / 86_400_000.0
+        return ((days / 29.530588853) % 1.0).let { if (it < 0) it + 1 else it }.toFloat()
+    }
+
+    fun scene(weather: Weather?, now: Calendar = Calendar.getInstance()): Scene {
+        val (rise, set) = riseSet(weather)
+        val m = minuteOf(now)
         val k = keys(rise, set)
         val i = k.indexOfLast { it.first <= m }.coerceIn(0, k.size - 2)
         val (m0, s0) = k[i]
@@ -468,6 +506,92 @@ internal object Daytime {
         // Weiche Übergänge statt linearer Kanten
         return mix(s0, s1, t * t * (3f - 2f * t))
     }
+}
+
+// --- Tageszeit & Wetter: derselbe Himmel, bei Wolken grauer und ohne Sonne/Sterne, bei Regen dunkler ---
+
+internal object SkyWeather {
+    fun scene(weather: Weather?, now: Calendar = Calendar.getInstance(), code: Int? = weather?.code): Scene {
+        val sky = Daytime.scene(weather, now)
+        // Wettercodes nach WMO (Open-Meteo): grau, dunkler, heller (Nebel)
+        val (grey, dark, lift) = when (code) {
+            2 -> Triple(0.3f, 0.05f, 0f)
+            3 -> Triple(0.65f, 0.15f, 0f)
+            45, 48 -> Triple(0.75f, 0f, 0.22f)
+            in 51..57 -> Triple(0.55f, 0.2f, 0f)
+            in 61..67, in 80..82 -> Triple(0.65f, 0.32f, 0f)
+            in 71..77, 85, 86 -> Triple(0.55f, 0f, 0.1f)
+            in 95..99 -> Triple(0.7f, 0.48f, 0f)
+            else -> Triple(0f, 0f, 0f)
+        }
+        // Motiv und Stärke; klar oder leicht bewölkt am Tag: Sonne auf einem Bogen von links unten über oben nach rechts
+        val clear = code != null && code <= 2
+        val sun = Daytime.sunProgress(weather, now)?.takeIf { clear }
+        val phase = Daytime.moonPhase(now)
+        // shortcut: der Mond läuft immer im Nachtbogen, nicht zu seinen echten Auf-/Untergangszeiten; reicht als Stimmung
+        val moon = Daytime.nightProgress(weather, now)?.takeIf { clear && (1f - cos(phase * 2f * PI.toFloat())) / 2f > 0.04f }
+        val arc = sun ?: moon
+        val height = sin(PI.toFloat() * (arc ?: 0f))
+        // Wie hell der Himmel gerade ist (Nacht 0, Tag 1): Regen und Schnee nachts schwächer, Nebel nachts dunkel statt hellgrau
+        val light = (((lum(sky.top) + lum(sky.bottom)) / 2f - 0.06f) / 0.24f).coerceIn(0f, 1f)
+        val (motif, strength) = when {
+            sun != null -> Motif.Sun to (if (code == 2) 0.6f else 1f)
+            moon != null -> Motif.Moon to (if (code == 2) 0.6f else 1f)
+            code in 51..57 -> Motif.Rain to 0.45f
+            code in 61..67 || code in 80..82 -> Motif.Rain to 0.7f
+            code in 95..99 -> Motif.Rain to 1f
+            code in 71..77 || code == 85 || code == 86 -> Motif.Snow to 0.9f
+            else -> Motif.None to 0f
+        }
+        val clouds = when (code) {
+            1 -> 0.12f
+            2 -> 0.35f
+            3 -> 0.85f
+            in 51..57, in 71..77, 85, 86 -> 0.65f
+            in 61..67, in 80..82 -> 0.85f
+            in 95..99 -> 1f
+            else -> 0f
+        }
+        if (grey == 0f && motif == Motif.None && clouds == 0f) return sky
+        fun veil(c: Color): Color {
+            val l = lum(c)
+            val g = lerp(c, Color(l, l, (l * 1.08f).coerceAtMost(1f)), grey)
+            val d = Color(g.red * (1f - dark), g.green * (1f - dark), g.blue * (1f - dark))
+            val f = (l * 1.5f + 0.1f).coerceAtMost(0.85f)
+            return lerp(d, Color(f, f, (f * 1.06f).coerceAtMost(1f)), lift)
+        }
+        return Scene(
+            top = veil(sky.top),
+            bottom = veil(sky.bottom),
+            blobs = sky.blobs.map { Blob(veil(it.color), it.alpha, it.x, it.y, it.r) },
+            // Der Glanz sitzt bei Sonne oder Mond, sonst wo die Tageszeit ihn hat
+            glow = Glow(sky.glow.color, sky.glow.alpha * (1f - grey), if (arc != null) sunX(arc) else sky.glow.x, if (arc != null) sunY(height) else sky.glow.y, sky.glow.r),
+            // Wolken verdecken die Sterne schneller als den Himmel
+            stars = sky.stars * (1f - grey * 1.4f).coerceAtLeast(0f),
+            vignette = sky.vignette,
+            motif = motif,
+            motifColor = when (motif) {
+                Motif.Sun -> lerp(Color(0xFFFF9A4A), Color(0xFFFFF1C4), (height * 2.5f).coerceAtMost(1f))
+                Motif.Moon -> lerp(Color(0xFFF2D2A0), Color(0xFFE8EEFA), (height * 2.5f).coerceAtMost(1f))
+                Motif.Snow -> Color.White
+                else -> Color(0xFFC4D2E8)
+            },
+            motifAlpha = if (motif == Motif.Rain || motif == Motif.Snow) strength * (0.5f + 0.5f * light) else strength,
+            sunX = sunX(arc ?: 0.5f),
+            sunY = sunY(height),
+            phase = phase,
+            clouds = clouds,
+            // Tags hell, nachts dunkel, bei Regen dunkler; bei Auf-/Untergang vom Glanz angestrahlt (unter Bedeckung kaum)
+            cloudColor = ((0.2f + 0.7f * light) * (1f - dark)).let { s ->
+                lerp(Color(s, s, (s * 1.04f).coerceAtMost(1f)), sky.glow.color, 0.35f * (1f - grey))
+            },
+            flash = if (code in 95..99) 0.16f else 0f,
+        )
+    }
+
+    private fun lum(c: Color) = 0.3f * c.red + 0.59f * c.green + 0.11f * c.blue
+    private fun sunX(arc: Float) = 0.1f + 0.8f * arc
+    private fun sunY(height: Float) = 0.92f - 0.86f * height   // mittags über der Uhr
 }
 
 // --- Rechnen ---
@@ -506,6 +630,18 @@ internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int =
             radial(b.color, b.alpha, x, y, b.r * (1f + 0.06f * sin(p * 2f)))
         }
         if (scene.glow.alpha > 0.01f) radial(scene.glow.color, scene.glow.alpha, scene.glow.x, scene.glow.y, scene.glow.r)
+        // Wolken: je mehr Bedeckung, desto mehr Wolken; alle ziehen im 90-s-Takt einmal durch, der Sprung liegt außerhalb des Bildes
+        if (scene.clouds > 0.02f) CloudField.forEachIndexed { i, (cx, cy, puffs) ->
+            val a = (scene.clouds * CloudField.size - i).coerceIn(0f, 1f) * 0.4f
+            if (a < 0.01f) return@forEachIndexed
+            val x = ((cx + t) % 1f) * 1.7f - 0.35f
+            val y = cy + 0.015f * sin(phase + i)
+            // Flachgedrückt wie echte Wolkenbänke statt runder Ballen
+            canvas.save()
+            canvas.scale(1f, 0.65f, 0f, y * h)
+            puffs.forEach { (dx, dy, r) -> radial(scene.cloudColor, a, x + dx, y + dy, r) }
+            canvas.restore()
+        }
         if (scene.vignette > 0.01f) {
             paint.shader = android.graphics.RadialGradient(
                 w * 0.5f, h * 0.45f, w * 0.75f,
@@ -528,6 +664,27 @@ internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int =
             android.graphics.Shader.TileMode.CLAMP,
         )
         canvas.drawCircle(x, y, radius, paint)
+    }
+}
+
+// Feste Wolken (Lage, Höhe, je fünf weiche Ballen), immer gleich, damit nichts springt
+private val CloudField: List<Triple<Float, Float, List<Triple<Float, Float, Float>>>> = run {
+    val rnd = java.util.Random(11)
+    List(8) {
+        Triple(rnd.nextFloat(), 0.06f + rnd.nextFloat() * 0.55f, List(5) {
+            Triple((rnd.nextFloat() - 0.5f) * 0.28f, (rnd.nextFloat() - 0.5f) * 0.07f, 0.08f + rnd.nextFloat() * 0.07f)
+        })
+    }
+}
+
+// Wetterleuchten: zu festen Zeitpunkten im 90-s-Takt ein kurzes Aufhellen mit schwächerem Nachflackern (s = Sekunden im Takt)
+private val FlashAt = floatArrayOf(11f, 37f, 64f)
+internal fun flicker(s: Float): Float = FlashAt.maxOf { at ->
+    val d = s - at
+    when {
+        d < 0f || d > 0.9f -> 0f
+        d < 0.3f -> exp(-d * 8f)
+        else -> 0.6f * exp(-(d - 0.3f) * 10f)
     }
 }
 
@@ -555,7 +712,7 @@ private class StarPoints {
 // Szene als Hintergrund: mischt weich zur nächsten Szene, Bewegung pausiert beim Bedienen. Neu gezeichnet wird höchstens
 // etwa 10-mal pro Sekunde (Schnee und Co. bleiben flüssig), gerechnet in 240 × 135 (weich hochskaliert, sieht man nicht; spart knapp die Hälfte Rechenzeit), auch während eines Übergangs.
 @Composable
-internal fun SceneBackground(target: Scene, animate: Boolean = true) {
+internal fun SceneBackground(target: Scene, animate: Boolean = true, flashes: Boolean = true) {
     val frame = remember { SceneFrame(240, 135, buffers = 2) }
     val stars = remember { StarPoints() }
     var from by remember { mutableStateOf(target) }
@@ -574,6 +731,7 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
         }
     }
     var t by remember { mutableFloatStateOf(0f) }
+    var lit by remember { mutableFloatStateOf(0f) }
     val window = androidx.compose.ui.platform.LocalWindowInfo.current
     if (animate) {
         LaunchedEffect(Unit) {
@@ -581,12 +739,14 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
             while (true) {
                 // Ohne Fensterfokus (andere App vorne, Gimbo nur gestoppt) schlafen statt viermal pro Sekunde nachzusehen
                 if (!window.isWindowFocused) {
+                    lit = 0f
                     snapshotFlow { window.isWindowFocused }.first { it }
                     last = SystemClock.uptimeMillis()
                     continue
                 }
                 val now = SystemClock.uptimeMillis()
                 if (now - Motion.lastInput < Motion.CALM_MS) {
+                    lit = 0f
                     last = now
                     delay(250)
                     continue
@@ -594,6 +754,7 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
                 androidx.compose.runtime.withFrameMillis { }
                 val frameNow = SystemClock.uptimeMillis()
                 t = (t + (frameNow - last).coerceAtMost(500L) / 90_000f) % 1f
+                if (flashes) lit = flicker(t * 90f)
                 last = frameNow
                 delay(100)
             }
@@ -629,7 +790,8 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true) {
                 )
             }
         }
-        drawMotif(scene.motif, scene.motifColor, scene.motifAlpha, t)
+        drawMotif(scene.motif, scene.motifColor, scene.motifAlpha, t, sun = Offset(scene.sunX, scene.sunY), phase = scene.phase)
+        if (lit * scene.flash > 0.005f) drawRect(Color(0xFFDCE6FF).copy(alpha = lit * scene.flash))
     }
 }
 
@@ -646,6 +808,6 @@ internal fun SceneSwatch(scene: Scene, modifier: Modifier = Modifier) {
                 drawCircle(Color.White.copy(alpha = a * scene.stars * 0.7f), radius = 0.9f, center = Offset(x * size.width, y * size.height))
             }
         }
-        drawMotif(scene.motif, scene.motifColor, scene.motifAlpha, 0.15f)
+        drawMotif(scene.motif, scene.motifColor, scene.motifAlpha, 0.15f, sun = Offset(scene.sunX, scene.sunY), phase = scene.phase)
     }
 }

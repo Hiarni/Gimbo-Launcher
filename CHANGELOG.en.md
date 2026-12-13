@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.0.7
+
+- New background "Time of day & weather": the time-of-day sky plus the local weather with drifting clouds, rain, snow, fog and gentle sheet lightning during thunderstorms; under a clear sky the sun moves across the day, at night the moon in its real phase
+
 ## 2.0.6
 
 - Background title image (Continue watching, Recently added) in full screen resolution when blur is off: sharp instead of upscaled

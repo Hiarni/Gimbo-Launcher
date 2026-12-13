@@ -1296,7 +1296,7 @@ internal object Motion {
 
 // Hintergrund
 @Composable
-internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?) {
+internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?, flashes: Boolean = true) {
     // Eine einzige Szene für alle Arten: Wechsel (auch in der Vorschau der Auswahl) blenden weich über
     val backdrop = config.backdrop
     val art = focused?.let { BuiltIn.artKey(it.packageName) }
@@ -1307,10 +1307,11 @@ internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weat
             else -> Scenes.Neutral
         }
     }
-    val daytime by produceState(Daytime.scene(weather), weather?.sunrise, weather?.sunset, backdrop) {
+    val sky = { if (backdrop == Backdrop.Wetter) SkyWeather.scene(weather) else Daytime.scene(weather) }
+    val daytime by produceState(sky(), weather?.sunrise, weather?.sunset, weather?.code, backdrop) {
         // Alle 2 Minuten neu, die Übergänge mischt SceneBackground weich
-        while (backdrop == Backdrop.Tageszeit) {
-            value = Daytime.scene(weather)
+        while (backdrop == Backdrop.Tageszeit || backdrop == Backdrop.Wetter) {
+            value = sky()
             delay(120_000)
         }
     }
@@ -1318,13 +1319,13 @@ internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weat
     val image = rememberBackdropImage(config.backdropImage.takeIf { backdrop == Backdrop.Bild }, config.backdropBlur)
     val scene = when (backdrop) {
         Backdrop.Follow -> follow
-        Backdrop.Tageszeit -> daytime
+        Backdrop.Tageszeit, Backdrop.Wetter -> daytime
         Backdrop.Schlicht -> Scenes.Plain
         Backdrop.Bild -> Scenes.Neutral
         else -> Scenes.of(backdrop) ?: Scenes.Neutral
     }
     // Ruhige Hintergründe (Schlicht, eigenes Bild) bewegen sich nicht
-    SceneBackground(scene, animate = backdrop != Backdrop.Schlicht && image == null)
+    SceneBackground(scene, animate = backdrop != Backdrop.Schlicht && image == null, flashes = flashes)
     if (image != null) {
         Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(

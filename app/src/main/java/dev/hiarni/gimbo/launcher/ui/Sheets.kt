@@ -884,6 +884,7 @@ internal fun BackdropSwatch(b: Backdrop, active: Boolean) {
     val scene = androidx.compose.runtime.remember(b) { when (b) {
         Backdrop.Follow -> Scenes.accent(Color(0xFF8E4FD6), Color(0xFF0A8FD8))
         Backdrop.Tageszeit -> Daytime.scene(null, java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 17); set(java.util.Calendar.MINUTE, 55) })
+        Backdrop.Wetter -> SkyWeather.scene(null, java.util.Calendar.getInstance().apply { set(java.util.Calendar.HOUR_OF_DAY, 15); set(java.util.Calendar.MINUTE, 0) }, code = 63)
         Backdrop.Schlicht -> null
         Backdrop.Bild -> null
         else -> Scenes.of(b)

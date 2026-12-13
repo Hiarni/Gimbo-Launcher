@@ -60,6 +60,7 @@ data class Tile(
 enum class Backdrop(private val de: String, private val en: String, val a: Long = 0, val b: Long = 0) {
     Follow("Folgt der Kachel", "Follows tile"),
     Tageszeit("Tageszeit", "Time of day"),
+    Wetter("Tageszeit & Wetter", "Time of day & weather"),
     Nordlicht("Nordlicht", "Aurora", 0xFF13A3B5, 0xFF2E5BD8),
     Ozean("Ozean", "Ocean", 0xFF0FA3C4, 0xFF1E5FD8),
     Lavendel("Lavendel", "Lavender", 0xFFA47CE0, 0xFFE07AB8),
