@@ -67,6 +67,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -129,6 +130,16 @@ private val NavKeys = setOf(
 private val BaseTileWidth = 384.dp
 private val BaseTileHeight = 216.dp
 private val TileShape = RoundedCornerShape(18.dp)
+
+// Fokus-Rahmen (3 dp innen, wie border nach clip): liest die Animation erst beim Zeichnen, sonst baut sich die Kachel
+// in jedem Bild der Fokus-Animation neu auf
+internal fun Modifier.focusFrame(shape: androidx.compose.ui.graphics.Shape, color: () -> Color) = drawWithContent {
+    drawContent()
+    val c = color()
+    if (c.alpha > 0f) {
+        drawOutline(shape.createOutline(size, layoutDirection, this), c, style = androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx()))
+    }
+}
 private val TileGap = 28.dp
 
 private const val UiScale = 0.76f
@@ -236,7 +247,8 @@ fun LauncherScreen(
     val companionRow = rows.firstOrNull { it.source == Source.Latest }?.takeIf {
         config.latestLayout != dev.hiarni.gimbo.launcher.LatestLayout.Darunter && rows.size > 1 && rows.first().source != Source.Latest
     }
-    val shelfRows = if (companionRow != null) rows - companionRow else rows
+    // Gemerkt: eine neue Liste bei jedem Neuaufbau (jeder Pfeiltastendruck) baute alle Kacheln und Karten neu
+    val shelfRows = remember(rows, companionRow) { if (companionRow != null) rows - companionRow else rows }
     val showShelf = shelfRows.isNotEmpty()
     val stacked = shelfRows.size > 1
     var focusTick by remember { mutableIntStateOf(0) }
@@ -600,7 +612,8 @@ fun LauncherScreen(
                         wantTileScale = config.tileScale,
                         collapsed = showShelf && shelfHasFocus,
                         headerKey = listOf(config.clockStyle, config.weatherStyle, config.clockScale, config.weatherScale, config.panelStyle,
-                            weather != null && System.currentTimeMillis() - weather.fetchedAt < 6 * 3_600_000L),
+                            // Gleiche Regel wie Header (volle Stunde), sonst bliebe Platz für ein schon ausgeblendetes Wetter
+                            weather != null && (System.currentTimeMillis() / 3_600_000L) * 3_600_000L - weather.fetchedAt < 6 * 3_600_000L),
                         reportFit = editable,
                         tileRowHeight = { scale -> BaseTileHeight * scale + 52.dp },
                         modifier = Modifier.fillMaxSize(),
@@ -941,6 +954,7 @@ private fun SheetHost(
             onAddTile = { input ->
                 onCreated(TileStore.newTile(context, dev.hiarni.gimbo.launcher.InstalledApp(dev.hiarni.gimbo.launcher.Shortcuts.hdmiKey(input.id), input.title)))
             },
+            onGone = onPop,
         )
         Sheet.Sizes -> SizeSheet(config, onConfigChange)
         Sheet.Backdrops -> StylePickerSheet(
@@ -1163,7 +1177,7 @@ private fun HomeTile(
 
     Box(
         modifier
-            .zIndex(p + lift)
+            .zIndex((if (focused) 1f else 0f) + (if (moving) 1f else 0f))
             .size(BaseTileWidth * scale, BaseTileHeight * scale)
             .onGloballyPositioned {
                 coords[0] = it
@@ -1188,7 +1202,7 @@ private fun HomeTile(
                     ),
                 )
             }
-            .border(3.dp, lerp(Color.White, Color(0xFFB48CFF), lift).copy(alpha = 0.95f * max(p, lift)), TileShape)
+            .focusFrame(TileShape) { lerp(Color.White, Color(0xFFB48CFF), lift).copy(alpha = 0.95f * max(p, lift)) }
             .onFocusChanged {
                 val was = focused
                 focused = it.isFocused

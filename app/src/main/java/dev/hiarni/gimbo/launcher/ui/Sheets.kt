@@ -823,10 +823,12 @@ fun InputSettingsSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Uni
 
 // Ein Eingang: umbenennen, ausblenden, als Kachel ablegen
 @Composable
-fun InputEditSheet(id: String, config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onAddTile: (HdmiInput) -> Unit) {
+fun InputEditSheet(id: String, config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onAddTile: (HdmiInput) -> Unit, onGone: () -> Unit) {
     val context = LocalContext.current
     val input by produceState(HdmiInputs.lastKnown().firstOrNull { it.id == id }, config.hdmiNames, config.hdmiHidden, config.hdmiShowPort) {
         value = withContext(Dispatchers.IO) { HdmiInputs.list(context).firstOrNull { it.id == id } }
+        // Eingang meldet der Fernseher nicht mehr: Seite schließen, sonst bliebe ein leerer Bildschirm ohne Fokus
+        if (value == null) onGone()
     }
     val current = input ?: return
     var added by remember { mutableStateOf(false) }

@@ -84,30 +84,21 @@ private fun DrawScope.sun(
     }
 }
 
-private fun DrawScope.moon(color: Color, stroke: Stroke, u: Float, cx: Float, cy: Float, scale: Float = 1f) {
+private fun DrawScope.moon(color: Color, stroke: Stroke, u: Float, cx: Float, cy: Float, scale: Float = 1f) =
+    drawPath(moonPath(u, cx, cy, scale), color, style = stroke)
+
+// Mondsichel: eine Form für Linien- und farbiges Symbol
+private fun moonPath(u: Float, cx: Float, cy: Float, scale: Float): Path {
     val r = 6.5f * scale
-    val outer = Path().apply {
-        addOval(Rect(Offset((cx - r) * u, (cy - r) * u), Size(2 * r * u, 2 * r * u)))
-    }
+    val outer = Path().apply { addOval(Rect(Offset((cx - r) * u, (cy - r) * u), Size(2 * r * u, 2 * r * u))) }
     val r2 = r * 0.85f
     val ox = cx + r * 0.55f
     val oy = cy - r * 0.40f
-    val inner = Path().apply {
-        addOval(Rect(Offset((ox - r2) * u, (oy - r2) * u), Size(2 * r2 * u, 2 * r2 * u)))
-    }
-    drawPath(Path.combine(PathOperation.Difference, outer, inner), color, style = stroke)
+    val inner = Path().apply { addOval(Rect(Offset((ox - r2) * u, (oy - r2) * u), Size(2 * r2 * u, 2 * r2 * u))) }
+    return Path.combine(PathOperation.Difference, outer, inner)
 }
 
-private fun DrawScope.cloud(color: Color, stroke: Stroke, u: Float, dy: Float = 0f) {
-    val path = Path().apply {
-        moveTo(7f * u, (18f + dy) * u)
-        cubicTo(3.5f * u, (18f + dy) * u, 3.2f * u, (12.6f + dy) * u, 7f * u, (12.4f + dy) * u)
-        cubicTo(7.6f * u, (8.4f + dy) * u, 13.6f * u, (7.2f + dy) * u, 15.4f * u, (11f + dy) * u)
-        cubicTo(19.8f * u, (10.6f + dy) * u, 21.2f * u, (18f + dy) * u, 16.6f * u, (18f + dy) * u)
-        close()
-    }
-    drawPath(path, color, style = stroke)
-}
+private fun DrawScope.cloud(color: Color, stroke: Stroke, u: Float, dy: Float = 0f) = drawPath(cloudPath(u, dy), color, style = stroke)
 
 // Farbige Symbole
 private val SunColor = Color(0xFFFFD36B)
@@ -138,15 +129,7 @@ private fun ColoredWeatherIcon(kind: WeatherKind, isDay: Boolean, modifier: Modi
                 )
             }
         }
-        fun filledMoon(cx: Float, cy: Float, scale: Float) {
-            val r = 6.5f * scale
-            val outer = Path().apply { addOval(Rect(Offset((cx - r) * u, (cy - r) * u), Size(2 * r * u, 2 * r * u))) }
-            val r2 = r * 0.85f
-            val ox = cx + r * 0.55f
-            val oy = cy - r * 0.40f
-            val inner = Path().apply { addOval(Rect(Offset((ox - r2) * u, (oy - r2) * u), Size(2 * r2 * u, 2 * r2 * u))) }
-            drawPath(Path.combine(PathOperation.Difference, outer, inner), MoonColor)
-        }
+        fun filledMoon(cx: Float, cy: Float, scale: Float) = drawPath(moonPath(u, cx, cy, scale), MoonColor)
         when (kind) {
             WeatherKind.Clear -> if (isDay) filledSun(12f, 12f, 4.4f) else filledMoon(12f, 12f, 1f)
             WeatherKind.PartlyCloudy -> {

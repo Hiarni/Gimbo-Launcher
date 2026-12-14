@@ -98,6 +98,16 @@ object Installer {
     // Lange Schritte mit langer Lesezeit (siehe TvAdb.slow)
     private fun <T> slow(tv: Tv, block: () -> T): T = (tv.adb as? TvAdb)?.slow(block) ?: block()
 
+    // SHA-256 des Zertifikats von Gimbos Signierschlüssel (seit 2.1.0)
+    private const val GIMBO_CERT = "bd97bbeb03d657184e13f5591f5e525f6c0c8f88ab5c6ed058bae315c874f31a"
+
+    @Suppress("DEPRECATION")
+    private fun signedByGimbo(context: Context, apk: File): Boolean = runCatching {
+        val sigs = context.packageManager.getPackageArchiveInfo(apk.path, android.content.pm.PackageManager.GET_SIGNATURES)?.signatures.orEmpty()
+        sigs.size == 1 && java.security.MessageDigest.getInstance("SHA-256").digest(sigs[0].toByteArray())
+            .joinToString("") { "%02x".format(it) } == GIMBO_CERT
+    }.getOrDefault(false)
+
     fun download(context: Context, url: String, progress: (Int) -> Unit): File {
         val file = File(context.cacheDir, url.substringAfterLast('/'))
         val tmp = File(context.cacheDir, file.name + ".part")
@@ -130,6 +140,8 @@ object Installer {
                             }
                         }
                         if (total > 0 && tmp.length() != total) { tmp.delete(); error("unvollständig") }
+                        // Nur Dateien mit Gimbos Schlüssel: der Wechsel auf den neuen Schlüssel deinstalliert die alte App vorher
+                        if (!signedByGimbo(context, tmp)) { tmp.delete(); error("fremder Schlüssel") }
                         file.delete()
                         check(tmp.renameTo(file))
                         return file

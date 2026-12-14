@@ -147,20 +147,40 @@ object Bridge {
         return p.getString("key", null) ?: UUID.randomUUID().toString().also { p.edit().putString("key", it).apply() }
     }
 
-    // Home an den gekoppelten Stick: direkt an die letzte Adresse und zur Sicherheit per Broadcast
+    // Home an den gekoppelten Stick: mit Schlüssel nur direkt an die letzte Adresse; per Broadcast (neue Adresse) nur
+    // ein daraus berechneter Einmal-Wert, damit niemand im WLAN den Schlüssel mitliest
     fun sendHome(context: Context, waitMs: Long = 600, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         val cfg = config(app)
         val target = cfg.targetId ?: return done?.invoke(false) ?: Unit
         sender.execute {
-            val body = JSONObject().put("app", "gimbo").put("t", "home").put("id", target).put("n", UUID.randomUUID().toString())
-                .put("k", key(app))
-            val replies = exchange(body, listOfNotNull(cfg.targetIp), waitMs = waitMs, stopOnFirst = true)
+            val key = key(app)
+            val nonce = UUID.randomUUID().toString()
+            val wide = JSONObject().put("app", "gimbo").put("t", "home").put("id", target).put("n", nonce).put("h", sign(key, nonce))
+            val direct = JSONObject(wide.toString()).put("k", key)
+            val replies = exchange(wide, listOfNotNull(cfg.targetIp), waitMs = waitMs, stopOnFirst = true, directBody = direct)
             val ok = replies.firstOrNull { it.first.optString("t") == "ok" && it.first.optString("id") == target }
             if (ok != null && ok.second != cfg.targetIp) setTargetIp(app, ok.second)
             done?.invoke(ok != null)
+            if (ok == null) relocate(app, cfg)
         }
     }
+
+    // Gimbo neu installiert oder zurückgesetzt: neue Kennung, gleicher Gerätename. Ist die alte Kennung nicht mehr im Netz,
+    // aber genau ein Gerät mit dem gewählten Namen, das übernehmen (der nächste Home-Druck koppelt es dann)
+    private fun relocate(context: Context, cfg: Config) {
+        val name = cfg.targetName ?: return
+        val found = discover()
+        if (found.any { it.id == cfg.targetId }) return
+        found.singleOrNull { it.name == name }?.let { setTarget(context, it) }
+    }
+
+    // Gleiche Rechnung wie RemoteHome.sign in Gimbo
+    private fun sign(key: String, nonce: String): String =
+        javax.crypto.Mac.getInstance("HmacSHA256").run {
+            init(javax.crypto.spec.SecretKeySpec(key.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+            doFinal(nonce.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        }
 
     // Gimbo-Geräte im Netz suchen
     fun discover(): List<Device> {
@@ -171,14 +191,19 @@ object Bridge {
             .distinctBy { it.id }
     }
 
-    private fun exchange(body: JSONObject, direct: List<String>, waitMs: Long, stopOnFirst: Boolean): List<Pair<JSONObject, String>> {
-        val data = body.toString().toByteArray(Charsets.UTF_8)
+    // directBody: was an die direkten Adressen geht (sonst dasselbe wie per Broadcast)
+    private fun exchange(
+        body: JSONObject, direct: List<String>, waitMs: Long, stopOnFirst: Boolean, directBody: JSONObject = body,
+    ): List<Pair<JSONObject, String>> {
+        val wide = body.toString().toByteArray(Charsets.UTF_8)
+        val near = directBody.toString().toByteArray(Charsets.UTF_8)
         val result = ArrayList<Pair<JSONObject, String>>()
         runCatching {
             DatagramSocket().use { s ->
                 s.broadcast = true
-                val targets = direct.mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() } + broadcasts()
-                targets.distinct().forEach { addr -> runCatching { s.send(DatagramPacket(data, data.size, addr, PORT)) } }
+                val own = direct.mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() }.distinct()
+                own.forEach { addr -> runCatching { s.send(DatagramPacket(near, near.size, addr, PORT)) } }
+                (broadcasts().distinct() - own.toSet()).forEach { addr -> runCatching { s.send(DatagramPacket(wide, wide.size, addr, PORT)) } }
                 val end = SystemClock.uptimeMillis() + waitMs
                 val buf = ByteArray(2048)
                 while (true) {

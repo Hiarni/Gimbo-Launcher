@@ -62,6 +62,8 @@ object Plex {
     // null: plex.tv nicht erreichbar oder Antwort unbrauchbar; leere Liste: plex.tv kennt wirklich keinen Server
     suspend fun servers(context: Context, token: String): List<PlexServer>? = withContext(Dispatchers.IO) {
         val (code, body) = request(context, "GET", "https://plex.tv/api/v2/resources?includeHttps=1&includeRelay=1", token)
+        // 401: plex.tv antwortet, kennt den Zugang aber nicht mehr (Gerät entfernt) – wie „kein Server“, damit abgemeldet wird
+        if (code == 401) return@withContext emptyList()
         if (code != 200 || body == null) return@withContext null
         runCatching {
             val a = JSONArray(body)

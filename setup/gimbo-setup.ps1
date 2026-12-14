@@ -19,7 +19,6 @@ param(
     [switch]$Bridge,
     [switch]$Fast,
     [string]$Adb,
-    [switch]$Auto,
     [switch]$Quiet   # Aufruf aus der Gerätesuche: Schlusssatz nur einmal ganz am Ende
 )
 $ErrorActionPreference = 'Stop'
@@ -53,7 +52,7 @@ function Find-Adb {
         if (Test-Path $p) { return $p }
     }
     Say 'ADB wurde nicht gefunden. / ADB not found.'
-    if (-not $Auto -and $Ip) {
+    if ($Ip) {
         $a = Read-Host 'Offizielle Platform-Tools von Google laden (ca. 7 MB)? / Download Google platform-tools? [j/N]'
         if ($a -notmatch '^[jJyY]') { Fail 'Ohne ADB geht es nicht: https://developer.android.com/tools/releases/platform-tools' }
     } else {

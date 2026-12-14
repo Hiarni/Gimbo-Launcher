@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -451,10 +450,12 @@ private fun ShelfCard(
         }
     }
     var focused by remember { mutableStateOf(Shot.focusItem == item.key) }
-    val p by animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "card")
+    // Nur beim Zeichnen lesen (Rahmen, Abdunkeln, Größe): sonst baut sich die Karte in jedem Bild der Animation neu auf
+    val anim = animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "card")
+    val p by anim
     val shape = RoundedCornerShape(12.dp)
     if (poster) {
-        PosterCard(item, thumb, p, focused, shape, modifier, focusEnabled, onClick) { focused = it; if (it) onFocused() }
+        PosterCard(item, thumb, { anim.value }, focused, shape, modifier, focusEnabled, onClick) { focused = it; if (it) onFocused() }
         return
     }
     Column(
@@ -478,10 +479,10 @@ private fun ShelfCard(
                 .size(CardWidth, CardHeight)
                 .clip(shape)
                 .background(Color.White.copy(alpha = 0.06f))
-                .border(3.dp, Color.White.copy(alpha = 0.95f * p), shape),
+                .focusFrame(shape) { Color.White.copy(alpha = 0.95f * p) },
         ) {
             thumb?.let { Image(it, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f * (1f - p))))
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = 0.25f * (1f - p))) })
             if (item.progress > 0f) {
                 Box(
                     Modifier
@@ -517,7 +518,7 @@ private fun ShelfCard(
 private fun PosterCard(
     item: MediaItem,
     image: androidx.compose.ui.graphics.ImageBitmap?,
-    p: Float,
+    p: () -> Float,
     focused: Boolean,
     shape: androidx.compose.ui.graphics.Shape,
     modifier: Modifier,
@@ -529,7 +530,7 @@ private fun PosterCard(
         modifier
             .size(PosterWidth, PosterHeight)
             .graphicsLayer {
-                val s = 1f + 0.08f * p
+                val s = 1f + 0.08f * p()
                 scaleX = s
                 scaleY = s
             }
@@ -538,7 +539,7 @@ private fun PosterCard(
             .tvClickable(enabled = focusEnabled, onClick = onClick)
             .clip(shape)
             .background(Color.White.copy(alpha = 0.06f))
-            .border(3.dp, Color.White.copy(alpha = 0.95f * p), shape),
+            .focusFrame(shape) { Color.White.copy(alpha = 0.95f * p()) },
     ) {
         if (image != null) {
             Image(image, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -552,7 +553,7 @@ private fun PosterCard(
                 modifier = Modifier.align(Alignment.Center).padding(8.dp),
             )
         }
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.22f * (1f - p))))
+        Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = 0.22f * (1f - p()))) })
         if (focused) {
             Column(
                 Modifier

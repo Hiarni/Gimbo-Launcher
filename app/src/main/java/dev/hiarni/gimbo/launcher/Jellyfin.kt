@@ -148,7 +148,8 @@ open class MediaServerClient(
         if (explicit) a = a.substringBefore("://").lowercase() + "://" + a.substringAfter("://")
         if (!explicit) a = "http://$a"
         val hostPart = a.substringAfter("://")
-        if (!explicit && !hostPart.substringBefore('/').contains(':')) {
+        // IPv6 in Klammern („[fd00::5]“): ein Port steht erst hinter der schließenden Klammer
+        if (!explicit && !hostPart.substringBefore('/').substringAfterLast(']').contains(':')) {
             a = a.substringBefore("://") + "://" + hostPart.substringBefore('/') + ":8096" +
                 hostPart.substringAfter('/', "").let { if (it.isEmpty()) "" else "/$it" }
         }

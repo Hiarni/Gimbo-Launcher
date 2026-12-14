@@ -21,8 +21,14 @@ internal enum class Motif { None, Grid, Rays, Snow, Petals, Fireflies, Bubbles, 
 
 private const val TAU = (2 * PI).toFloat()
 
-// Nur auf dem Zeichen-Thread benutzt
+// Nur auf dem Zeichen-Thread benutzt (wiederverwendet: der Himmel zeichnet rund um die Uhr ~10 Bilder pro Sekunde)
 private val RayPath = Path()
+private val MoonPath = Path()
+
+// Die ersten n Teilchen ohne neue Liste je Bild (take(n) legte jedes Mal eine an)
+private inline fun List<Particle>.forFirst(n: Int, block: (Particle) -> Unit) {
+    for (i in 0 until minOf(n, size)) block(this[i])
+}
 
 // Feste Teilchen (immer gleich, damit nichts springt): Lage, Größe, Tempo, Phase
 private class Particle(val x: Float, val y: Float, val size: Float, val speed: Int, val phase: Float)
@@ -124,7 +130,7 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             drawCircle(color.copy(alpha = 0.07f * alpha), radius = r, center = c)
             val side = if (phase < 0.5f) 1f else -1f
             val k = cos(phase * TAU)   // 1 = Neumond, 0 = Halbmond, -1 = Vollmond
-            val lit = Path()
+            val lit = MoonPath.apply { reset() }
             for (i in 0..24) {   // Rand auf der hellen Seite von oben nach unten
                 val a = PI.toFloat() * (i / 24f - 0.5f)
                 val x = c.x + side * r * cos(a)
@@ -138,7 +144,7 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             lit.close()
             drawPath(lit, color.copy(alpha = 0.9f * alpha))
         }
-        Motif.Petals -> Particles.take(38).forEach { p ->
+        Motif.Petals -> Particles.forFirst(38) { p ->
             val y = (p.y + t * (p.speed - 2)) % 1f
             val x = (p.x + t * 2f + 0.03f * sin(t * TAU * p.speed + p.phase)) % 1f
             val c = Offset(x * w, y * h)
@@ -147,7 +153,7 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
                 drawOval(color.copy(alpha = alpha * (0.45f + 0.4f * p.size)), topLeft = Offset(c.x - s, c.y - s * 0.55f), size = Size(s * 2f, s * 1.1f))
             }
         }
-        Motif.Fireflies -> Particles.take(32).forEach { p ->
+        Motif.Fireflies -> Particles.forFirst(32) { p ->
             val x = p.x + 0.04f * sin(t * TAU * (1 + p.speed % 3) + p.phase)
             val y = 0.35f + p.y * 0.62f + 0.03f * cos(t * TAU * (1 + p.speed % 2) + p.phase)
             val pulse = 0.5f + 0.5f * sin(t * TAU * (p.speed + 2) + p.phase * 3f)
@@ -158,7 +164,7 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             drawCircle(color.copy(alpha = alpha * 0.22f * pulse), radius = r * 0.45f, center = c)
             drawCircle(color.copy(alpha = alpha * (0.4f + 0.6f * pulse)), radius = unit * 1.4f, center = c)
         }
-        Motif.Bubbles -> Particles.take(34).forEach { p ->
+        Motif.Bubbles -> Particles.forFirst(34) { p ->
             val y = 1f - (p.y + t * (p.speed - 3)) % 1f
             val x = p.x + 0.012f * sin(t * TAU * (p.speed + p.speed / 2) + p.phase)
             val r = unit * (2.5f + 6f * p.size)

@@ -12,6 +12,29 @@
 
 </div>
 
+## 2.1.2
+
+- Die Home-Brücke findet den Stick nach einer Neuinstallation von Gimbo von selbst wieder (Home-Brücke 1.10)
+- Home vom Fernseher besser geschützt: Der Schlüssel der Brücke geht nicht mehr offen ins ganze WLAN, und ein Stick nimmt Home nur noch mit Schlüssel an. Die neue Home-Brücke kommt mit der Einrichtung auf den Fernseher
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | Wurde das Gerät auf plex.tv entfernt, meldet Gimbo die Plex-Anmeldung ab, statt die alte Reihe für immer zu zeigen |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | Eine von Hand eingegebene IPv6-Adresse bekommt den richtigen Port 8096 |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Lädt nur Dateien mit Gimbos Schlüssel, bevor sie beim Schlüsselwechsel die alte App entfernt |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Kacheln und Karten bauen sich bei der Fokus-Animation und beim Navigieren nicht mehr in jedem Bild neu auf |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Mond und Teilchen im Hintergrund legen nicht mehr in jedem Bild neue Objekte an |
+| <picture><img src="https://img.shields.io/badge/Startseite-0EA5E9?style=flat-square" alt="Startseite"></picture> | Ohne Internet bleibt nach dem Ausblenden des alten Wetters kein leerer Platz mehr frei |
+| <picture><img src="https://img.shields.io/badge/HDMI-EF4444?style=flat-square" alt="HDMI"></picture> | Meldet der Fernseher einen Eingang nicht mehr, schließt sich dessen Einstellungsseite, statt leer zu bleiben |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Doppelte Formen im Wetter-Symbol und ein unbenutzter Schalter im PC-Skript entfernt |
+
+</details>
+
 ## 2.1.1
 
 - Umstieg auf den neuen Schlüssel jetzt auch auf Fire OS 5 und 6: Die Einrichtung fand dort die frische Sicherung nicht

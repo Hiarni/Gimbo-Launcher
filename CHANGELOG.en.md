@@ -12,6 +12,29 @@
 
 </div>
 
+## 2.1.2
+
+- The Home bridge finds the stick again on its own after Gimbo is reinstalled (Home bridge 1.10)
+- Home from the TV is better protected: the bridge's key no longer goes out in plain text to the whole Wi-Fi, and a stick only accepts Home with a key. The new Home bridge reaches the TV through the setup
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | If the device was removed on plex.tv, Gimbo now signs out of Plex instead of showing the old row forever |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | A hand-typed IPv6 address gets the right port 8096 |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Only accepts files signed with Gimbo's key before it removes the old app during the key switch |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | Tiles and cards no longer rebuild on every frame of the focus animation and while navigating |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | The moon and particles in the background no longer create new objects on every frame |
+| <picture><img src="https://img.shields.io/badge/Home_screen-0EA5E9?style=flat-square" alt="Home screen"></picture> | Without internet, no empty space is left after the old weather is hidden |
+| <picture><img src="https://img.shields.io/badge/HDMI-EF4444?style=flat-square" alt="HDMI"></picture> | If the TV stops reporting an input, its settings page closes instead of staying empty |
+| <picture><img src="https://img.shields.io/badge/Small_fixes-64748B?style=flat-square" alt="Small fixes"></picture> | Removed duplicate shapes in the weather icon and an unused switch in the PC script |
+
+</details>
+
 ## 2.1.1
 
 - Switching to the new key now also works on Fire OS 5 and 6: the setup did not find the fresh backup there

@@ -97,7 +97,7 @@ object RemoteHome {
         when (msg.optString("t")) {
             "discover" -> reply(s, p, JSONObject().put("t", "here").put("id", id).put("name", name(app)).put("model", Build.MODEL))
             "home" -> {
-                if (msg.optString("id") != id || !trusted(app, msg.optString("k"))) return
+                if (msg.optString("id") != id || !trusted(app, msg.optString("k"), msg.optString("h"), msg.optString("n"))) return
                 reply(s, p, JSONObject().put("t", "ok").put("id", id))
                 // Die Brücke schickt direkt und per Broadcast: dieselbe Nachricht nur einmal ausführen
                 val nonce = msg.optString("n")
@@ -114,16 +114,29 @@ object RemoteHome {
     }
 
     // Die Kennung verrät die Suchantwort jedem im WLAN: Home nur von der zuerst gekoppelten Brücke (deren eigener
-    // Schlüssel). Brücken bis 1.8 schicken keinen Schlüssel: nur, solange noch keine neuere gekoppelt ist.
+    // Schlüssel, kommt nur direkt an diese Adresse). Per Broadcast schickt die Brücke statt des Schlüssels sign(Schlüssel, n).
     @Synchronized
-    private fun trusted(context: Context, key: String): Boolean {
+    private fun trusted(context: Context, key: String, mac: String, nonce: String): Boolean {
         val prefs = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE)
-        val pinned = prefs.getString(KEY_BRIDGE, null) ?: run {
-            if (key.isNotEmpty()) prefs.edit().putString(KEY_BRIDGE, key).apply()
-            return true
-        }
-        return key == pinned
+        val pinned = prefs.getString(KEY_BRIDGE, null)
+        val ok = accepts(pinned, key, mac, nonce)
+        if (ok && pinned == null) prefs.edit().putString(KEY_BRIDGE, key).apply()
+        return ok
     }
+
+    // shortcut: ein ungekoppelter Stick nimmt den ersten Schlüssel im WLAN; Abhilfe „Kopplung vergessen“, ein Kopplungsfenster erst, wenn das jemand ausnutzt
+    // Ungekoppelt: nur mit Schlüssel (der wird dann gemerkt). Gekoppelt: derselbe Schlüssel oder der passende Einmal-Wert.
+    internal fun accepts(pinned: String?, key: String, mac: String, nonce: String): Boolean = when {
+        pinned == null -> key.isNotEmpty()
+        key.isNotEmpty() -> key == pinned
+        else -> mac.isNotEmpty() && nonce.isNotEmpty() && mac == sign(pinned, nonce)
+    }
+
+    internal fun sign(key: String, nonce: String): String =
+        javax.crypto.Mac.getInstance("HmacSHA256").run {
+            init(javax.crypto.spec.SecretKeySpec(key.toByteArray(Charsets.UTF_8), "HmacSHA256"))
+            doFinal(nonce.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        }
 
     fun paired(context: Context): Boolean = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).contains(KEY_BRIDGE)
 
