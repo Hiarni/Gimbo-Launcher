@@ -75,11 +75,12 @@ internal fun AmbientLayer(
 ) {
     val wander = config.ambientWander
     val time = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
-    val phase = remember { FloatArray(6) { Random.nextFloat() * TAU } }
+    // Screenshot-Test (feste Uhrzeit): kein Zufall und keine laufende Zeit, sonst zoomt jede Aufnahme anders
+    val phase = remember { FloatArray(6) { if (Shot.now != null) 0f else Random.nextFloat() * TAU } }
     val window = androidx.compose.ui.platform.LocalWindowInfo.current
     LaunchedEffect(wander) {
         time.longValue = 0L
-        if (!wander) return@LaunchedEffect
+        if (!wander || Shot.now != null) return@LaunchedEffect
         var last = android.os.SystemClock.uptimeMillis()
         var t = 0L
         while (true) {
