@@ -12,6 +12,21 @@
 
 </div>
 
+## 2.1.1
+
+- Umstieg auf den neuen Schlüssel jetzt auch auf Fire OS 5 und 6: Die Einrichtung fand dort die frische Sicherung nicht
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Handy-App und PC-Einrichtung prüfen das Alter der Sicherung ohne „find -mmin“, das Fire OS 5 und 6 nicht kennen |
+
+</details>
+
 ## 2.1.0
 
 - Neuer, geheimer Signierschlüssel (der alte lag öffentlich im Repo): Gimbo, Home-Brücke, Stick-Kachel und Handy-App einmal neu installieren. Vorher in Gimbo „Zahnrad › System › Einstellungen sichern“, dann die Einrichtung erneut starten (siehe README)

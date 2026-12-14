@@ -13,6 +13,10 @@ object Installer {
     const val LAUNCHER = "dev.hiarni.gimbo.launcher"
     const val BRIDGE = "dev.hiarni.gimbo.bridge"
     const val TILE = "dev.hiarni.gimbo.stick"
+
+    // Sicherung jünger als ein Tag? Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
+    // shortcut: ohne stat wird auch eine alte Sicherung genommen, erst ändern, wenn das bei Fire OS 5 stört
+    private val BACKUP_CHECK = """for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "${'$'}f" ] || continue; t=${'$'}(stat -c %Y "${'$'}f" 2>/dev/null) || { echo ok; break; }; [ ${'$'}(( ${'$'}(date +%s) - t )) -lt 86400 ] && echo ok; done"""
     // Ohne GitHub-API (60 Abrufe pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): Die Version steht in
     // der Weiterleitung von …/releases/latest, die Dateien haben im Release feste Namen.
     private const val LATEST = "https://github.com/Hiarni/Gimbo-Launcher/releases/latest"
@@ -165,7 +169,7 @@ object Installer {
             val out = pm()
             if (out.contains("Success")) return Result.Ok
             if (!out.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE")) return Result.Failed
-            if (needsBackup && sh(tv, "find /sdcard/Download -maxdepth 1 -name 'Gimbo-Launcher-Sicherung*.json' -mmin -1440 2>/dev/null").isBlank()) {
+            if (needsBackup && sh(tv, BACKUP_CHECK).isBlank()) {
                 return Result.BackupFirst
             }
             log("anderer Schlüssel: $pkg entfernen und neu installieren")

@@ -12,6 +12,21 @@
 
 </div>
 
+## 2.1.1
+
+- Switching to the new key now also works on Fire OS 5 and 6: the setup did not find the fresh backup there
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | Phone app and PC setup check the backup age without “find -mmin”, which Fire OS 5 and 6 lack |
+
+</details>
+
 ## 2.1.0
 
 - New, secret signing key (the old one was public in the repo): reinstall Gimbo, the Home bridge, the stick tile and the phone app once. First in Gimbo “Gear › System › Back up settings”, then run the setup again (see README)

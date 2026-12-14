@@ -222,10 +222,13 @@ function Get-ReleaseApk($name) {
 
 # Seit 2.1.0 neuer Signierschlüssel: eine ältere Installation lässt sich nicht überschreiben, nur entfernen und neu installieren.
 # Gimbo selbst nur mit frischer Sicherung (Einstellungen, Kacheln); die stellt Gimbo beim ersten Start von selbst wieder her.
+# Sicherung jünger als ein Tag? Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
+# shortcut: ohne stat wird auch eine alte Sicherung genommen, erst ändern, wenn das bei Fire OS 5 stört
+$BackupCheck = 'for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "$f" ] || continue; t=$(stat -c %Y "$f" 2>/dev/null) || { echo ok; break; }; [ $(( $(date +%s) - t )) -lt 86400 ] && echo ok; done'
 function Install-Apk($apk, $pkg, [switch]$NeedsBackup) {
     $r = (A install -r $apk) -join ' '
     if ($r -notmatch 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') { return $r }
-    if ($NeedsBackup -and -not (Sh "find /sdcard/Download -maxdepth 1 -name 'Gimbo-Launcher-Sicherung*.json' -mmin -1440 2>/dev/null").Trim()) {
+    if ($NeedsBackup -and -not (Sh $BackupCheck).Trim()) {
         Fail 'Gimbo ist noch mit dem alten Schlüssel installiert und muss einmal neu installiert werden. Erst am Fernseher in Gimbo: Zahnrad > System > Einstellungen sichern, dann diese Einrichtung erneut starten.'
     }
     Warn "Neuer Signierschlüssel: $pkg wird einmal entfernt und neu installiert"
