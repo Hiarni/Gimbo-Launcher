@@ -4,7 +4,6 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +57,6 @@ import dev.hiarni.gimbo.launcher.ClockStyle
 import dev.hiarni.gimbo.launcher.ClockZone
 import dev.hiarni.gimbo.launcher.I18n
 import dev.hiarni.gimbo.launcher.Weather
-import dev.hiarni.gimbo.launcher.tr
 import dev.hiarni.gimbo.launcher.trf
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -141,20 +139,6 @@ internal fun rememberClockInfo(): ClockInfo {
 }
 
 // Hilfsfunktionen
-internal fun Modifier.fitHeight(max: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
-    val limit = max.roundToPx()
-    val factor = if (placeable.height > limit && placeable.height > 0) limit.toFloat() / placeable.height else 1f
-    val w = (placeable.width * factor).roundToInt()
-    val h = (placeable.height * factor).roundToInt()
-    layout(w, h) {
-        placeable.placeWithLayer((w - placeable.width) / 2, (h - placeable.height) / 2) {
-            scaleX = factor
-            scaleY = factor
-        }
-    }
-}
-
 // Vergrößert über die Dichte statt über eine Grafik-Ebene: Schrift und Linien werden in echter Größe
 // gezeichnet und bleiben scharf (Fire OS rastert Text in skalierten Ebenen nur in gerundeter Größe).
 // Sieht aus wie die frühere Ebenen-Skalierung: Inhalt bekommt die Grenzen × factor, in dp also dieselben.

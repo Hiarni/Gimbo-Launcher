@@ -352,9 +352,20 @@ internal fun OfflineBadge() {
 }
 
 @Composable
-internal fun AppsButton(enabled: Boolean, onClick: () -> Unit) {
+internal fun AppsButton(enabled: Boolean, onClick: () -> Unit) = RoundIconButton(enabled, onClick) { tint ->
+    Canvas(Modifier.size(18.dp)) {
+        val r = size.width * 0.1f
+        for (i in 0..2) for (j in 0..2) {
+            drawCircle(tint, radius = r, center = Offset(size.width * (0.15f + 0.35f * i), size.height * (0.15f + 0.35f * j)))
+        }
+    }
+}
+
+// Runder Knopf oben rechts (Alle Apps, HDMI, Einstellungen): gleiche Hülle und Fokus-Animation, das Symbol bekommt die Farbe
+@Composable
+internal fun RoundIconButton(enabled: Boolean, onClick: () -> Unit, icon: @Composable (tint: Color) -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    val p by animateFloatAsState(if (focused) 1f else 0f, tween(180), label = "apps")
+    val p by animateFloatAsState(if (focused) 1f else 0f, tween(180), label = "round")
     Box(
         Modifier
             .size(44.dp)
@@ -369,13 +380,7 @@ internal fun AppsButton(enabled: Boolean, onClick: () -> Unit) {
             .tvClickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val tint = lerp(Palette.TextDim, Palette.Base, p)
-        Canvas(Modifier.size(18.dp)) {
-            val r = size.width * 0.1f
-            for (i in 0..2) for (j in 0..2) {
-                drawCircle(tint, radius = r, center = Offset(size.width * (0.15f + 0.35f * i), size.height * (0.15f + 0.35f * j)))
-            }
-        }
+        icon(lerp(Palette.TextDim, Palette.Base, p))
     }
 }
 

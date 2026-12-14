@@ -444,6 +444,12 @@ fun SetupSheet() {
                 focusKey = "setup-status-$i",
             ) {}
         }
+        // Gekoppelte Home-Brücke (Fernseher, siehe README): vergessen, damit sich eine neu installierte Brücke koppeln kann
+        var paired by remember { mutableStateOf(dev.hiarni.gimbo.launcher.RemoteHome.paired(context)) }
+        if (paired) SheetRow(tr("Home-Brücke", "Home bridge"), value = tr("Gekoppelt · OK: vergessen", "Paired · OK: forget"), focusKey = "setup-bridge") {
+            dev.hiarni.gimbo.launcher.RemoteHome.forget(context)
+            paired = false
+        }
         if (!done && ip != null) Hint(trf("Adresse dieses Fire TV: {0}", "Address of this Fire TV: {0}", ip))
         StorageSection()
     }

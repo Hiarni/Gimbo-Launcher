@@ -1,12 +1,8 @@
 package dev.hiarni.gimbo.launcher.ui
 
-import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asComposePath
 import dev.hiarni.gimbo.launcher.Shortcuts
 import dev.hiarni.gimbo.launcher.HdmiInputs
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.State
 import androidx.compose.ui.layout.positionInRoot
@@ -17,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.gestures.animateScrollBy
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.platform.LocalView
@@ -25,16 +20,11 @@ import androidx.compose.runtime.mutableLongStateOf
 import android.view.SoundEffectConstants
 import android.os.SystemClock
 import android.net.Uri
-import android.text.format.DateFormat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -52,13 +42,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -79,7 +66,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -103,7 +89,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,7 +98,6 @@ import dev.hiarni.gimbo.launcher.Backdrop
 import dev.hiarni.gimbo.launcher.BuiltIn
 import dev.hiarni.gimbo.launcher.WeatherStyle
 import dev.hiarni.gimbo.launcher.ClockStyle
-import dev.hiarni.gimbo.launcher.DayForecast
 import dev.hiarni.gimbo.launcher.InstalledApps
 import dev.hiarni.gimbo.launcher.MediaItem
 import dev.hiarni.gimbo.launcher.MediaRow
@@ -134,13 +118,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.max
-import kotlin.math.sin
 
 // Maße und Konstanten
 private val NavKeys = setOf(
@@ -252,7 +230,6 @@ fun LauncherScreen(
     val firstRowHeight = remember { mutableIntStateOf(0) }
     var shelfHasFocus by remember { mutableStateOf(Shot.shelfFocus) }
     var contentHasFocus by remember { mutableStateOf(false) }
-    val pageScroll = rememberScrollState()
     val glowTarget = remember { mutableStateOf<GlowTarget?>(null) }
     val glowVisible = remember { mutableStateOf(false) }
     // „Neu hinzugefügt“ neben oder umschaltbar mit der ersten Reihe: dann zählt sie nicht als eigene Reihe
@@ -264,6 +241,9 @@ fun LauncherScreen(
     val stacked = shelfRows.size > 1
     var focusTick by remember { mutableIntStateOf(0) }
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
+    // Nur Fokus-Merker für gezeigte Einträge und vorhandene Kacheln behalten, sonst wächst die Tabelle über Monate
+    LaunchedEffect(rows) { shelfRequesters.keys.retainAll(rows.flatMap { r -> r.items.map { it.key } }.toSet()) }
+    LaunchedEffect(config.tiles) { requesters.keys.retainAll(config.tiles.map { it.id }.toSet()) }
     val addRequester = remember { FocusRequester() }
 
     val tilePackages = remember(config.tiles) { config.tiles.map { it.packageName }.toSet() }
@@ -452,7 +432,6 @@ fun LauncherScreen(
         ambient = false
         if (refreshKey > 0 && !editable) {
             resetForHome()
-            pageScroll.scrollTo(0)
         }
         if (refreshKey > 0 && movingId == null && sheets.isEmpty() && config.homeToFirst) {
             focusFirstTile()
@@ -730,6 +709,8 @@ fun LauncherScreen(
                         config.hdmiButton && HdmiInputs.lastKnown().any { it.id !in config.hdmiHidden },
                         config.hdmiButton,
                         config.hdmiHidden,
+                        // Bei jeder Rückkehr neu fragen: startet der Eingangsdienst später als nach 10 s, fehlte der Knopf sonst bis zum Neustart
+                        refreshKey,
                     ) {
                         if (!config.hdmiButton) {
                             value = false
@@ -1311,7 +1292,7 @@ internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weat
         val now = java.util.Calendar.getInstance().apply { Shot.now?.let { timeInMillis = it } }
         if (backdrop == Backdrop.Wetter) SkyWeather.scene(weather, now) else Daytime.scene(weather, now)
     }
-    val daytime by produceState(sky(), weather?.sunrise, weather?.sunset, weather?.code, backdrop) {
+    val daytime by produceState(remember(backdrop) { sky() }, weather?.sunrise, weather?.sunset, weather?.code, backdrop) {
         // Alle 2 Minuten neu, die Übergänge mischt SceneBackground weich
         while (backdrop == Backdrop.Tageszeit || backdrop == Backdrop.Wetter) {
             value = sky()
@@ -1441,63 +1422,28 @@ internal fun Header(
 }
 
 @Composable
-private fun GearButton(enabled: Boolean, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val p by animateFloatAsState(if (focused) 1f else 0f, tween(180), label = "gear")
-    Box(
-        Modifier
-            .size(44.dp)
-            .graphicsLayer {
-                val s = 1f + 0.1f * p
-                scaleX = s
-                scaleY = s
-            }
-            .clip(CircleShape)
-            .background(lerp(Color.White.copy(alpha = 0.06f), Color.White, p))
-            .onFocusChanged { focused = it.isFocused }
-            .tvClickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(
-            painter = painterResource(R.drawable.ic_settings),
-            contentDescription = tr("Einstellungen", "Settings"),
-            modifier = Modifier.size(22.dp),
-            colorFilter = ColorFilter.tint(lerp(Palette.TextDim, Palette.Base, p)),
-        )
-    }
+private fun GearButton(enabled: Boolean, onClick: () -> Unit) = RoundIconButton(enabled, onClick) { tint ->
+    Image(
+        painter = painterResource(R.drawable.ic_settings),
+        contentDescription = tr("Einstellungen", "Settings"),
+        modifier = Modifier.size(22.dp),
+        colorFilter = ColorFilter.tint(tint),
+    )
 }
 
 // HDMI-Eingänge (nur auf Fernsehern mit Eingängen sichtbar)
 @Composable
-private fun InputsButton(enabled: Boolean, onClick: () -> Unit) {
-    var focused by remember { mutableStateOf(false) }
-    val p by animateFloatAsState(if (focused) 1f else 0f, tween(180), label = "inputs")
-    Box(
-        Modifier
-            .size(44.dp)
-            .graphicsLayer {
-                val s = 1f + 0.1f * p
-                scaleX = s
-                scaleY = s
-            }
-            .clip(CircleShape)
-            .background(lerp(Color.White.copy(alpha = 0.06f), Color.White, p))
-            .onFocusChanged { focused = it.isFocused }
-            .tvClickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        val tint = lerp(Palette.TextDim, Palette.Base, p)
-        Canvas(Modifier.size(22.dp)) {
-            val w = size.width
-            val port = Shortcuts.hdmiPath(w / 2, size.height / 2, w * 0.92f).asComposePath()
-            drawPath(port, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.1f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
-            drawRoundRect(
-                tint,
-                topLeft = Offset(w * 0.25f, size.height / 2 - w * 0.06f),
-                size = androidx.compose.ui.geometry.Size(w * 0.5f, w * 0.1f),
-                cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.05f),
-            )
-        }
+private fun InputsButton(enabled: Boolean, onClick: () -> Unit) = RoundIconButton(enabled, onClick) { tint ->
+    Canvas(Modifier.size(22.dp)) {
+        val w = size.width
+        val port = Shortcuts.hdmiPath(w / 2, size.height / 2, w * 0.92f).asComposePath()
+        drawPath(port, tint, style = androidx.compose.ui.graphics.drawscope.Stroke(width = w * 0.1f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawRoundRect(
+            tint,
+            topLeft = Offset(w * 0.25f, size.height / 2 - w * 0.06f),
+            size = androidx.compose.ui.geometry.Size(w * 0.5f, w * 0.1f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.05f),
+        )
     }
 }
 

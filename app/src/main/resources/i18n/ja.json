@@ -452,7 +452,10 @@
   "Scan with your phone": "スマホでスキャン",
   "The “Gimbo Setup” app finds the TV and does the rest. No Android phone: open the same page on a computer.": "「Gimbo Setup」アプリがテレビを見つけて残りを行います。Androidスマホがない場合: 同じページをPCで開きます。",
   "When the TV asks “Allow USB debugging?”: tick “Always allow from this computer”, then OK. Gimbo then restarts and is done.": "テレビに「USBデバッグを許可しますか？」と表示されたら「このコンピューターから常に許可する」にチェックしてOK。Gimboが再起動して完了です。",
-  "✓  On": "✓  オン"
+  "✓  On": "✓  オン",
+  "Home bridge": "ホームブリッジ",
+  "Paired · OK: forget": "ペアリング済み · OK: 解除",
+  "Settings restored from the backup": "バックアップから設定を復元しました"
  },
  "wordclock": {
   "prefix": "",

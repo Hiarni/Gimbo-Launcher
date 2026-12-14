@@ -220,11 +220,24 @@ function Get-ReleaseApk($name) {
     return $out
 }
 
+# Seit 2.1.0 neuer Signierschlüssel: eine ältere Installation lässt sich nicht überschreiben, nur entfernen und neu installieren.
+# Gimbo selbst nur mit frischer Sicherung (Einstellungen, Kacheln); die stellt Gimbo beim ersten Start von selbst wieder her.
+function Install-Apk($apk, $pkg, [switch]$NeedsBackup) {
+    $r = (A install -r $apk) -join ' '
+    if ($r -notmatch 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') { return $r }
+    if ($NeedsBackup -and -not (Sh "find /sdcard/Download -maxdepth 1 -name 'Gimbo-Launcher-Sicherung*.json' -mmin -1440 2>/dev/null").Trim()) {
+        Fail 'Gimbo ist noch mit dem alten Schlüssel installiert und muss einmal neu installiert werden. Erst am Fernseher in Gimbo: Zahnrad > System > Einstellungen sichern, dann diese Einrichtung erneut starten.'
+    }
+    Warn "Neuer Signierschlüssel: $pkg wird einmal entfernt und neu installiert"
+    A uninstall $pkg | Out-Null
+    return (A install -r $apk) -join ' '
+}
+
 if ($Bridge) {
     # ===== Home-Brücke auf einem Android-TV-Fernseher =====
     if (-not $Apk) { $Apk = Get-ReleaseApk 'Gimbo-TV-Home-Bridge.apk' }
     Say 'Installiere die Home-Brücke ...'
-    $r = (A install -r $Apk) -join ' '
+    $r = Install-Apk $Apk $BridgePkg
     if ($r -notmatch 'Success') { Fail "Installation fehlgeschlagen: $r" }
     Ok 'Installiert'
     Sh "pm grant $BridgePkg android.permission.READ_LOGS" | Out-Null
@@ -240,7 +253,7 @@ if ($Bridge) {
     try {
         $stickApk = Join-Path $env:TEMP 'Gimbo-TV-Stick-Tile.apk'
         Invoke-WebRequest "https://github.com/$Repo/releases/latest/download/Gimbo-TV-Stick-Tile.apk" -OutFile $stickApk -UseBasicParsing
-        $stickOk = ((A install -r $stickApk) -join ' ') -match 'Success'
+        $stickOk = (Install-Apk $stickApk 'dev.hiarni.gimbo.stick') -match 'Success'
     } catch {}
     if ($stickOk) { Ok 'Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)' } else { Warn 'Kachel „Fire TV Stick“ nicht installiert' }
     Sh "am start -n $BridgePkg/.SettingsActivity" | Out-Null
@@ -253,7 +266,7 @@ if ($Bridge) {
 # ===== Gimbo Launcher auf dem Fire TV =====
 if (-not $Apk) { $Apk = Get-ReleaseApk 'Gimbo-Launcher.apk' }
 Say 'Installiere Gimbo ...'
-$r = (A install -r $Apk) -join ' '
+$r = Install-Apk $Apk $Pkg -NeedsBackup
 if ($r -notmatch 'Success') { Fail "Installation fehlgeschlagen: $r" }
 Ok 'Installiert'
 
@@ -265,6 +278,7 @@ Sh "pm grant $Pkg android.permission.WRITE_SECURE_SETTINGS" | Out-Null          
 if ($sdk -ge 26) { Sh "appops set $Pkg REQUEST_INSTALL_PACKAGES allow" | Out-Null } # Updates aus der App
 else { Sh 'settings put secure install_non_market_apps 1' | Out-Null }             # dasselbe bis Fire OS 6
 if ($sdk -ge 30) { Sh "appops set $Pkg MANAGE_EXTERNAL_STORAGE allow" | Out-Null }  # Sicherung nach Neuinstallation (Fire OS 8)
+elseif ($sdk -ge 23) { Sh "pm grant $Pkg android.permission.READ_EXTERNAL_STORAGE" | Out-Null }  # dasselbe bis Fire OS 7
 
 if ($sdk -ge 24) {
     Say 'Kompiliere vorab (schnellerer Start, dauert etwas) ...'

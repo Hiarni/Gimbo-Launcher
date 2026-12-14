@@ -586,7 +586,12 @@ fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
     // Das bisherige Bild bleibt stehen, bis das neue da ist (sonst blitzt kurz der Hintergrund auf); beim schnellen
     // Durchscrollen lädt erst die Karte, auf der man kurz stehen bleibt
     val image by produceState(url?.let { MediaImages.peekBackdrop(it, blur) }?.asImageBitmap(), url, blur, MediaImages.generation) {
-        if (url == null) return@produceState
+        if (url == null) {
+            // Nach dem Ausblenden loslassen: das scharfe Bild (bis 8 MB) liegt außerhalb des Zwischenspeichers
+            kotlinx.coroutines.delay(800)
+            value = null
+            return@produceState
+        }
         MediaImages.peekBackdrop(url, blur)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap(); return@produceState }
         kotlinx.coroutines.delay(200)
         MediaImages.backdrop(context, url, blur)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap() }

@@ -140,6 +140,13 @@ object Bridge {
         }
     }
 
+    // Eigener Schlüssel dieser Brücke: der Stick nimmt Home nur von der Brücke an, die er zuerst gesehen hat
+    // (seine Kennung verrät die Suchantwort jedem im WLAN)
+    private fun key(context: Context): String {
+        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return p.getString("key", null) ?: UUID.randomUUID().toString().also { p.edit().putString("key", it).apply() }
+    }
+
     // Home an den gekoppelten Stick: direkt an die letzte Adresse und zur Sicherheit per Broadcast
     fun sendHome(context: Context, waitMs: Long = 600, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
@@ -147,6 +154,7 @@ object Bridge {
         val target = cfg.targetId ?: return done?.invoke(false) ?: Unit
         sender.execute {
             val body = JSONObject().put("app", "gimbo").put("t", "home").put("id", target).put("n", UUID.randomUUID().toString())
+                .put("k", key(app))
             val replies = exchange(body, listOfNotNull(cfg.targetIp), waitMs = waitMs, stopOnFirst = true)
             val ok = replies.firstOrNull { it.first.optString("t") == "ok" && it.first.optString("id") == target }
             if (ok != null && ok.second != cfg.targetIp) setTargetIp(app, ok.second)
@@ -203,6 +211,4 @@ object Bridge {
         runCatching { list += InetAddress.getByName("255.255.255.255") }
         return list
     }
-
-    val model: String get() = Build.MODEL
 }

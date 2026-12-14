@@ -404,7 +404,9 @@ object AppUpdates {
     // bleibt der Wechsel in der Liste, auch wenn die App gerade fehlt (z. B. Installation abgebrochen: noch einmal wechseln)
     private fun removed(context: Context, pkg: String) {
         prefs(context).edit().putBoolean(REMOVED + pkg, true).apply()
+        // Wurde Gimbo während der Rückfrage beendet, fehlt der Merker; die geprüfte Datei liegt dann noch im Cache
         val file = synchronized(pendingSwitch) { pendingSwitch.remove(pkg) }
+            ?: dir(context).listFiles()?.firstOrNull { it.name.startsWith("$pkg-") && it.name.endsWith(".apk") }
         if (file == null || !file.exists()) {
             setState(pkg, AppUpdateState.Failed(tr("Entfernt, aber die Datei fehlt: bitte neu installieren", "Removed, but the file is missing: please reinstall")))
             return

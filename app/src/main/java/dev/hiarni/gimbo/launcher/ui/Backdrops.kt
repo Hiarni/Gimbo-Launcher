@@ -616,11 +616,20 @@ internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int =
         return images[i]
     }
 
+    // Verläufe nur neu bauen, wenn sich ihre Farben ändern: sonst entstünden je Bild rund 40 neue Shader (bei 10 Bildern
+    // pro Sekunde Millionen am Tag, die der Speicher-Aufräumer einsammeln muss)
+    private var sky: Triple<Int, Int, android.graphics.Shader>? = null
+    private var shade: Pair<Float, android.graphics.Shader>? = null
+    private val unit = HashMap<Int, android.graphics.RadialGradient>()
+    private val matrix = android.graphics.Matrix()
+
     fun render(scene: Scene, t: Float) {
         val phase = t * 2f * PI.toFloat()
-        paint.shader = android.graphics.LinearGradient(
-            0f, 0f, 0f, h.toFloat(), scene.top.toArgb(), scene.bottom.toArgb(), android.graphics.Shader.TileMode.CLAMP,
-        )
+        val top = scene.top.toArgb()
+        val bottom = scene.bottom.toArgb()
+        paint.shader = sky?.takeIf { it.first == top && it.second == bottom }?.third
+            ?: android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(), top, bottom, android.graphics.Shader.TileMode.CLAMP)
+                .also { sky = Triple(top, bottom, it) }
         canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         scene.blobs.forEachIndexed { i, b ->
             // Jede Fläche treibt auf eigener Bahn, weit genug für sichtbare Bewegung, langsam genug für Ruhe
@@ -643,27 +652,39 @@ internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int =
             canvas.restore()
         }
         if (scene.vignette > 0.01f) {
-            paint.shader = android.graphics.RadialGradient(
+            paint.shader = shade?.takeIf { it.first == scene.vignette }?.second ?: android.graphics.RadialGradient(
                 w * 0.5f, h * 0.45f, w * 0.75f,
                 intArrayOf(android.graphics.Color.TRANSPARENT, Palette.Base.copy(alpha = scene.vignette).toArgb()),
                 floatArrayOf(0.45f, 1f),
                 android.graphics.Shader.TileMode.CLAMP,
-            )
+            ).also { shade = scene.vignette to it }
             canvas.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
         }
     }
 
+    // Ein Einheits-Verlauf je Farbe (Mitte 0/0, Radius 1), per Matrix an Ort und Größe gebracht; die Stärke kommt über
+    // die Deckkraft des Pinsels, die Android auf den Verlauf anwendet
     private fun radial(color: Color, alpha: Float, cx: Float, cy: Float, r: Float) {
         val x = cx * w
         val y = cy * h
         val radius = r * w
-        paint.shader = android.graphics.RadialGradient(
-            x, y, radius,
-            intArrayOf(color.copy(alpha = alpha).toArgb(), color.copy(alpha = alpha * 0.35f).toArgb(), android.graphics.Color.TRANSPARENT),
-            floatArrayOf(0f, 0.45f, 1f),
-            android.graphics.Shader.TileMode.CLAMP,
-        )
+        if (unit.size > 48) unit.clear()   // Überblendungen erzeugen Zwischenfarben
+        val argb = color.copy(alpha = 1f).toArgb()
+        val shader = unit.getOrPut(argb) {
+            android.graphics.RadialGradient(
+                0f, 0f, 1f,
+                intArrayOf(argb, color.copy(alpha = 0.35f).toArgb(), android.graphics.Color.TRANSPARENT),
+                floatArrayOf(0f, 0.45f, 1f),
+                android.graphics.Shader.TileMode.CLAMP,
+            )
+        }
+        matrix.setScale(radius, radius)
+        matrix.postTranslate(x, y)
+        shader.setLocalMatrix(matrix)
+        paint.shader = shader
+        paint.alpha = (alpha.coerceIn(0f, 1f) * 255f + 0.5f).toInt()
         canvas.drawCircle(x, y, radius, paint)
+        paint.alpha = 255
     }
 }
 

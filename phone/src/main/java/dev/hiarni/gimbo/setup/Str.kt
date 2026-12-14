@@ -85,5 +85,9 @@ object Str {
     val cancel get() = t("Abbrechen", "Cancel")
     val nothingSupported get() = t("Die gefundenen Geräte sind keine Fire TVs.", "The devices found are not Fire TVs.")
     val installFailed get() = t("Installation fehlgeschlagen", "Installation failed")
+    val backupFirst get() = t(
+        "Neuer Schlüssel: Gimbo muss einmal neu installiert werden. Erst am Fernseher in Gimbo: Zahnrad › System › Einstellungen sichern, dann hier noch einmal.",
+        "New signing key: Gimbo has to be reinstalled once. First on the TV in Gimbo: gear › System › Back up settings, then try again here.",
+    )
     val keepOpen get() = t("App bitte offen lassen", "Please keep the app open")
 }

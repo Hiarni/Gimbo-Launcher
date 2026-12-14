@@ -85,7 +85,7 @@ object Adb {
     }
 
     // RSAPublicKey-Struktur von ADB (wie adb_host_auth.c): Länge, n0inv, Modulus und R² als Little-Endian-Wörter, Exponent
-    private fun adbPublicKey(key: RSAPublicKey): ByteArray {
+    internal fun adbPublicKey(key: RSAPublicKey): ByteArray {
         val words = BITS / 32
         val r32 = BigInteger.ZERO.setBit(32)
         var n = key.modulus

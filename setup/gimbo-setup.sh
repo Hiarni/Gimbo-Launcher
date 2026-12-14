@@ -161,10 +161,23 @@ release_apk() {
 # READ_LOGS: nur echte Freigabe zählt (ab Android 6 „granted=true“, davor die Liste grantedPermissions)
 has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $1" | sed -n '/grantedPermissions:/,/^ *[a-zA-Z]*:$/p' | grep -q 'android.permission.READ_LOGS'; }
 
+# Seit 2.1.0 neuer Signierschlüssel: eine ältere Installation lässt sich nicht überschreiben, nur entfernen und neu installieren.
+# Gimbo selbst nur mit frischer Sicherung (Einstellungen, Kacheln); die stellt Gimbo beim ersten Start von selbst wieder her.
+install_apk() {  # APK PAKET [backup]
+  R=$(A install -r "$1"); echo "$R" | grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE || { echo "$R"; return; }
+  if [ -n "${3:-}" ] && [ -z "$(sh_ "find /sdcard/Download -maxdepth 1 -name 'Gimbo-Launcher-Sicherung*.json' -mmin -1440 2>/dev/null")" ]; then
+    # Läuft in $(…): Hinweis nach stderr, die Ausgabe ohne „Success“ beendet die Einrichtung
+    warn "Gimbo ist noch mit dem alten Schlüssel installiert und muss einmal neu installiert werden." >&2
+    echo "erst am Fernseher in Gimbo: Zahnrad > System > Einstellungen sichern, dann diese Einrichtung erneut starten"; return
+  fi
+  warn "Neuer Signierschlüssel: $2 wird einmal entfernt und neu installiert" >&2
+  A uninstall "$2" >/dev/null; A install -r "$1"
+}
+
 if [ "$MODE" = bridge ]; then
   if [ -z "$APK" ]; then APK=$(release_apk Gimbo-TV-Home-Bridge) || fail "Home-Brücke nicht geladen"; fi
   echo "Installiere die Home-Brücke ..."
-  R=$(A install -r "$APK"); echo "$R" | grep -q Success || fail "Installation fehlgeschlagen: $(echo "$R" | tail -1)"
+  R=$(install_apk "$APK" "$BRIDGE"); echo "$R" | grep -q Success || fail "Installation fehlgeschlagen: $(echo "$R" | tail -1)"
   ok "Installiert"
   sh_ "pm grant $BRIDGE android.permission.READ_LOGS" >/dev/null
   SVC="$BRIDGE/$BRIDGE.BridgeService"
@@ -175,7 +188,7 @@ if [ "$MODE" = bridge ]; then
   if has_logs "$BRIDGE"; then ok "Eingangserkennung (Protokoll lesen)"; else warn "Eingangserkennung nicht freigegeben"; fi
   sh_ 'settings get secure enabled_accessibility_services' | grep -qF "$SVC" && ok "Bedienungshilfe aktiv" || warn "Bedienungshilfe nicht aktiv"
   # Kachel „Fire TV Stick“ für die Startseite des Fernsehers (schaltet direkt auf den Eingang des Sticks)
-  STICK_APK=$(release_apk Gimbo-TV-Stick-Tile 2>/dev/null) && A install -r "$STICK_APK" | grep -q Success \
+  STICK_APK=$(release_apk Gimbo-TV-Stick-Tile 2>/dev/null) && install_apk "$STICK_APK" dev.hiarni.gimbo.stick | grep -q Success \
     && ok "Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)" || warn "Kachel „Fire TV Stick“ nicht installiert"
   sh_ "am start -n $BRIDGE/.SettingsActivity" >/dev/null
   "$ADB" disconnect "$T" >/dev/null 2>&1   # Fire OS und manche Fernseher erlauben nur eine ADB-Verbindung
@@ -185,7 +198,7 @@ fi
 
 if [ -z "$APK" ]; then APK=$(release_apk Gimbo-Launcher) || fail "Gimbo nicht geladen"; fi
 echo "Installiere Gimbo ..."
-R=$(A install -r "$APK"); echo "$R" | grep -q Success || fail "Installation fehlgeschlagen: $(echo "$R" | tail -1)"
+R=$(install_apk "$APK" "$PKG" backup); echo "$R" | grep -q Success || fail "Installation fehlgeschlagen: $(echo "$R" | tail -1)"
 ok "Installiert"
 
 echo "Setze Freigaben ..."
@@ -195,7 +208,8 @@ sh_ "appops set $PKG GET_USAGE_STATS allow" >/dev/null 2>&1                     
 sh_ "pm grant $PKG android.permission.WRITE_SECURE_SETTINGS" >/dev/null 2>&1          # Gimbo als Bildschirmschoner von Fire OS
 if [ "$SDK" -ge 26 ]; then sh_ "appops set $PKG REQUEST_INSTALL_PACKAGES allow" >/dev/null   # Updates aus der App
 else sh_ "settings put secure install_non_market_apps 1" >/dev/null; fi                       # dasselbe bis Fire OS 6
-[ "$SDK" -ge 30 ] && sh_ "appops set $PKG MANAGE_EXTERNAL_STORAGE allow" >/dev/null   # Sicherung nach Neuinstallation (Fire OS 8)
+if [ "$SDK" -ge 30 ]; then sh_ "appops set $PKG MANAGE_EXTERNAL_STORAGE allow" >/dev/null   # Sicherung nach Neuinstallation (Fire OS 8)
+elif [ "$SDK" -ge 23 ]; then sh_ "pm grant $PKG android.permission.READ_EXTERNAL_STORAGE" >/dev/null; fi   # dasselbe bis Fire OS 7
 
 if [ "$SDK" -ge 24 ]; then
   echo "Kompiliere vorab (schnellerer Start, dauert etwas) ..."

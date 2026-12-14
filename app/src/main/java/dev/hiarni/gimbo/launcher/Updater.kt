@@ -58,18 +58,6 @@ object Updater {
     fun currentVersion(context: Context): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
 
-    fun isNewer(remote: String, local: String): Boolean {
-        fun parts(v: String) = v.trim().removePrefix("v").split('.', '-').map { it.toIntOrNull() ?: 0 }
-        val a = parts(remote)
-        val b = parts(local)
-        for (i in 0 until maxOf(a.size, b.size)) {
-            val x = a.getOrElse(i) { 0 }
-            val y = b.getOrElse(i) { 0 }
-            if (x != y) return x > y
-        }
-        return false
-    }
-
     fun restore(context: Context) {
         if (state != UpdateState.Idle) return
         val json = prefs(context).getString(KEY_INFO, null) ?: return
@@ -77,7 +65,7 @@ object Updater {
             val o = JSONObject(json)
             UpdateInfo(o.getString("version"), o.getString("url"), o.getLong("size"), o.optString("notes"))
         }.getOrNull() ?: return
-        if (isNewer(info.version, currentVersion(context))) state = UpdateState.Available(info)
+        if (AppUpdates.isNewer(currentVersion(context), info.version)) state = UpdateState.Available(info)
     }
 
     fun dueForCheck(context: Context): Boolean {
@@ -120,7 +108,7 @@ object Updater {
             .putLong(KEY_CHECKED, System.currentTimeMillis())
             .remove(KEY_FAILED)
             .putString(KEY_CHECKED_VERSION, currentVersion(context))
-        if (info != null && isNewer(info.version, currentVersion(context))) {
+        if (info != null && AppUpdates.isNewer(currentVersion(context), info.version)) {
             edit.putString(
                 KEY_INFO,
                 JSONObject().put("version", info.version).put("url", info.url).put("size", info.size).put("notes", info.notes).toString(),

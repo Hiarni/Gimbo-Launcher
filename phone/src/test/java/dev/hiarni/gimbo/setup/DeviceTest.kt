@@ -23,7 +23,7 @@ class DeviceTest {
             assertTrue("kein Fire TV", tv.kind == Installer.Kind.Launcher)
             Installer.log = { println("  $it") }
             val t0 = System.currentTimeMillis()
-            assertTrue("Installation fehlgeschlagen", Installer.install(tv, apk))
+            assertTrue("Installation fehlgeschlagen", Installer.install(tv, apk, Installer.LAUNCHER, needsBackup = true) == Installer.Result.Ok)
             println("Installiert in ${(System.currentTimeMillis() - t0) / 1000} s, Version ${Installer.installedVersion(tv, Installer.LAUNCHER)}")
             Installer.grantLauncher(tv)
             Installer.compile(tv, Installer.LAUNCHER)

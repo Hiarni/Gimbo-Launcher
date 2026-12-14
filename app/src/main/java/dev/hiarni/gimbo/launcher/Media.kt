@@ -102,6 +102,9 @@ object MediaImages {
     fun retryFailed(clear: Boolean = true) {
         val anyMissing = missed.isNotEmpty() || (clear && failed.isNotEmpty())
         if (clear) failed.clear()
+        // Leeren: sonst hält ein für immer fehlendes Bild (Titel nicht mehr in der Liste, Kodi aus) jede Aktualisierung
+        // für einen Neustart aller Bilder offen; was wieder scheitert, trägt sich neu ein
+        missed.clear()
         if (anyMissing) android.os.Handler(android.os.Looper.getMainLooper()).post { generation++ }
     }
 

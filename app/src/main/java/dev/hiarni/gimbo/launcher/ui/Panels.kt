@@ -7,19 +7,10 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.runtime.State
 import android.graphics.Bitmap
 import android.view.SoundEffectConstants
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.round
-import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -89,7 +80,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.hiarni.gimbo.launcher.tr
 import dev.hiarni.gimbo.launcher.trf
 
 // Eingabe und Fokus
@@ -199,25 +189,6 @@ fun Modifier.tvClickable(
 }
 
 val LocalUiSounds = compositionLocalOf { true }
-
-fun Modifier.animatePlacement(): Modifier = composed {
-    val scope = rememberCoroutineScope()
-    var last by remember { mutableStateOf<IntOffset?>(null) }
-    val offset = remember { Animatable(IntOffset.Zero, IntOffset.VectorConverter) }
-    this
-        .onPlaced { coords ->
-            val now = coords.positionInParent().round()
-            val before = last
-            if (before != null && before != now) {
-                scope.launch {
-                    offset.snapTo(offset.value + (before - now))
-                    offset.animateTo(IntOffset.Zero, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow))
-                }
-            }
-            last = now
-        }
-        .offset { offset.value }
-}
 
 @Composable
 fun rememberAutoFocus(enabled: Boolean): FocusRequester {

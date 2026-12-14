@@ -12,6 +12,31 @@
 
 </div>
 
+## 2.1.0
+
+- New, secret signing key (the old one was public in the repo): reinstall Gimbo, the Home bridge, the stick tile and the phone app once. First in Gimbo “Gear › System › Back up settings”, then run the setup again (see README)
+- After a reinstall Gimbo restores an existing backup by itself on first start
+- The stick only accepts Home from its own Home bridge (pairs with the first one, forget it under “Check setup”)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-9.svg" alt="9 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | Backdrops and cards no longer reload every 5 minutes for no reason when a single image stays missing |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Switching to the GitHub version: if Gimbo is closed during the prompt, it still installs the already downloaded file |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | One shared, tested version comparison for Gimbo and the other apps |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | Animated backgrounds no longer rebuild their gradients every frame (less memory pressure on weak sticks) |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | The large backdrop is released after leaving the row (up to 8 MB less memory) |
+| <picture><img src="https://img.shields.io/badge/HDMI-EF4444?style=flat-square" alt="HDMI"></picture> | The HDMI button also appears when the TV reports its inputs late |
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | Scripts and phone app detect the old key and only reinstall with a fresh backup |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Fire OS 5: installing no longer waits 30 seconds for nothing |
+| <picture><img src="https://img.shields.io/badge/Small_things-64748B?style=flat-square" alt="Small things"></picture> | Less work while navigating, release build with pinned GitHub actions, tidied code |
+
+</details>
+
 ## 2.0.8
 
 - Backgrounds keep moving calmly while you navigate instead of pausing briefly on every key press

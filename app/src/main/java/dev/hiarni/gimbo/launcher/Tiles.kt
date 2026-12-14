@@ -256,10 +256,15 @@ object TileStore {
     @Volatile var loadedFromStore = false
         private set
 
+    // true, wenn noch nie etwas gespeichert wurde (frisch installiert)
+    @Volatile var fresh = false
+        private set
+
     fun load(context: Context): LauncherConfig {
         loadedFromStore = false
         val json = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_CONFIG, null)
-            ?: return defaults(context).also(::applyRuntime)
+        fresh = json == null
+        if (json == null) return defaults(context).also(::applyRuntime)
         return runCatching { parse(json).also { loadedFromStore = true } }.getOrElse {
             // Kaputte Einstellungen nicht stillschweigend überschreiben lassen: Rohtext zur Rettung beiseitelegen
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("${KEY_CONFIG}_broken", json).apply()

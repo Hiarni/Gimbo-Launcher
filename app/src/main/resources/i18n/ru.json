@@ -452,7 +452,10 @@
   "Scan with your phone": "Отсканируйте телефоном",
   "The “Gimbo Setup” app finds the TV and does the rest. No Android phone: open the same page on a computer.": "Приложение «Gimbo Setup» найдёт телевизор и сделает остальное. Без Android-телефона: откройте ту же страницу на компьютере.",
   "When the TV asks “Allow USB debugging?”: tick “Always allow from this computer”, then OK. Gimbo then restarts and is done.": "Когда телевизор спросит «Разрешить отладку по USB?»: отметьте «Всегда разрешать с этого компьютера», затем OK. Gimbo перезапустится, и всё готово.",
-  "✓  On": "✓  Вкл."
+  "✓  On": "✓  Вкл.",
+  "Home bridge": "Мост «Домой»",
+  "Paired · OK: forget": "Связан · OK: забыть",
+  "Settings restored from the backup": "Настройки восстановлены из резервной копии"
  },
  "wordclock": {
   "prefix": "сейчас ",

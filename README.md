@@ -121,6 +121,15 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
   eine Einblendung, die sich genauso bedienen lässt; was man dort wählt, öffnet sich und bleibt vorne.
 - **Updates** holt sich Gimbo selbst von GitHub, oben rechts erscheint dann „Update“. Fire OS fragt einmal zur
   Bestätigung, Einstellungen und Kacheln bleiben erhalten. Von Hand: *Zahnrad › Updates › Gimbo Launcher*.
+- **Von 2.0.x auf 2.1.0:** Seit 2.1.0 sind alle Apps mit einem neuen, geheimen Schlüssel signiert (der alte lag öffentlich
+  im Repo). Das Update in der App schlägt deshalb einmal fehl. So geht der Umstieg:
+  1. Am Fire TV in Gimbo *Zahnrad › System › Einstellungen sichern*.
+  2. Die Einrichtung (Handy-App oder PC) erneut starten. Sie entfernt die alte Version und installiert neu, aber nur, wenn
+     die Sicherung jünger als ein Tag ist.
+  3. Gimbo holt die Sicherung beim ersten Start von selbst zurück. Anmeldungen bei Jellyfin, Plex und Kodi einmal neu eingeben.
+
+  Die Home-Brücke und die Kachel „Fire TV Stick“ installiert die Einrichtung ebenso neu. Die Handy-App „Gimbo Einrichtung“
+  vorher am Handy deinstallieren, sonst lehnt Android die neue ab.
 - **Fire-TV-Einstellungen** öffnen über *Zahnrad › System › Fire-TV-Einstellungen* oder die Kachel „Einstellungen“ in Alle Apps,
   auch per Alexa.
 - **Uhrzeit falsch?** Gimbo nimmt Zeit und Zeitzone von Fire OS: *Einstellungen › Präferenzen › Zeitzone*.

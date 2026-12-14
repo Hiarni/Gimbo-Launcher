@@ -12,6 +12,7 @@ import java.net.URL
 object Installer {
     const val LAUNCHER = "dev.hiarni.gimbo.launcher"
     const val BRIDGE = "dev.hiarni.gimbo.bridge"
+    const val TILE = "dev.hiarni.gimbo.stick"
     // Ohne GitHub-API (60 Abrufe pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): Die Version steht in
     // der Weiterleitung von …/releases/latest, die Dateien haben im Release feste Namen.
     private const val LATEST = "https://github.com/Hiarni/Gimbo-Launcher/releases/latest"
@@ -147,16 +148,29 @@ object Installer {
     // APK hinüberbringen und installieren. Übertragung: dadb.push bricht an Fire OS 6 bei großen Dateien ab, darum
     // stellt das Handy die Datei kurz im WLAN bereit und der Fernseher holt sie mit seinem eingebauten „toybox nc“.
     // Klappt das nicht (kein nc, anderes Teilnetz), dann doch per push.
-    fun install(tv: Tv, apk: File): Boolean {
+    enum class Result { Ok, Failed, BackupFirst }
+
+    // Seit 2.1.0 neuer Signierschlüssel: eine ältere Installation lässt sich nicht überschreiben, nur entfernen und neu
+    // installieren. Gimbo selbst nur mit frischer Sicherung (die stellt Gimbo beim ersten Start von selbst wieder her).
+    fun install(tv: Tv, apk: File, pkg: String, needsBackup: Boolean = false): Result {
         try {
             if (transferNc(tv, apk)) log("übertragen per nc") else {
                 log("nc klappte nicht, übertrage per push")
                 runCatching { slow(tv) { tv.adb.push(apk, REMOTE) } }
                 // Fire OS 5 hat noch kein toybox (kein wc): Größe unbekannt, dann prüft pm install die Datei selbst
                 val size = remoteSize(tv)
-                if (size != null && size != apk.length()) return false
+                if (size != null && size != apk.length()) return Result.Failed
             }
-            return slow(tv) { tv.adb.shell("pm install -r \"$REMOTE\" 2>&1").allOutput }.contains("Success")
+            fun pm() = slow(tv) { tv.adb.shell("pm install -r \"$REMOTE\" 2>&1").allOutput }
+            val out = pm()
+            if (out.contains("Success")) return Result.Ok
+            if (!out.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE")) return Result.Failed
+            if (needsBackup && sh(tv, "find /sdcard/Download -maxdepth 1 -name 'Gimbo-Launcher-Sicherung*.json' -mmin -1440 2>/dev/null").isBlank()) {
+                return Result.BackupFirst
+            }
+            log("anderer Schlüssel: $pkg entfernen und neu installieren")
+            sh(tv, "pm uninstall $pkg")
+            return if (pm().contains("Success")) Result.Ok else Result.Failed
         } finally {
             runCatching { tv.adb.shell("rm -f \"$REMOTE\"") }
         }
@@ -186,6 +200,8 @@ object Installer {
                 }
             }.apply { start() }
             slow(tv) { tv.adb.shell("rm -f \"$REMOTE\"; toybox nc -w 30 $own ${server.localPort} > \"$REMOTE\"") }
+            // Ohne toybox (Fire OS 5) kehrt der Befehl sofort zurück: nicht 30 s auf accept warten; eine laufende Übertragung bleibt
+            server.close()
             sender.join(60_000)
         }
         remoteSize(tv) == apk.length()
@@ -203,6 +219,7 @@ object Installer {
         if (tv.sdk >= 26) sh(tv, "appops set $p REQUEST_INSTALL_PACKAGES allow")               // Updates aus der App
         else sh(tv, "settings put secure install_non_market_apps 1")
         if (tv.sdk >= 30) sh(tv, "appops set $p MANAGE_EXTERNAL_STORAGE allow")                // Sicherung (Fire OS 8)
+        else if (tv.sdk >= 23) sh(tv, "pm grant $p android.permission.READ_EXTERNAL_STORAGE")   // dasselbe bis Fire OS 7
     }
 
     fun compile(tv: Tv, pkg: String) {

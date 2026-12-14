@@ -452,7 +452,10 @@
   "Scan with your phone": "Scan met je telefoon",
   "The “Gimbo Setup” app finds the TV and does the rest. No Android phone: open the same page on a computer.": "De app ‘Gimbo Setup’ vindt de tv en doet de rest. Geen Android-telefoon: open dezelfde pagina op een computer.",
   "When the TV asks “Allow USB debugging?”: tick “Always allow from this computer”, then OK. Gimbo then restarts and is done.": "Vraagt de tv ‘USB-foutopsporing toestaan?’: vink ‘Altijd toestaan vanaf deze computer’ aan, dan OK. Gimbo start daarna opnieuw en is klaar.",
-  "✓  On": "✓  Aan"
+  "✓  On": "✓  Aan",
+  "Home bridge": "Home-brug",
+  "Paired · OK: forget": "Gekoppeld · OK: vergeten",
+  "Settings restored from the backup": "Instellingen hersteld uit de back-up"
  },
  "wordclock": {
   "prefix": "het is ",

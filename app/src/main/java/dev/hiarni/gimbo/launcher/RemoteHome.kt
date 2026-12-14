@@ -19,6 +19,7 @@ object RemoteHome {
     const val PORT = 47815
     private const val TAG = "GimboRemoteHome"
     private const val KEY_ID = "remote_home_id"
+    private const val KEY_BRIDGE = "remote_home_bridge"
 
     @Volatile private var thread: Thread? = null
     @Volatile private var socket: DatagramSocket? = null
@@ -96,7 +97,7 @@ object RemoteHome {
         when (msg.optString("t")) {
             "discover" -> reply(s, p, JSONObject().put("t", "here").put("id", id).put("name", name(app)).put("model", Build.MODEL))
             "home" -> {
-                if (msg.optString("id") != id) return
+                if (msg.optString("id") != id || !trusted(app, msg.optString("k"))) return
                 reply(s, p, JSONObject().put("t", "ok").put("id", id))
                 // Die Brücke schickt direkt und per Broadcast: dieselbe Nachricht nur einmal ausführen
                 val nonce = msg.optString("n")
@@ -111,6 +112,23 @@ object RemoteHome {
             }
         }
     }
+
+    // Die Kennung verrät die Suchantwort jedem im WLAN: Home nur von der zuerst gekoppelten Brücke (deren eigener
+    // Schlüssel). Brücken bis 1.8 schicken keinen Schlüssel: nur, solange noch keine neuere gekoppelt ist.
+    @Synchronized
+    private fun trusted(context: Context, key: String): Boolean {
+        val prefs = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE)
+        val pinned = prefs.getString(KEY_BRIDGE, null) ?: run {
+            if (key.isNotEmpty()) prefs.edit().putString(KEY_BRIDGE, key).apply()
+            return true
+        }
+        return key == pinned
+    }
+
+    fun paired(context: Context): Boolean = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).contains(KEY_BRIDGE)
+
+    // Neu installierte Brücke (neuer Schlüssel): die alte Kopplung vergessen, die nächste Brücke koppelt sich selbst
+    fun forget(context: Context) = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).edit().remove(KEY_BRIDGE).apply()
 
     private fun reply(s: DatagramSocket, to: DatagramPacket, body: JSONObject) {
         val data = body.put("app", "gimbo").toString().toByteArray(Charsets.UTF_8)

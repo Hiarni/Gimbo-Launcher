@@ -233,11 +233,16 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
         val installed = Installer.installedVersion(tv, Installer.LAUNCHER)
         if (installed != null && !Installer.isNewer(version, installed)) {
             mark(tv.ip, 0, StepState.Done, Str.alreadyCurrent)
-        } else if (Installer.install(tv, apk)) {
-            mark(tv.ip, 0, StepState.Done, "v$version")
-        } else {
-            mark(tv.ip, 0, StepState.Failed, Str.installFailed)
-            return false
+        } else when (Installer.install(tv, apk, Installer.LAUNCHER, needsBackup = true)) {
+            Installer.Result.Ok -> mark(tv.ip, 0, StepState.Done, "v$version")
+            Installer.Result.BackupFirst -> {
+                mark(tv.ip, 0, StepState.Failed, Str.backupFirst)
+                return false
+            }
+            Installer.Result.Failed -> {
+                mark(tv.ip, 0, StepState.Failed, Str.installFailed)
+                return false
+            }
         }
         mark(tv.ip, 1, StepState.Running)
         Installer.grantLauncher(tv)
@@ -255,7 +260,7 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
 
     private fun setUpBridge(tv: Installer.Tv, bridge: File, tile: File?): Boolean {
         mark(tv.ip, 0, StepState.Running)
-        if (!Installer.install(tv, bridge)) {
+        if (Installer.install(tv, bridge, Installer.BRIDGE) != Installer.Result.Ok) {
             mark(tv.ip, 0, StepState.Failed, Str.installFailed)
             return false
         }
@@ -264,7 +269,7 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
         Installer.setupBridge(tv)
         mark(tv.ip, 1, StepState.Done)
         mark(tv.ip, 2, StepState.Running)
-        val tileOk = tile != null && Installer.install(tv, tile)
+        val tileOk = tile != null && Installer.install(tv, tile, Installer.TILE) == Installer.Result.Ok
         mark(tv.ip, 2, if (tileOk) StepState.Done else StepState.Failed)
         Installer.openBridge(tv)
         val checks = Installer.verifyBridge(tv)

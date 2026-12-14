@@ -119,6 +119,15 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
   Gimbo shows an overlay that works just the same; whatever you pick there opens and stays in front.
 - **Updates** come from GitHub by themselves, "Update" then appears at the top right. Fire OS asks once to confirm,
   settings and tiles are kept. By hand: *Gear › Updates › Gimbo Launcher*.
+- **From 2.0.x to 2.1.0:** Since 2.1.0 all apps are signed with a new, secret key (the old one was public in the repo).
+  The in-app update therefore fails once. To switch:
+  1. On the Fire TV in Gimbo: *Gear › System › Back up settings*.
+  2. Run the setup (phone app or computer) again. It removes the old version and installs again, but only if the backup is
+     less than a day old.
+  3. Gimbo restores the backup by itself on first start. Enter the Jellyfin, Plex and Kodi logins once more.
+
+  The setup reinstalls the Home bridge and the "Fire TV Stick" tile the same way. Uninstall the "Gimbo Setup" phone app on
+  the phone first, otherwise Android refuses the new one.
 - **Fire TV settings** open via *Gear › System › Fire TV settings* or the "Settings" tile in All apps, also via Alexa.
 - **Wrong time?** Gimbo uses time and time zone from Fire OS: *Settings › Preferences › Time zone*.
 

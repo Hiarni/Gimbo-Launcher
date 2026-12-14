@@ -452,7 +452,10 @@
   "Scan with your phone": "Scannez avec votre téléphone",
   "The “Gimbo Setup” app finds the TV and does the rest. No Android phone: open the same page on a computer.": "L'appli « Gimbo Setup » trouve le téléviseur et fait le reste. Sans téléphone Android : ouvrez la même page sur un PC.",
   "When the TV asks “Allow USB debugging?”: tick “Always allow from this computer”, then OK. Gimbo then restarts and is done.": "Quand le téléviseur demande « Autoriser le débogage USB ? » : cochez « Toujours autoriser cet ordinateur », puis OK. Gimbo redémarre et c'est prêt.",
-  "✓  On": "✓  Activé"
+  "✓  On": "✓  Activé",
+  "Home bridge": "Pont d’accueil",
+  "Paired · OK: forget": "Associé · OK : oublier",
+  "Settings restored from the backup": "Réglages restaurés depuis la sauvegarde"
  },
  "wordclock": {
   "prefix": "il est ",

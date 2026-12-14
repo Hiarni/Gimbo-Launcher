@@ -133,6 +133,12 @@ class MainActivity : ComponentActivity() {
         config = TileStore.load(this)
         // Verwaiste Bilddateien (ersetzte Bilder, Rücksicherung) aufräumen
         if (TileStore.loadedFromStore) config.let { c -> lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { TileImages.sweep(applicationContext, c) } }
+        // Frisch installiert (z. B. beim Schlüsselwechsel 2.1.0 neu eingerichtet): vorhandene Sicherung von selbst zurückholen
+        if (TileStore.fresh) lifecycleScope.launch {
+            val restored = withContext(Dispatchers.IO) { Backup.import(this@MainActivity) } ?: return@launch
+            applyConfig(restored)
+            toast(tr("Einstellungen aus der Sicherung wiederhergestellt", "Settings restored from the backup"))
+        }
         Shelves.restore(this)
         Updater.restore(this)
         refresh()

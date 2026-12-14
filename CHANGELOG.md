@@ -12,6 +12,31 @@
 
 </div>
 
+## 2.1.0
+
+- Neuer, geheimer Signierschlüssel (der alte lag öffentlich im Repo): Gimbo, Home-Brücke, Stick-Kachel und Handy-App einmal neu installieren. Vorher in Gimbo „Zahnrad › System › Einstellungen sichern“, dann die Einrichtung erneut starten (siehe README)
+- Nach einer Neuinstallation holt Gimbo eine vorhandene Sicherung beim ersten Start von selbst zurück
+- Der Stick nimmt Home nur noch von der eigenen Home-Brücke an (koppelt sich mit der ersten, vergessen unter „Einrichtung prüfen“)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-9.svg" alt="9 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Titelbilder und Karten laden nicht mehr alle 5 Minuten grundlos neu, wenn ein einzelnes Bild dauerhaft fehlt |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Wechsel zur GitHub-Version: Wird Gimbo während der Rückfrage beendet, installiert es die schon geladene Datei trotzdem |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Ein gemeinsamer, getesteter Versionsvergleich für Gimbo und die anderen Apps |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Bewegte Hintergründe bauen ihre Farbverläufe nicht mehr in jedem Bild neu (weniger Speicherdruck auf schwachen Sticks) |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Das große Titelbild wird nach dem Verlassen der Reihe freigegeben (bis 8 MB weniger Speicher) |
+| <picture><img src="https://img.shields.io/badge/HDMI-EF4444?style=flat-square" alt="HDMI"></picture> | Der HDMI-Knopf erscheint auch, wenn der Fernseher seine Eingänge erst spät meldet |
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Skripte und Handy-App erkennen den alten Schlüssel und installieren nur mit frischer Sicherung neu |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Fire OS 5: Die Installation wartet nicht mehr 30 Sekunden umsonst |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Weniger Arbeit beim Navigieren, Release-Bau mit fest angehefteten GitHub-Bausteinen, aufgeräumter Code |
+
+</details>
+
 ## 2.0.8
 
 - Hintergründe bewegen sich beim Bedienen ruhig weiter, statt bei jedem Tastendruck kurz stehenzubleiben
