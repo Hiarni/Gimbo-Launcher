@@ -42,16 +42,20 @@ object RecentApps {
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return@withContext null
         val now = System.currentTimeMillis()
         val last = HashMap<String, Long>()
-        runCatching {
-            val events = usm.queryEvents(now - DAYS * 86_400_000L, now)
-            val e = UsageEvents.Event()
-            while (events.hasNextEvent()) {
-                events.getNextEvent(e)
-                @Suppress("DEPRECATION")
-                val foreground = e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
-                    (Build.VERSION.SDK_INT >= 29 && e.eventType == UsageEvents.Event.ACTIVITY_RESUMED)
-                if (foreground && e.timeStamp > (last[e.packageName] ?: 0L)) last[e.packageName] = e.timeStamp
+        // Erst zwei Tage: das System liest je Tag eine Datei, 14 Tage nur, wenn sonst zu wenige Apps zusammenkommen
+        for (days in intArrayOf(2, DAYS)) {
+            runCatching {
+                val events = usm.queryEvents(now - days * 86_400_000L, now)
+                val e = UsageEvents.Event()
+                while (events.hasNextEvent()) {
+                    events.getNextEvent(e)
+                    @Suppress("DEPRECATION")
+                    val foreground = e.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
+                        (Build.VERSION.SDK_INT >= 29 && e.eventType == UsageEvents.Event.ACTIVITY_RESUMED)
+                    if (foreground && e.timeStamp > (last[e.packageName] ?: 0L)) last[e.packageName] = e.timeStamp
+                }
             }
+            if (last.keys.count { it != context.packageName && it !in hidden } >= limit) break
         }
         if (last.isEmpty()) {
             runCatching {

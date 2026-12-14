@@ -41,8 +41,6 @@ object Setup {
     // Nur für die README-Aufnahme: dort meldet die Testumgebung alle Rechte als vorhanden, gezeigt wird aber die Anleitung
     internal var shotNotReady = false
 
-    fun complete(context: Context): Boolean = homeReady(context)
-
     fun adbOn(context: Context): Boolean =
         runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)
 

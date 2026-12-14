@@ -226,8 +226,9 @@ object Updater {
         .filter { it.startsWith("- ") }
         .map { line ->
             val text = line.removePrefix("- ")
-            val parts = text.split(" · ")
-            if (parts.size == 2) (if (I18n.code == "de") parts[0] else parts[1]) else text
+            // Am letzten Trenner: ein deutscher Punkt darf selbst „·“ enthalten (z. B. „S1 · F2“), der englische nicht
+            val cut = text.lastIndexOf(" · ")
+            if (cut < 0) text else if (I18n.code == "de") text.substring(0, cut) else text.substring(cut + 3)
         }
 }
 

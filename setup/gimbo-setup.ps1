@@ -223,7 +223,8 @@ function Get-ReleaseApk($name) {
 # Gimbo selbst nur mit frischer Sicherung (Einstellungen, Kacheln); die stellt Gimbo beim ersten Start von selbst wieder her.
 # Sicherung jünger als ein Tag? Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
 # shortcut: ohne stat wird auch eine alte Sicherung genommen, erst ändern, wenn das bei Fire OS 5 stört
-$BackupCheck = 'for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "$f" ] || continue; t=$(stat -c %Y "$f" 2>/dev/null) || { echo ok; break; }; [ $(( $(date +%s) - t )) -lt 86400 ] && echo ok; done'
+# IFS leer: PowerShell 5.1 entfernt die Anführungszeichen um $f, so zerfällt „Sicherung (1).json“ trotzdem nicht
+$BackupCheck = 'IFS=; for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "$f" ] || continue; t=$(stat -c %Y "$f" 2>/dev/null) || { echo ok; break; }; [ $(( $(date +%s) - t )) -lt 86400 ] && echo ok; done'
 function Install-Apk($apk, $pkg, [switch]$NeedsBackup) {
     $r = (A install -r $apk) -join ' '
     if ($r -notmatch 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') { return $r }

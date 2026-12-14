@@ -225,27 +225,29 @@ object Installer {
 
     fun sh(tv: Tv, cmd: String): String = runCatching { tv.adb.shell(cmd).allOutput }.getOrDefault("")
 
+    // Befehl ausführen; false nur, wenn die Verbindung dabei abriss (ob die Freigabe greift, prüfen die Checks am Ende)
+    private fun run(tv: Tv, cmd: String): Boolean = runCatching { tv.adb.shell(cmd) }.isSuccess
+
     // Freigaben wie im Einrichtungsskript, je nach Fire-OS-Version
-    fun grantLauncher(tv: Tv) {
+    fun grantLauncher(tv: Tv): Boolean {
         val p = LAUNCHER
-        sh(tv, "pm grant $p android.permission.READ_LOGS")                                    // Home-Taste erkennen
-        if (tv.sdk >= 23) sh(tv, "appops set $p SYSTEM_ALERT_WINDOW allow")                    // Einblendung nach Home
-        sh(tv, "appops set $p GET_USAGE_STATS allow")                                          // „Zuletzt genutzt“
-        sh(tv, "pm grant $p android.permission.WRITE_SECURE_SETTINGS")                         // Bildschirmschoner
-        if (tv.sdk >= 26) sh(tv, "appops set $p REQUEST_INSTALL_PACKAGES allow")               // Updates aus der App
-        else sh(tv, "settings put secure install_non_market_apps 1")
-        if (tv.sdk >= 30) sh(tv, "appops set $p MANAGE_EXTERNAL_STORAGE allow")                // Sicherung (Fire OS 8)
-        else if (tv.sdk >= 23) sh(tv, "pm grant $p android.permission.READ_EXTERNAL_STORAGE")   // dasselbe bis Fire OS 7
+        return listOfNotNull(
+            "pm grant $p android.permission.READ_LOGS",                                        // Home-Taste erkennen
+            if (tv.sdk >= 23) "appops set $p SYSTEM_ALERT_WINDOW allow" else null,              // Einblendung nach Home
+            "appops set $p GET_USAGE_STATS allow",                                             // „Zuletzt genutzt“
+            "pm grant $p android.permission.WRITE_SECURE_SETTINGS",                            // Bildschirmschoner
+            if (tv.sdk >= 26) "appops set $p REQUEST_INSTALL_PACKAGES allow"                    // Updates aus der App
+            else "settings put secure install_non_market_apps 1",
+            if (tv.sdk >= 30) "appops set $p MANAGE_EXTERNAL_STORAGE allow"                     // Sicherung (Fire OS 8)
+            else if (tv.sdk >= 23) "pm grant $p android.permission.READ_EXTERNAL_STORAGE" else null,  // dasselbe bis Fire OS 7
+        ).map { run(tv, it) }.all { it }
     }
 
-    fun compile(tv: Tv, pkg: String) {
-        if (tv.sdk >= 24) slow(tv) { sh(tv, "cmd package compile -m speed -f $pkg") }
-    }
+    fun compile(tv: Tv, pkg: String): Boolean =
+        tv.sdk < 24 || slow(tv) { run(tv, "cmd package compile -m speed -f $pkg") }
 
-    fun startLauncher(tv: Tv) {
-        sh(tv, "am force-stop $LAUNCHER")
-        sh(tv, "am start -n $LAUNCHER/.MainActivity")
-    }
+    fun startLauncher(tv: Tv): Boolean =
+        run(tv, "am force-stop $LAUNCHER") && run(tv, "am start -n $LAUNCHER/.MainActivity")
 
     private fun hasLogs(tv: Tv, pkg: String): Boolean {
         val d = sh(tv, "dumpsys package $pkg")
@@ -260,8 +262,8 @@ object Installer {
         if (tv.sdk >= 26) add(Check(Str.updates, op("REQUEST_INSTALL_PACKAGES")))
     }
 
-    fun setupBridge(tv: Tv) {
-        sh(tv, "pm grant $BRIDGE android.permission.READ_LOGS")
+    fun setupBridge(tv: Tv): Boolean {
+        if (!run(tv, "pm grant $BRIDGE android.permission.READ_LOGS")) return false
         val svc = "$BRIDGE/$BRIDGE.BridgeService"
         val cur = sh(tv, "settings get secure enabled_accessibility_services").trim()
         val new = when {
@@ -269,8 +271,8 @@ object Installer {
             svc in cur -> cur
             else -> "$cur:$svc"
         }
-        sh(tv, "settings put secure enabled_accessibility_services '$new'")
-        sh(tv, "settings put secure accessibility_enabled 1")
+        return run(tv, "settings put secure enabled_accessibility_services '$new'") &&
+            run(tv, "settings put secure accessibility_enabled 1")
     }
 
     fun verifyBridge(tv: Tv): List<Check> = listOf(

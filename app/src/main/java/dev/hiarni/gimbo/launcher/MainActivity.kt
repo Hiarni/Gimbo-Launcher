@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
                     }
                     if (config.autoUpdate && online && Updater.dueForCheck(this@MainActivity)) Updater.check(this@MainActivity)
                     if (config.appUpdatesAuto && online && AppUpdates.dueForCheck(this@MainActivity)) AppUpdates.check(this@MainActivity)
-                    delay(if (weather == null) 2 * 60_000L else 5 * 60_000L)
+                    delay(if (config.weatherEnabled && weather == null) 2 * 60_000L else 5 * 60_000L)
                 }
             }
         }

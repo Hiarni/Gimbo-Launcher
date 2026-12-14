@@ -12,6 +12,29 @@
 
 </div>
 
+## 2.1.3
+
+- The Windows setup also finds the backup when its name contains a space (“Sicherung (1).json”) and no longer gets stuck on “back up first” when switching to the new key
+- The Home bridge only sends its key to the stick that has just answered itself, never to an old address (Home bridge 1.11)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Kodi-14B8A6?style=flat-square" alt="Kodi"></picture> | After a password change, Gimbo signs out of Kodi and tells you, instead of showing the old row forever |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | An IPv6 address without square brackets (e.g. fd00::5) now also works for Jellyfin and Emby |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | With the weather turned off, Gimbo only asks the media servers every 5 minutes instead of every 2 |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | “Recently used” usually reads only two days of history instead of fourteen |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | If an update note itself contains a “·”, the dialog still shows only your language |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | A step where the connection drops is marked red instead of green |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Downloaded files are deleted again after a cancel or an error too |
+| <picture><img src="https://img.shields.io/badge/Small_fixes-64748B?style=flat-square" alt="Small fixes"></picture> | A release only appears when all tests pass; new tests for server addresses, weather hours and update notes |
+
+</details>
+
 ## 2.1.2
 
 - The Home bridge finds the stick again on its own after Gimbo is reinstalled (Home bridge 1.10)

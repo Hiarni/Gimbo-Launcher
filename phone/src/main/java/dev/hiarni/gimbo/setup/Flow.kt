@@ -146,7 +146,12 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
             edit { it.copy(phase = Phase.Failed, message = Str.noFireTv) }
             return
         }
-        setUp(plan)
+        // Platz auf dem Handy freigeben, auch nach Abbruch oder Fehler
+        try {
+            setUp(plan)
+        } finally {
+            context.cacheDir.listFiles { f -> f.name.endsWith(".apk") || f.name.endsWith(".part") }?.forEach { it.delete() }
+        }
     }
 
     private suspend fun authorize(ip: String) {
@@ -213,8 +218,6 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
         closeAll()
         ensureActive()
         edit { it.copy(phase = Phase.Done) }
-        // Platz auf dem Handy freigeben
-        context.cacheDir.listFiles { f -> f.name.endsWith(".apk") || f.name.endsWith(".part") }?.forEach { it.delete() }
     }
 
     private fun stepsFor(tv: Installer.Tv): List<Step> = if (tv.kind == Installer.Kind.Launcher) {
@@ -245,14 +248,11 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
             }
         }
         mark(tv.ip, 1, StepState.Running)
-        Installer.grantLauncher(tv)
-        mark(tv.ip, 1, StepState.Done)
+        mark(tv.ip, 1, if (Installer.grantLauncher(tv)) StepState.Done else StepState.Failed)
         mark(tv.ip, 2, StepState.Running)
-        Installer.compile(tv, Installer.LAUNCHER)
-        mark(tv.ip, 2, StepState.Done)
+        mark(tv.ip, 2, if (Installer.compile(tv, Installer.LAUNCHER)) StepState.Done else StepState.Failed)
         mark(tv.ip, 3, StepState.Running)
-        Installer.startLauncher(tv)
-        mark(tv.ip, 3, StepState.Done)
+        mark(tv.ip, 3, if (Installer.startLauncher(tv)) StepState.Done else StepState.Failed)
         val checks = Installer.verifyLauncher(tv)
         update(tv.ip) { it.copy(checks = checks) }
         return checks.all { it.ok }
@@ -266,8 +266,7 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
         }
         mark(tv.ip, 0, StepState.Done)
         mark(tv.ip, 1, StepState.Running)
-        Installer.setupBridge(tv)
-        mark(tv.ip, 1, StepState.Done)
+        mark(tv.ip, 1, if (Installer.setupBridge(tv)) StepState.Done else StepState.Failed)
         mark(tv.ip, 2, StepState.Running)
         val tileOk = tile != null && Installer.install(tv, tile, Installer.TILE) == Installer.Result.Ok
         mark(tv.ip, 2, if (tileOk) StepState.Done else StepState.Failed)

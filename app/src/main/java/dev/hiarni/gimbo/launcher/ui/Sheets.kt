@@ -695,7 +695,7 @@ fun SettingsSheet(
             tr("Einrichtung prüfen", "Check setup"),
             value = when {
                 remember { dev.hiarni.gimbo.launcher.Storage.summary().freeBytes < dev.hiarni.gimbo.launcher.Storage.LOW_BYTES } -> tr("Speicher knapp", "Storage low")
-                remember { dev.hiarni.gimbo.launcher.Setup.complete(context) } -> tr("Vollständig", "Complete")
+                remember { dev.hiarni.gimbo.launcher.Setup.homeReady(context) } -> tr("Vollständig", "Complete")
                 else -> tr("Unvollständig", "Incomplete")
             },
             onClick = onSetup,

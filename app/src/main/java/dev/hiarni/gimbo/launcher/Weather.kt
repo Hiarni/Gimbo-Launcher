@@ -238,7 +238,7 @@ object WeatherRepository {
         }
     }
 
-    private fun parse(body: String, time: Long, id: String): Weather {
+    internal fun parse(body: String, time: Long, id: String): Weather {
         val root = JSONObject(body)
         val current = root.getJSONObject("current")
         val daily = root.getJSONObject("daily")

@@ -1,0 +1,55 @@
+package dev.hiarni.gimbo.launcher
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+// Zerlegen von Eingaben und Serverantworten: kleine Funktionen, die bei einem Umbau leicht unbemerkt brechen
+class ParserTest {
+    @Test
+    fun jellyfinAddress() {
+        assertEquals("http://192.168.1.5:8096", Jellyfin.normalize("192.168.1.5"))
+        assertEquals("http://host:8096/jf", Jellyfin.normalize("host/jf/"))
+        assertEquals("http://host:9000", Jellyfin.normalize(" host:9000 "))
+        assertEquals("http://h:1", Jellyfin.normalize("Http://h:1"))
+        assertEquals("https://jf.example.org", Jellyfin.normalize("https://jf.example.org"))
+        assertEquals("http://[fd00::5]:8096", Jellyfin.normalize("[fd00::5]"))
+        assertEquals("http://[fd00::5]:8920", Jellyfin.normalize("[fd00::5]:8920"))
+        assertEquals("http://[fd00::5]:8096/jf", Jellyfin.normalize("fd00::5/jf"))
+    }
+
+    @Test
+    fun kodiAddress() {
+        assertEquals("192.168.1.5" to 8080, Kodi.parseHost("http://192.168.1.5:8080/"))
+        assertEquals("192.168.1.5" to null, Kodi.parseHost("192.168.1.5"))
+        assertEquals("[fd00::5]" to null, Kodi.parseHost("fd00::5"))
+        assertEquals("[fd00::5]" to 8080, Kodi.parseHost("[fd00::5]:8080"))
+    }
+
+    @Test
+    fun updateNotesPickLanguage() {
+        val info = UpdateInfo("9.9.9", "", 0, "Text\n<!--\n- Folge S1 · F2 neu · Episode S1E2 new\n- Nur ein Text\n-->")
+        try {
+            I18n.apply(AppLanguage.Deutsch)
+            assertEquals(listOf("Folge S1 · F2 neu", "Nur ein Text"), Updater.notesFor(info))
+            I18n.apply(AppLanguage.English)
+            assertEquals(listOf("Episode S1E2 new", "Nur ein Text"), Updater.notesFor(info))
+        } finally {
+            I18n.apply(AppLanguage.System)
+        }
+    }
+
+    // Nacht der Zeitumstellung in Wien: auf 01:00 folgt 03:00; beide Stunden müssen genau eine Stunde auseinander liegen
+    @Test
+    fun weatherHoursAcrossClockChange() {
+        val body = """
+            {"timezone":"Europe/Vienna","utc_offset_seconds":7200,
+             "current":{"temperature_2m":5,"weather_code":3,"is_day":0},
+             "daily":{"time":["2026-03-29"],"weather_code":[3],"temperature_2m_max":[9],"temperature_2m_min":[1]},
+             "hourly":{"time":["2026-03-29T01:00","2026-03-29T03:00"],"temperature_2m":[4,3],"weather_code":[3,3]}}
+        """.trimIndent()
+        val hours = WeatherRepository.parse(body, 0L, "test").allHours
+        assertEquals(1774742400000L, hours[0].time)   // 2026-03-29 00:00 UTC = 01:00 Winterzeit
+        assertEquals(1774742400000L + 3_600_000L, hours[1].time)   // 01:00 UTC = 03:00 Sommerzeit
+        assertEquals("3", hours[1].label)
+    }
+}

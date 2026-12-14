@@ -12,6 +12,29 @@
 
 </div>
 
+## 2.1.3
+
+- Die Einrichtung unter Windows erkennt die Sicherung auch, wenn ihr Name ein Leerzeichen hat („Sicherung (1).json“), und bleibt beim Umstieg auf den neuen Schlüssel nicht mehr bei „erst sichern“ hängen
+- Die Home-Brücke schickt ihren Schlüssel nur noch an den Stick, der gerade selbst geantwortet hat, nie an eine alte Adresse (Home-Brücke 1.11)
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Kodi-14B8A6?style=flat-square" alt="Kodi"></picture> | Nach einer Passwortänderung meldet Gimbo die Kodi-Anmeldung ab und sagt Bescheid, statt die alte Reihe für immer zu zeigen |
+| <picture><img src="https://img.shields.io/badge/Jellyfin-8B5CF6?style=flat-square" alt="Jellyfin"></picture> | Eine IPv6-Adresse ohne eckige Klammern (z. B. fd00::5) funktioniert jetzt auch bei Jellyfin und Emby |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Ist das Wetter ausgeschaltet, fragt Gimbo die Medienserver nur noch alle 5 statt alle 2 Minuten ab |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | „Zuletzt benutzt“ liest meist nur noch zwei Tage Verlauf statt vierzehn |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Enthält ein Update-Hinweis selbst ein „·“, zeigt der Dialog trotzdem nur die eigene Sprache |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Ein Schritt, bei dem die Verbindung abreißt, wird rot statt grün abgehakt |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Heruntergeladene Dateien werden auch nach Abbruch oder Fehler wieder gelöscht |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Ein Release erscheint nur noch, wenn alle Tests bestehen; neue Tests für Serveradressen, Wetterstunden und Update-Hinweise |
+
+</details>
+
 ## 2.1.2
 
 - Die Home-Brücke findet den Stick nach einer Neuinstallation von Gimbo von selbst wieder (Home-Brücke 1.10)

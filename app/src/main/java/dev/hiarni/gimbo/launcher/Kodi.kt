@@ -26,16 +26,9 @@ object Kodi {
     private val packages = listOf("org.xbmc.kodi", "org.xbmc.kodi.beta")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun account(context: Context): KodiAccount? {
-        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!p.getBoolean("connected", false)) return null
-        return KodiAccount(
-            p.getString("host", "127.0.0.1") ?: "127.0.0.1",
-            p.getInt("port", 8080),
-            p.getString("user", "kodi") ?: "",
-            p.getString("password", "") ?: "",
-        ).also { MediaImages.authorize(it.base, it.auth) }
-    }
+    fun account(context: Context): KodiAccount? =
+        if (!context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("connected", false)) null
+        else draft(context).also { MediaImages.authorize(it.base, it.auth) }
 
     fun draft(context: Context): KodiAccount {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -99,6 +92,11 @@ object Kodi {
             JSONObject().put("filter", filter).put("sort", sort).put("limits", limits)
                 .put("properties", JSONArray(listOf("title", "resume", "art", "lastplayed", "runtime"))),
         )
+        // Passwort geändert: abmelden (wie Jellyfin, Plex), sonst bliebe die alte Reihe ohne Hinweis stehen
+        if (movies.first == 401) {
+            signOut(context)
+            return@withContext emptyList()
+        }
         if (movies.first != 200 || movies.second?.has("result") != true) return@withContext null
         val episodes = rpc(
             account, "VideoLibrary.GetEpisodes",

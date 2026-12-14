@@ -27,6 +27,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
+      # Ein gebrochener Test (Home-Kopplung, Versionsvergleich, Adressen) hält das Release auf; die Screenshots nicht,
+      # die prüft der eigene Lauf. Vor dem Schlüssel-Schritt, damit Gradle hier ohne Passwort konfiguriert.
+      - name: Tests
+        run: ./gradlew :app:testDebugUnitTest --tests '*Test' :phone:testDebugUnitTest --tests '*Test' --no-daemon
+
       # Signierschlüssel aus den Secrets (nicht im Repo); fehlt er (z. B. Dependabot), baut Gradle mit dem Debug-Schlüssel
       - name: Schlüssel
         env:

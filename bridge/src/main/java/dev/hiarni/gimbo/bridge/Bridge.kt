@@ -147,32 +147,41 @@ object Bridge {
         return p.getString("key", null) ?: UUID.randomUUID().toString().also { p.edit().putString("key", it).apply() }
     }
 
-    // Home an den gekoppelten Stick: mit Schlüssel nur direkt an die letzte Adresse; per Broadcast (neue Adresse) nur
-    // ein daraus berechneter Einmal-Wert, damit niemand im WLAN den Schlüssel mitliest
+    // Home an den gekoppelten Stick: überall nur ein aus dem Schlüssel berechneter Einmal-Wert, damit niemand im WLAN
+    // den Schlüssel mitliest. Den Schlüssel selbst bekommt nur ein ungekoppelter Stick (erster Kontakt, Gimbo neu
+    // installiert), und nur an die Adresse, unter der er eben selbst geantwortet hat: eine alte Adresse kann inzwischen
+    // einem anderen Gerät gehören.
     fun sendHome(context: Context, waitMs: Long = 600, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         val cfg = config(app)
         val target = cfg.targetId ?: return done?.invoke(false) ?: Unit
         sender.execute {
             val key = key(app)
-            val nonce = UUID.randomUUID().toString()
-            val wide = JSONObject().put("app", "gimbo").put("t", "home").put("id", target).put("n", nonce).put("h", sign(key, nonce))
-            val direct = JSONObject(wide.toString()).put("k", key)
-            val replies = exchange(wide, listOfNotNull(cfg.targetIp), waitMs = waitMs, stopOnFirst = true, directBody = direct)
-            val ok = replies.firstOrNull { it.first.optString("t") == "ok" && it.first.optString("id") == target }
-            if (ok != null && ok.second != cfg.targetIp) setTargetIp(app, ok.second)
+            fun home(): JSONObject = UUID.randomUUID().toString().let { n ->
+                JSONObject().put("app", "gimbo").put("t", "home").put("id", target).put("n", n).put("h", sign(key, n))
+            }
+            fun ok(replies: List<Pair<JSONObject, String>>) =
+                replies.firstOrNull { it.first.optString("t") == "ok" && it.first.optString("id") == target }
+            var ok = ok(exchange(home(), listOfNotNull(cfg.targetIp), waitMs = waitMs, stopOnFirst = true))
+            if (ok == null) {
+                val stick = locate(app, cfg)
+                if (stick?.id == target) {
+                    ok = ok(exchange(home().put("k", key), listOf(stick.ip), waitMs = waitMs, stopOnFirst = true, broadcast = false))
+                }
+            }
+            if (ok != null && ok.second != config(app).targetIp) setTargetIp(app, ok.second)
             done?.invoke(ok != null)
-            if (ok == null) relocate(app, cfg)
         }
     }
 
-    // Gimbo neu installiert oder zurückgesetzt: neue Kennung, gleicher Gerätename. Ist die alte Kennung nicht mehr im Netz,
-    // aber genau ein Gerät mit dem gewählten Namen, das übernehmen (der nächste Home-Druck koppelt es dann)
-    private fun relocate(context: Context, cfg: Config) {
-        val name = cfg.targetName ?: return
-        val found = discover()
-        if (found.any { it.id == cfg.targetId }) return
-        found.singleOrNull { it.name == name }?.let { setTarget(context, it) }
+    // Den gewählten Stick im Netz suchen. Gimbo neu installiert oder zurückgesetzt: neue Kennung, gleicher Gerätename.
+    // Ist die alte Kennung nicht mehr da, aber genau ein Gerät mit dem gewählten Namen, das übernehmen (der nächste
+    // Home-Druck koppelt es dann).
+    private fun locate(context: Context, cfg: Config): Device? {
+        val found = discover(waitMs = 800)
+        found.firstOrNull { it.id == cfg.targetId }?.let { return it }
+        val name = cfg.targetName ?: return null
+        return found.singleOrNull { it.name == name }?.also { setTarget(context, it) }
     }
 
     // Gleiche Rechnung wie RemoteHome.sign in Gimbo
@@ -183,27 +192,26 @@ object Bridge {
         }
 
     // Gimbo-Geräte im Netz suchen
-    fun discover(): List<Device> {
+    fun discover(waitMs: Long = 1_500): List<Device> {
         val body = JSONObject().put("app", "gimbo").put("t", "discover")
-        return exchange(body, emptyList(), waitMs = 1_500, stopOnFirst = false)
+        return exchange(body, emptyList(), waitMs = waitMs, stopOnFirst = false)
             .filter { it.first.optString("t") == "here" && it.first.optString("id").isNotEmpty() }
             .map { (o, ip) -> Device(o.optString("id"), o.optString("name").ifBlank { o.optString("model") }, o.optString("model"), ip) }
             .distinctBy { it.id }
     }
 
-    // directBody: was an die direkten Adressen geht (sonst dasselbe wie per Broadcast)
+    // An die direkten Adressen und (broadcast) an alle im Netz senden, Antworten sammeln
     private fun exchange(
-        body: JSONObject, direct: List<String>, waitMs: Long, stopOnFirst: Boolean, directBody: JSONObject = body,
+        body: JSONObject, direct: List<String>, waitMs: Long, stopOnFirst: Boolean, broadcast: Boolean = true,
     ): List<Pair<JSONObject, String>> {
-        val wide = body.toString().toByteArray(Charsets.UTF_8)
-        val near = directBody.toString().toByteArray(Charsets.UTF_8)
+        val bytes = body.toString().toByteArray(Charsets.UTF_8)
         val result = ArrayList<Pair<JSONObject, String>>()
         runCatching {
             DatagramSocket().use { s ->
                 s.broadcast = true
                 val own = direct.mapNotNull { runCatching { InetAddress.getByName(it) }.getOrNull() }.distinct()
-                own.forEach { addr -> runCatching { s.send(DatagramPacket(near, near.size, addr, PORT)) } }
-                (broadcasts().distinct() - own.toSet()).forEach { addr -> runCatching { s.send(DatagramPacket(wide, wide.size, addr, PORT)) } }
+                val wide = if (broadcast) broadcasts().distinct() - own.toSet() else emptyList()
+                (own + wide).forEach { addr -> runCatching { s.send(DatagramPacket(bytes, bytes.size, addr, PORT)) } }
                 val end = SystemClock.uptimeMillis() + waitMs
                 val buf = ByteArray(2048)
                 while (true) {

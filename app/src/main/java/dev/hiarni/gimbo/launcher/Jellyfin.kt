@@ -146,6 +146,10 @@ open class MediaServerClient(
         // „Http://…“ von einer Tastatur mit großem Anfangsbuchstaben gilt auch als angegebenes Schema
         val explicit = a.startsWith("http://", ignoreCase = true) || a.startsWith("https://", ignoreCase = true)
         if (explicit) a = a.substringBefore("://").lowercase() + "://" + a.substringAfter("://")
+        // Nackte IPv6-Adresse („fd00::5“) in Klammern setzen, wie bei Kodi
+        if (!explicit && !a.startsWith("[") && a.substringBefore('/').count { it == ':' } > 1) {
+            a = "[" + a.substringBefore('/') + "]" + a.substring(a.substringBefore('/').length)
+        }
         if (!explicit) a = "http://$a"
         val hostPart = a.substringAfter("://")
         // IPv6 in Klammern („[fd00::5]“): ein Port steht erst hinter der schließenden Klammer
@@ -313,10 +317,9 @@ open class MediaServerClient(
         val id = o.getString("Id")
         val type = o.optString("Type")
         val imageTags = o.optJSONObject("ImageTags")
-        val key = if (source == Source.Emby) "&api_key=$token" else ""
-        fun img(itemId: String, kind: String, tag: String?, width: Int) =
-            "$server/Items/$itemId/Images/$kind?fillWidth=$width&maxWidth=$width&quality=85" + (tag?.let { "&tag=$it" } ?: "") + key
-        fun logo(itemId: String, tag: String) = "$server/Items/$itemId/Images/Logo?maxWidth=600&format=Png&tag=$tag$key"
+        val urls = ImageUrls(server, if (source == Source.Emby) "&api_key=$token" else "")
+        val img = urls::img
+        val logo = urls::logo
         val primary = imageTags?.optString("Primary")?.takeIf { it.isNotEmpty() }
         val thumbTag = imageTags?.optString("Thumb")?.takeIf { it.isNotEmpty() }
         val backdropTag = o.optJSONArray("BackdropImageTags")?.optString(0)?.takeIf { it.isNotEmpty() }
@@ -397,11 +400,9 @@ open class MediaServerClient(
 
         val imageTags = o.optJSONObject("ImageTags")
         val backdrops = o.optJSONArray("BackdropImageTags")
-        val key = if (source == Source.Emby) "&api_key=$token" else ""
-        fun img(itemId: String, type: String, tag: String?, width: Int) =
-            "$server/Items/$itemId/Images/$type?fillWidth=$width&maxWidth=$width&quality=85" + (tag?.let { "&tag=$it" } ?: "") + key
-        // Logos als PNG anfordern, damit die Transparenz bleibt
-        fun logo(itemId: String, tag: String) = "$server/Items/$itemId/Images/Logo?maxWidth=600&format=Png&tag=$tag$key"
+        val urls = ImageUrls(server, if (source == Source.Emby) "&api_key=$token" else "")
+        val img = urls::img
+        val logo = urls::logo
 
         return if (type == "Episode") {
             val season = o.optInt("ParentIndexNumber", 0)
@@ -506,4 +507,12 @@ fun remainingText(started: Boolean, minutes: Int): String? = when {
     minutes >= 60 -> trf("noch {0} Std {1} Min", "{0} h {1} min left", minutes / 60, minutes % 60)
     minutes > 0 -> trf("noch {0} Min", "{0} min left", minutes)
     else -> null
+}
+
+// Bild-Adressen eines Servers, an einer Stelle für Weiterschauen und Neu hinzugefügt
+private class ImageUrls(private val server: String, private val key: String) {
+    fun img(itemId: String, kind: String, tag: String?, width: Int) =
+        "$server/Items/$itemId/Images/$kind?fillWidth=$width&maxWidth=$width&quality=85" + (tag?.let { "&tag=$it" } ?: "") + key
+    // Logos als PNG anfordern, damit die Transparenz bleibt
+    fun logo(itemId: String, tag: String) = "$server/Items/$itemId/Images/Logo?maxWidth=600&format=Png&tag=$tag$key"
 }
