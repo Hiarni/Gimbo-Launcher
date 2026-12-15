@@ -951,8 +951,9 @@ fun PlexSetupSheet(onConnected: () -> Unit) {
         when {
             found == null -> error = tr("Keine Verbindung zu plex.tv", "Can't reach plex.tv")
             list.isEmpty() -> {
-                // Auch ein von plex.tv nicht mehr angenommener Zugang landet hier: neu anmelden lassen
+                // Auch ein von plex.tv nicht mehr angenommener Zugang landet hier: neu anmelden lassen, den verbrauchten Code nicht mehr zeigen
                 token = null
+                pin = null
                 error = tr("Kein Plex-Server in diesem Konto gefunden.", "No Plex server found in this account.")
             }
             list.size == 1 -> choose(list.first())
