@@ -455,7 +455,8 @@
   "✓  On": "✓  Wł.",
   "Home bridge": "Mostek Home",
   "Paired · OK: forget": "Połączony · OK: zapomnij",
-  "Settings restored from the backup": "Ustawienia przywrócone z kopii zapasowej"
+  "Settings restored from the backup": "Ustawienia przywrócone z kopii zapasowej",
+  "{0} app updates": "Aktualizacje aplikacji: {0}"
  },
  "wordclock": {
   "prefix": "jest ",

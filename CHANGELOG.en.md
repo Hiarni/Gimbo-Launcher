@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.1.4
+
+- Updates for other apps (e.g. SmartTube or Jellyfin) now appear as a button at the top right of the home screen, just like Gimbo's own update, even if the app has no tile
+
 ## 2.1.3
 
 - The Windows setup also finds the backup when its name contains a space (“Sicherung (1).json”) and no longer gets stuck on “back up first” when switching to the new key

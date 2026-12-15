@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.1.4
+
+- Updates anderer Apps (z. B. SmartTube oder Jellyfin) erscheinen jetzt wie Gimbos eigenes Update als Knopf oben rechts auf der Startseite, auch wenn die App keine Kachel hat
+
 ## 2.1.3
 
 - Die Einrichtung unter Windows erkennt die Sicherung auch, wenn ihr Name ein Leerzeichen hat („Sicherung (1).json“), und bleibt beim Umstieg auf den neuen Schlüssel nicht mehr bei „erst sichern“ hängen

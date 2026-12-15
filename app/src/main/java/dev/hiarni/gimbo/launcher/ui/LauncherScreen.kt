@@ -742,6 +742,16 @@ fun LauncherScreen(
                         }
                         Spacer(Modifier.width(14.dp))
                     }
+                    // Updates anderer Apps (SmartTube, Jellyfin …) gleich sichtbar, auch wenn die App keine Kachel hat
+                    val appUpdates = dev.hiarni.gimbo.launcher.AppUpdates.updates
+                    if (editable && appUpdates.isNotEmpty()) {
+                        Box(Modifier.headerButton("appupdates")) {
+                            val text = appUpdates.singleOrNull()?.let { trf("Update {0}", "Update {0}", it.label) }
+                                ?: trf("{0} App-Updates", "{0} app updates", appUpdates.size)
+                            UpdateButton(text, homeFocusable) { pushFromButton("appupdates", Sheet.AppUpdates) }
+                        }
+                        Spacer(Modifier.width(14.dp))
+                    }
                     if (showHomeSetup) {
                         Box(Modifier.headerButton("setup")) {
                             Pill(tr("Home-Taste einrichten", "Set up Home button"), homeFocusable) {

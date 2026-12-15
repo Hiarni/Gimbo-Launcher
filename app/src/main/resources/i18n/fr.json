@@ -455,7 +455,8 @@
   "✓  On": "✓  Activé",
   "Home bridge": "Pont d’accueil",
   "Paired · OK: forget": "Associé · OK : oublier",
-  "Settings restored from the backup": "Réglages restaurés depuis la sauvegarde"
+  "Settings restored from the backup": "Réglages restaurés depuis la sauvegarde",
+  "{0} app updates": "{0} mises à jour d’applis"
  },
  "wordclock": {
   "prefix": "il est ",

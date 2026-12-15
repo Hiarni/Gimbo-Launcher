@@ -455,7 +455,8 @@
   "✓  On": "✓  Aan",
   "Home bridge": "Home-brug",
   "Paired · OK: forget": "Gekoppeld · OK: vergeten",
-  "Settings restored from the backup": "Instellingen hersteld uit de back-up"
+  "Settings restored from the backup": "Instellingen hersteld uit de back-up",
+  "{0} app updates": "{0} app-updates"
  },
  "wordclock": {
   "prefix": "het is ",

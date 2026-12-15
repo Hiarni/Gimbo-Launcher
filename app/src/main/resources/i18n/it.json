@@ -455,7 +455,8 @@
   "✓  On": "✓  Attivo",
   "Home bridge": "Ponte Home",
   "Paired · OK: forget": "Associato · OK: dimentica",
-  "Settings restored from the backup": "Impostazioni ripristinate dal backup"
+  "Settings restored from the backup": "Impostazioni ripristinate dal backup",
+  "{0} app updates": "{0} aggiornamenti app"
  },
  "wordclock": {
   "prefix": "",
