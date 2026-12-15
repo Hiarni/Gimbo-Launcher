@@ -20,6 +20,7 @@ object RemoteHome {
     private const val TAG = "GimboRemoteHome"
     private const val KEY_ID = "remote_home_id"
     private const val KEY_BRIDGE = "remote_home_bridge"
+    private const val KEY_TIMED = "remote_home_timed"
 
     @Volatile private var thread: Thread? = null
     @Volatile private var socket: DatagramSocket? = null
@@ -119,10 +120,22 @@ object RemoteHome {
     private fun trusted(context: Context, key: String, mac: String, nonce: String): Boolean {
         val prefs = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE)
         val pinned = prefs.getString(KEY_BRIDGE, null)
-        val ok = accepts(pinned, key, mac, nonce)
+        val strict = prefs.getBoolean(KEY_TIMED, false)
+        val ok = accepts(pinned, key, mac, nonce) && (key.isNotEmpty() || fresh(nonce, System.currentTimeMillis(), strict))
         if (ok && pinned == null) prefs.edit().putString(KEY_BRIDGE, key).apply()
+        // Schickt die Brücke einmal Zeit mit (ab 1.12), gelten Befehle ohne Zeit nicht mehr
+        if (ok && !strict && key.isEmpty() && timeOf(nonce) != null) prefs.edit().putBoolean(KEY_TIMED, true).apply()
         return ok
     }
+
+    // Gegen Wiederholung mitgeschnittener Befehle: der Einmal-Wert beginnt mit der Uhrzeit („1765800000.<uuid>“) und ist
+    // höchstens 10 Minuten alt. Ohne Zeit (Brücke bis 1.11) nur, solange von dieser Brücke noch keiner mit Zeit kam.
+    internal fun fresh(nonce: String, nowMs: Long, strict: Boolean): Boolean {
+        val t = timeOf(nonce) ?: return !strict
+        return kotlin.math.abs(nowMs / 1000 - t) <= 600
+    }
+
+    private fun timeOf(nonce: String): Long? = nonce.substringBefore('.', "").toLongOrNull()
 
     // shortcut: ein ungekoppelter Stick nimmt den ersten Schlüssel im WLAN; Abhilfe „Kopplung vergessen“, ein Kopplungsfenster erst, wenn das jemand ausnutzt
     // Ungekoppelt: nur mit Schlüssel (der wird dann gemerkt). Gekoppelt: derselbe Schlüssel oder der passende Einmal-Wert.
@@ -141,7 +154,7 @@ object RemoteHome {
     fun paired(context: Context): Boolean = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).contains(KEY_BRIDGE)
 
     // Neu installierte Brücke (neuer Schlüssel): die alte Kopplung vergessen, die nächste Brücke koppelt sich selbst
-    fun forget(context: Context) = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).edit().remove(KEY_BRIDGE).apply()
+    fun forget(context: Context) = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).edit().remove(KEY_BRIDGE).remove(KEY_TIMED).apply()
 
     private fun reply(s: DatagramSocket, to: DatagramPacket, body: JSONObject) {
         val data = body.put("app", "gimbo").toString().toByteArray(Charsets.UTF_8)

@@ -21,7 +21,6 @@ val SerifText = FontFamily(
     Font(R.font.libre_baskerville_italic, FontWeight.Normal, androidx.compose.ui.text.font.FontStyle.Italic),
 )
 val Grotesk = FontFamily(
-    Font(R.font.space_grotesk_light, FontWeight.Light),
     Font(R.font.space_grotesk_medium, FontWeight.Medium),
     Font(R.font.space_grotesk_bold, FontWeight.Bold),
 )
@@ -37,7 +36,6 @@ object Palette {
     val Text = Color(0xFFF4F5F8)
     val TextDim = Color(0xA6F4F5F8)
     val TextFaint = Color(0x66F4F5F8)
-    val Neutral = Color(0xFF3A3F55)
 }
 
 // Gimbo ist immer links nach rechts aufgebaut (Reihen, Pfeile und Randprüfungen der Steuerkreuz-Navigation)

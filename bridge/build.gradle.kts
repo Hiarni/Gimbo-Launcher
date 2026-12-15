@@ -12,8 +12,8 @@ android {
         applicationId = "dev.hiarni.gimbo.bridge"
         minSdk = 22
         targetSdk = 35
-        versionCode = 12
-        versionName = "1.11"
+        versionCode = 13
+        versionName = "1.12"
     }
 
     // Signatur: Schlüssel liegt nicht im Repo (lokal ~/.gradle/gradle.properties, bei GitHub als Secret).

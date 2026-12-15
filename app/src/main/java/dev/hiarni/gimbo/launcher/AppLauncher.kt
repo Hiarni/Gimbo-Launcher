@@ -1,6 +1,5 @@
 package dev.hiarni.gimbo.launcher
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
@@ -34,7 +33,10 @@ object AppLauncher {
                 .apply()
             return
         }
-        Toast.makeText(context, trf("{0} ist nicht installiert", "{0} is not installed", tile.label), Toast.LENGTH_LONG).show()
+        // Installiert, aber vom System gerade nicht startbar (deaktiviert, geschützt): nicht „nicht installiert“ sagen
+        val text = if (intent == null) trf("{0} ist nicht installiert", "{0} is not installed", tile.label)
+        else tr("App lässt sich nicht starten", "App can't be started")
+        Toast.makeText(context, text, Toast.LENGTH_LONG).show()
     }
 
     fun launchPackage(context: Context, pkg: String) {
@@ -64,10 +66,6 @@ object AppLauncher {
     fun tryStart(context: Context, intent: Intent): Boolean = try {
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
     } catch (_: RuntimeException) {
         false
     }

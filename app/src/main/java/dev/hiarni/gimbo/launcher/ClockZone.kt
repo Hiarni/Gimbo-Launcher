@@ -44,12 +44,18 @@ object ClockZone {
         val before = TimeZone.getDefault().id
         TimeZone.setDefault(null)
         val system = TimeZone.getDefault().id
-        val place = placeZone
-        if (system in FACTORY && place != null && place != system) {
-            val noted = runCatching { Settings.Global.getString(context.contentResolver, "notifiedTimeZone") }.getOrNull()
-            val factory = if (noted.isNullOrBlank()) system != "America/New_York" else noted != system
-            if (factory) TimeZone.setDefault(TimeZone.getTimeZone(place))
+        val zone = pick(system, placeZone) {
+            runCatching { Settings.Global.getString(context.contentResolver, "notifiedTimeZone") }.getOrNull()
         }
+        if (zone != system) TimeZone.setDefault(TimeZone.getTimeZone(zone))
         return TimeZone.getDefault().id != before
+    }
+
+    // Systemzone oder die des Wetter-Orts; noted (die zuletzt eingestellte Zone) wird nur bei Bedarf gelesen
+    internal fun pick(system: String, place: String?, noted: () -> String?): String {
+        if (system !in FACTORY || place == null || place == system) return system
+        val n = noted()
+        val factory = if (n.isNullOrBlank()) system != "America/New_York" else n != system
+        return if (factory) place else system
     }
 }

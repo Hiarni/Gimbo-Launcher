@@ -24,6 +24,17 @@ class RemoteHomeTest {
         assertFalse(RemoteHome.accepts(key, "", "", ""))
     }
 
+    // Alte, mitgeschnittene Befehle: nur 10 Minuten gültig; ohne Zeit nur, bis die Brücke einmal Zeit geschickt hat
+    @Test fun replayWindow() {
+        val now = 1_765_800_000_000L
+        assertTrue(RemoteHome.fresh("1765800000.abc", now, strict = true))
+        assertTrue(RemoteHome.fresh("1765799500.abc", now, strict = true))
+        assertFalse(RemoteHome.fresh("1765799000.abc", now, strict = true))   // 1000 s alt
+        assertFalse(RemoteHome.fresh("1765801000.abc", now, strict = true))   // Uhr weit vorne
+        assertTrue(RemoteHome.fresh("0c9d6c1e-uuid", now, strict = false))    // Brücke bis 1.11
+        assertFalse(RemoteHome.fresh("0c9d6c1e-uuid", now, strict = true))
+    }
+
     // Muss zu Bridge.sign passen (HMAC-SHA256, hex): bekannter Wert
     @Test fun signIsHmacSha256Hex() {
         assertEquals(

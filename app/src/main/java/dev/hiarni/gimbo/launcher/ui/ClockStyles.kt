@@ -425,7 +425,8 @@ private fun AnalogFace(c: ClockInfo, accent: Color, modifier: Modifier) {
     }
 }
 
-private fun minutesOf(hhmm: String?): Int? =
+// „07:12“ → 432; Auf- und Untergang für Uhr und Himmel
+internal fun minutesOf(hhmm: String?): Int? =
     hhmm?.split(':')?.takeIf { it.size == 2 }?.let { (h, m) -> h.toIntOrNull()?.times(60)?.plus(m.toIntOrNull() ?: 0) }
 
 @Composable
@@ -489,7 +490,7 @@ private fun daylightText(c: ClockInfo, weather: Weather?): String {
 private val HourWords = listOf("zwölf", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf")
 private val HourWordsEn = listOf("twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven")
 
-private fun wordTime(hour24: Int, minute: Int) = buildAnnotatedString {
+internal fun wordTime(hour24: Int, minute: Int) = buildAnnotatedString {
     val total = hour24 * 60 + minute
     val rounded = ((total + 2) / 5) * 5
     val m = rounded % 60

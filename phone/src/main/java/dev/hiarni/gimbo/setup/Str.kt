@@ -13,7 +13,6 @@ object Str {
 
     val before get() = t("Vorher am Fernseher", "First, on the TV")
     val adbOn get() = t("ADB-Debugging einschalten", "Turn on ADB debugging")
-    val howTo get() = t("So geht's", "How")
     val step1 get() = t("Einstellungen › Mein Fire TV › Info", "Settings › My Fire TV › About")
     val step2 get() = t("7× auf den Namen drücken (z. B. „Fire TV Stick“), bis „Du bist jetzt Entwickler“ erscheint", "Press the name 7 times (e.g. “Fire TV Stick”) until “You are now a developer” appears")
     val step3 get() = t("Zurück › Entwickleroptionen › ADB-Debugging: An", "Back › Developer options › ADB debugging: On")

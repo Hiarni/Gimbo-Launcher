@@ -86,7 +86,8 @@ private fun RangeBar(min: Int, max: Int, lo: Int, hi: Int, width: Dp = 46.dp) {
         val span = (hi - lo).coerceAtLeast(1).toFloat()
         val r = CornerRadius(size.height / 2)
         drawRoundRect(Color.White.copy(alpha = 0.1f), cornerRadius = r)
-        val x1 = (min - lo) / span * size.width
+        // Gleiche Tiefst- und Höchstwerte am Rand: Mindestlänge nach innen, nicht über die Spur hinaus
+        val x1 = ((min - lo) / span * size.width).coerceAtMost(size.width - size.height)
         val x2 = ((max - lo) / span * size.width).coerceAtLeast(x1 + size.height)
         drawRoundRect(
             Brush.horizontalGradient(listOf(Cold, Warm), startX = 0f, endX = size.width),
@@ -396,7 +397,7 @@ private fun Woche(w: Weather, colored: Boolean) {
                     val span = (hi - lo).coerceAtLeast(1).toFloat()
                     val r = CornerRadius(size.width / 2)
                     drawRoundRect(Color.White.copy(alpha = 0.08f), cornerRadius = r)
-                    val yTop = (hi - d.max) / span * size.height
+                    val yTop = ((hi - d.max) / span * size.height).coerceAtMost(size.height - size.width)
                     val yBottom = ((hi - d.min) / span * size.height).coerceAtLeast(yTop + size.width)
                     drawRoundRect(
                         Brush.verticalGradient(listOf(Warm, Cold), startY = 0f, endY = size.height),

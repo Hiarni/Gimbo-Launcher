@@ -460,32 +460,27 @@ internal object Daytime {
         )
     }
 
-    private fun minutes(iso: String?): Float? {
-        val time = iso?.let { if ('T' in it) it.substringAfter('T') else it }?.takeIf { it.length >= 5 } ?: return null
-        val h = time.substring(0, 2).toIntOrNull() ?: return null
-        val m = time.substring(3, 5).toIntOrNull() ?: return null
-        return h * 60f + m
-    }
-
     private fun riseSet(weather: Weather?): Pair<Float, Float> {
-        val rise = minutes(weather?.sunrise) ?: 7 * 60f
-        val set = minutes(weather?.sunset) ?: 18 * 60f
+        val rise = minutesOf(weather?.sunrise)?.toFloat() ?: 7 * 60f
+        val set = minutesOf(weather?.sunset)?.toFloat() ?: 18 * 60f
         // Polartag/-nacht oder kaputte Werte: feste Zeiten
         return if (set - rise < 240f || rise < 120f || set > 1380f) 7 * 60f to 18 * 60f else rise to set
     }
 
-    private fun minuteOf(now: Calendar) = now.get(Calendar.HOUR_OF_DAY) * 60f + now.get(Calendar.MINUTE) + now.get(Calendar.SECOND) / 60f
+    // Auf- und Untergang sind Ortszeit des Wetter-Orts: dieselbe Uhr nehmen wie die Sonnenbogen-Uhr, sonst die des Geräts
+    private fun minuteOf(weather: Weather?, now: Calendar) =
+        (weather?.minuteOfDay(now.timeInMillis) ?: (now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE))) + now.get(Calendar.SECOND) / 60f
 
     // Wie weit die Sonne über den Tag ist (0 = Aufgang, 1 = Untergang), nachts null
     fun sunProgress(weather: Weather?, now: Calendar = Calendar.getInstance()): Float? {
         val (rise, set) = riseSet(weather)
-        return ((minuteOf(now) - rise) / (set - rise)).takeIf { it in 0f..1f }
+        return ((minuteOf(weather, now) - rise) / (set - rise)).takeIf { it in 0f..1f }
     }
 
     // Wie weit die Nacht ist (0 = Untergang, 1 = Aufgang), tagsüber null
     fun nightProgress(weather: Weather?, now: Calendar = Calendar.getInstance()): Float? {
         val (rise, set) = riseSet(weather)
-        val m = minuteOf(now).let { if (it < rise) it + 1440f else it }
+        val m = minuteOf(weather, now).let { if (it < rise) it + 1440f else it }
         return ((m - set) / (rise + 1440f - set)).takeIf { it in 0f..1f }
     }
 
@@ -497,7 +492,7 @@ internal object Daytime {
 
     fun scene(weather: Weather?, now: Calendar = Calendar.getInstance()): Scene {
         val (rise, set) = riseSet(weather)
-        val m = minuteOf(now)
+        val m = minuteOf(weather, now)
         val k = keys(rise, set)
         val i = k.indexOfLast { it.first <= m }.coerceIn(0, k.size - 2)
         val (m0, s0) = k[i]

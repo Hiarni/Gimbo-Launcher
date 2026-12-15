@@ -157,7 +157,8 @@ object Bridge {
         val target = cfg.targetId ?: return done?.invoke(false) ?: Unit
         sender.execute {
             val key = key(app)
-            fun home(): JSONObject = UUID.randomUUID().toString().let { n ->
+            // Uhrzeit vorne im Einmal-Wert: der Stick nimmt keine mitgeschnittenen alten Befehle mehr an
+            fun home(): JSONObject = "${System.currentTimeMillis() / 1000}.${UUID.randomUUID()}".let { n ->
                 JSONObject().put("app", "gimbo").put("t", "home").put("id", target).put("n", n).put("h", sign(key, n))
             }
             fun ok(replies: List<Pair<JSONObject, String>>) =

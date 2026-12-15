@@ -110,9 +110,11 @@ object Backup {
             arrayOf(NAME_LIKE),
             "${MediaStore.MediaColumns.DATE_MODIFIED} DESC",
         )?.use { c ->
-            if (!c.moveToFirst()) return null
-            val uri = android.content.ContentUris.withAppendedId(collection, c.getLong(0))
-            return resolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
+            // Neueste zuerst; eine, die einer früheren Installation gehört und sich nicht öffnen lässt, überspringen
+            while (c.moveToNext()) {
+                val uri = android.content.ContentUris.withAppendedId(collection, c.getLong(0))
+                runCatching { resolver.openInputStream(uri)?.use { it.bufferedReader().readText() } }.getOrNull()?.let { return it }
+            }
         }
         return null
     }

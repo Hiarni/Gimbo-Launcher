@@ -183,15 +183,15 @@ class HomeWatchService : Service() {
         // Jeder Start (auch interne der Amazon-Startseite) erklärt ein folgendes Wiederaufnehmen selbst
         lastStartLine = SystemClock.uptimeMillis()
         main.removeCallbacks(backHome)
-        if (isAmazonHomeStart(line)) {
+        val home = homeStart(line, packageName, settingsUids)
+        if (home != HomeStart.None) {
             lastStartedPkg = AMAZON_LAUNCHER
             main.removeCallbacks(pendingHome)
-            val uid = UID.find(line)?.groupValues?.get(1)?.toIntOrNull()
-            when {
-                uid == null || uid < android.os.Process.FIRST_APPLICATION_UID -> main.post(instantHome)
+            when (home) {
+                HomeStart.Instant -> main.post(instantHome)
                 // Einstellungen-Umweg (Fire OS 8, auch per Alexa): die Startseite meldet ihr onResume auf langsamen Geräten
                 // erst spät; das darf Gimbo nicht als „zurück zur Startseite“ deuten und über die Einstellungen legen
-                uid in settingsUids -> allowAmazonUntil = SystemClock.uptimeMillis() + 3_000
+                HomeStart.Settings -> allowAmazonUntil = SystemClock.uptimeMillis() + 3_000
                 else -> main.postDelayed(pendingHome, APP_HOME_DELAY_MS)
             }
         } else {
@@ -221,14 +221,6 @@ class HomeWatchService : Service() {
                 }
             }
         }
-    }
-
-    private fun isAmazonHomeStart(line: String): Boolean {
-        if (!line.contains("START")) return false
-        if (line.contains(packageName)) return false
-        return line.contains(AMAZON_LAUNCHER) &&
-            line.contains("act=android.intent.action.MAIN") &&
-            line.contains("android.intent.category.HOME")
     }
 
     // Die Amazon-Startseite kommt ohne Start wieder nach vorne: Zurück aus einer App, die sich „über der Startseite“
@@ -281,7 +273,23 @@ class HomeWatchService : Service() {
             .build()
     }
 
+    enum class HomeStart { None, Instant, Settings, Pending }
+
     companion object {
+        // Start der Amazon-Startseite: vom System (Home-Taste, uid unter 10000) sofort, von den Einstellungen gar nicht,
+        // von einer anderen App erst nach kurzem Warten
+        internal fun homeStart(line: String, own: String, settingsUids: Set<Int>): HomeStart {
+            if (!line.contains("START") || line.contains(own) || !line.contains(AMAZON_LAUNCHER) ||
+                !line.contains("act=android.intent.action.MAIN") || !line.contains("android.intent.category.HOME")
+            ) return HomeStart.None
+            val uid = UID.find(line)?.groupValues?.get(1)?.toIntOrNull()
+            return when {
+                uid == null || uid < android.os.Process.FIRST_APPLICATION_UID -> HomeStart.Instant
+                uid in settingsUids -> HomeStart.Settings
+                else -> HomeStart.Pending
+            }
+        }
+
         private val UID = Regex("""from uid (\d+)""")
         private val CMP = Regex("""cmp=([\w.]+)/([\w.$]+)""")
         private const val AMAZON_LAUNCHER = "com.amazon.tv.launcher"

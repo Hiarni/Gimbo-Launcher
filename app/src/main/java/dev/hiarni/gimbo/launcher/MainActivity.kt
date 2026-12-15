@@ -80,6 +80,8 @@ class MainActivity : ComponentActivity() {
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             intent.data?.schemeSpecificPart?.let(ImageCache::forgetPackage)
+            // App selbst aktualisiert (SmartTube hat einen eigenen Updater) oder entfernt: Update-Knopf gleich weg
+            AppUpdates.restore(context)
         }
     }
 
