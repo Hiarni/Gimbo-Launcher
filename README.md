@@ -38,6 +38,7 @@ am Handy, am PC und am Fire TV gleich den passenden Weg.
 2. **Einrichtung starten**, im selben WLAN. Der Fire TV wird von selbst gefunden:
    - **Android-Handy:** App [`Gimbo-Einrichtung.apk`](../../releases/latest/download/Gimbo-Einrichtung.apk) laden,
      installieren, öffnen und *Fire TV suchen* tippen.
+     Warnt Play Protect: *Trotzdem installieren*.
    - **Windows:** [`Gimbo-Einrichtung.cmd`](../../releases/latest/download/Gimbo-Einrichtung.cmd) laden und doppelklicken.
      Warnt Windows (SmartScreen): *Weitere Informationen › Trotzdem ausführen*.
    - **Mac / Linux:** im Terminal
