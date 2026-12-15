@@ -18,7 +18,7 @@
 - Der Ruhemodus zeigt auch nach einem langen Filmabend wieder das aktuelle Wetter
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-10.svg" alt="10 Fehlerbehebungen – Liste anzeigen"></picture></summary>
 
 <br>
 
@@ -27,11 +27,13 @@
 | <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Aktualisiert sich eine App selbst (z. B. SmartTube) oder wird sie entfernt, verschwindet ihr Update-Knopf sofort |
 | <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Eine Installation bleibt nicht mehr bei „Installiert …“ hängen, wenn Android kein Bestätigungsfenster mitschickt |
 | <picture><img src="https://img.shields.io/badge/Hintergr%C3%BCnde-8B5CF6?style=flat-square" alt="Hintergründe"></picture> | Liegt der Wetter-Ort in einer anderen Zeitzone, passen Morgenrot, Sonne und Mond jetzt zu dessen Uhrzeit |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | Plex meldet sich nicht mehr ab, wenn plex.tv den Server kennt, er aber gerade nicht erreichbar ist |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | Ist der Plex-Server aus (NAS nachts aus), fragt Gimbo plex.tv nur noch einmal pro Stunde statt alle 5 Minuten |
 | <picture><img src="https://img.shields.io/badge/Startseite-0EA5E9?style=flat-square" alt="Startseite"></picture> | Eine installierte App, die sich gerade nicht starten lässt, heißt nicht mehr „nicht installiert“ |
 | <picture><img src="https://img.shields.io/badge/Sicherung-10B981?style=flat-square" alt="Sicherung"></picture> | Lässt sich die neueste Sicherung nicht öffnen, nimmt Gimbo die nächstältere |
 | <picture><img src="https://img.shields.io/badge/Wetter-F59E0B?style=flat-square" alt="Wetter"></picture> | Der Ruhemodus über einer App lädt das Wetter selbst nach, statt es nach einigen Stunden auszublenden; die 5-Tage-Balken bleiben in ihrer Spur |
 | <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-EF4444?style=flat-square" alt="Home-Brücke"></picture> | Ein im WLAN mitgeschnittener Home-Befehl lässt sich später nicht wiederholen (Home-Brücke 1.12) |
-| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Tests für Home-Taste, Zeitzone, Himmel und Wort-Uhr; ungenutzte Schrift und toter Code entfernt |
+| <picture><img src="https://img.shields.io/badge/Kleinigkeiten-64748B?style=flat-square" alt="Kleinigkeiten"></picture> | Tests für Home-Taste, Zeitzone, Himmel, Wort-Uhr und Plex-Abmeldung; Fokus bleibt in der richtigen Auswahlreihe; ungenutzte Schrift und toter Code entfernt |
 
 </details>
 

@@ -199,8 +199,7 @@ class MainActivity : ComponentActivity() {
                     if (!Shelves.open(this, item)) {
                         val app = when (item.source) {
                             Source.Recent -> item.title
-                            Source.Latest -> if (item.ref == Source.Emby.name) Source.Emby.title else Source.Jellyfin.title
-                            else -> item.source.title
+                            else -> item.server.title
                         }
                         toast(trf("{0} ist nicht installiert", "{0} is not installed", app))
                     }

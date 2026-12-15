@@ -52,4 +52,14 @@ class ParserTest {
         assertEquals(1774742400000L + 3_600_000L, hours[1].time)   // 01:00 UTC = 03:00 Sommerzeit
         assertEquals("3", hours[1].label)
     }
+
+    // Plex-Konto nur abmelden, wenn plex.tv sicher sagt, dass der Zugang weg ist
+    @Test fun plexSignOut() {
+        assertEquals(true, Plex.signOutAfter(401, answered = true, known = false, reached = false))   // Zugriff entzogen
+        assertEquals(true, Plex.signOutAfter(401, answered = true, known = true, reached = true))     // auch frisch abgelehnt
+        assertEquals(false, Plex.signOutAfter(401, answered = true, known = true, reached = false))   // Server gerade nicht erreichbar
+        assertEquals(false, Plex.signOutAfter(401, answered = false, known = false, reached = false)) // plex.tv weg
+        assertEquals(false, Plex.signOutAfter(-1, answered = true, known = false, reached = false))   // Server aus
+        assertEquals(false, Plex.signOutAfter(200, answered = true, known = true, reached = true))
+    }
 }

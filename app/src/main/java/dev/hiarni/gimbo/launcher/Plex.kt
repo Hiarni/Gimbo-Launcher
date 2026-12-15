@@ -3,6 +3,7 @@ package dev.hiarni.gimbo.launcher
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -93,6 +94,13 @@ object Plex {
         true
     }
 
+    @Volatile private var lookupAfter = 0L
+
+    // Abmelden nur, wenn plex.tv antwortet und den Server nicht mehr kennt (Zugriff entzogen) oder der Server auch mit
+    // dem frischen Zugang von plex.tv ablehnt. plex.tv weg oder Server gerade nicht erreichbar: Konto behalten.
+    internal fun signOutAfter(code: Int, answered: Boolean, known: Boolean, reached: Boolean) =
+        code == 401 && answered && (!known || reached)
+
     private fun reachable(context: Context, uri: String, token: String): Boolean =
         request(context, "GET", "$uri/identity", token, timeout = 3_000).first == 200
 
@@ -101,33 +109,35 @@ object Plex {
         var server = account.server
         var token = account.serverToken
         var result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", token)
-        var plexUnreachable = false
-        if (result.first == -1 || result.first == 401) {
+        var answered = false
+        var known = false
+        var reached = false
+        // Server aus (NAS nachts aus): plex.tv nur einmal pro Stunde fragen, nicht bei jedem Abruf
+        if (result.first == 401 || (result.first == -1 && SystemClock.elapsedRealtime() >= lookupAfter)) {
             // Server unter anderer Adresse oder neuer Server-Token: über plex.tv nachschlagen (lokale Verbindungen zuerst)
-            val known = servers(context, account.token)
-            plexUnreachable = known == null
-            val other = known?.firstOrNull { it.machineId == account.machineId }
-            if (known != null && other == null && result.first == 401) {
-                // plex.tv antwortet und kennt den Server nicht mehr (Konto abgemeldet oder Zugriff entzogen);
-                // ist plex.tv nur kurz weg, bleibt das Konto verbunden und der nächste Abruf versucht es erneut
-                signOut(context)
-                return@withContext emptyList()
-            }
-            val uri = other?.connections?.firstOrNull { reachable(context, it, other.token) }
+            val servers = servers(context, account.token)
+            answered = servers != null
+            val other = servers?.firstOrNull { it.machineId == account.machineId }
+            known = other != null
+            val uri = if (result.first == 401 && !known) null else other?.connections?.firstOrNull { reachable(context, it, other.token) }
             if (other != null && uri != null) {
+                reached = true
+                lookupAfter = 0L
                 server = uri
                 token = other.token
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString("server", uri).putString("serverToken", other.token).apply()
                 result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", token)
+            } else if (result.first == -1) {
+                lookupAfter = SystemClock.elapsedRealtime() + 3_600_000L
             }
         }
-        if (result.first == 401) {
-            // plex.tv nicht erreichbar (z. B. Internet weg, Heimnetz läuft): nicht abmelden, später erneut versuchen
-            if (plexUnreachable) return@withContext null
+        if (signOutAfter(result.first, answered, known, reached)) {
             signOut(context)
             return@withContext emptyList()
         }
+        // Abgelehnt, aber plex.tv weg oder der Server gerade nicht erreichbar: Konto behalten, später erneut versuchen
+        if (result.first == 401) return@withContext null
         if (result.first == 404) result = request(context, "GET", "$server/library/onDeck", token)
         val body = result.second ?: return@withContext null
         val meta = runCatching { JSONObject(body).getJSONObject("MediaContainer").optJSONArray("Metadata") }.getOrNull()

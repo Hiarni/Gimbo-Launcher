@@ -66,6 +66,9 @@ data class MediaItem(
     val posterUrl: String? = null,
 ) {
     val key: String get() = "${source.name}:$id"
+
+    // Server, von dem der Eintrag kommt: bei „Neu hinzugefügt“ Jellyfin oder Emby (steht in ref)
+    val server: Source get() = if (source != Source.Latest) source else if (ref == Source.Emby.name) Source.Emby else Source.Jellyfin
 }
 
 data class MediaRow(val source: Source, val items: List<MediaItem>)
@@ -102,6 +105,8 @@ object MediaImages {
     fun retryFailed(clear: Boolean = true) {
         val anyMissing = missed.isNotEmpty() || (clear && failed.isNotEmpty())
         if (clear) failed.clear()
+        // Sonst nur abgelaufene: Adressen von Titeln, die längst aus den Reihen sind, fragt niemand mehr an
+        else (android.os.SystemClock.elapsedRealtime() - RETRY_MS).let { old -> failed.entries.removeAll { it.value < old } }
         // Leeren: sonst hält ein für immer fehlendes Bild (Titel nicht mehr in der Liste, Kodi aus) jede Aktualisierung
         // für einen Neustart aller Bilder offen; was wieder scheitert, trägt sich neu ein
         missed.clear()
@@ -262,9 +267,13 @@ object Shelves {
         Source.Recent -> RecentApps.granted(context)
     }
 
+    // „Neu hinzugefügt“ kommt von Jellyfin, nur ohne Jellyfin-Konto von Emby
+    fun latestFrom(context: Context): Source =
+        if (Jellyfin.account(context) == null && Emby.account(context) != null) Source.Emby else Source.Jellyfin
+
     fun serverName(context: Context, source: Source): String? = when (source) {
         Source.Jellyfin -> Jellyfin.account(context)?.let { it.serverName.ifEmpty { it.server } }
-        Source.Latest -> serverName(context, if (Jellyfin.account(context) != null) Source.Jellyfin else Source.Emby)
+        Source.Latest -> serverName(context, latestFrom(context))
         Source.Emby -> Emby.account(context)?.let { it.serverName.ifEmpty { it.server } }
         Source.Plex -> Plex.account(context)?.serverName
         Source.Kodi -> Kodi.account(context)?.let { "${it.host}:${it.port}" }
@@ -298,7 +307,7 @@ object Shelves {
             Source.Recent -> Unit
         }
         set(context, source, emptyList())
-        if ((source == Source.Jellyfin || source == Source.Emby) && items[Source.Latest]?.firstOrNull()?.ref == source.name) {
+        if ((source == Source.Jellyfin || source == Source.Emby) && items[Source.Latest]?.firstOrNull()?.server == source) {
             set(context, Source.Latest, emptyList())
         }
         changed()
@@ -332,7 +341,7 @@ object Shelves {
 
     private suspend fun fetch(context: Context, source: Source): List<MediaItem>? = when (source) {
         Source.Jellyfin -> Jellyfin.fetchItems(context, LIMIT)
-        Source.Latest -> if (Jellyfin.account(context) != null) Jellyfin.fetchLatest(context, LIMIT) else Emby.fetchLatest(context, LIMIT)
+        Source.Latest -> if (latestFrom(context) == Source.Emby) Emby.fetchLatest(context, LIMIT) else Jellyfin.fetchLatest(context, LIMIT)
         Source.Emby -> Emby.fetchItems(context, LIMIT)
         Source.Plex -> Plex.fetchItems(context, LIMIT)
         Source.Kodi -> Kodi.fetchItems(context, LIMIT)
@@ -351,7 +360,7 @@ object Shelves {
 
     fun open(context: Context, item: MediaItem): Boolean = when (item.source) {
         Source.Jellyfin -> Jellyfin.open(context, item)
-        Source.Latest -> if (item.ref == Source.Emby.name) Emby.open(context, item) else Jellyfin.open(context, item)
+        Source.Latest -> if (item.server == Source.Emby) Emby.open(context, item) else Jellyfin.open(context, item)
         Source.Emby -> Emby.open(context, item)
         Source.Plex -> Plex.open(context, item)
         Source.Kodi -> Kodi.open(context, item)

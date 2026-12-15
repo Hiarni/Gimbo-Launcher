@@ -38,7 +38,7 @@ private val Particles: List<Particle> = run {
     List(60) { Particle(rnd.nextFloat(), rnd.nextFloat(), 0.4f + rnd.nextFloat() * 0.6f, 5 + rnd.nextInt(7), rnd.nextFloat() * TAU) }
 }
 
-internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Float, horizon: Float = 0.76f, sun: Offset = Offset(0.5f, 0.3f), phase: Float = 0.5f) {
+internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Float, sun: Offset = Offset(0.5f, 0.3f), phase: Float = 0.5f) {
     if (motif == Motif.None || alpha <= 0.01f) return
     val w = size.width
     val h = size.height
@@ -46,7 +46,7 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
     when (motif) {
         Motif.None -> Unit
         Motif.Grid -> {
-            val hy = h * horizon
+            val hy = h * 0.76f
             // Sonne mit Streifen hinter dem Horizont
             val r = w * 0.085f
             val sun = Offset(w * 0.5f, hy - r * 0.25f)
@@ -77,7 +77,8 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             drawLine(color.copy(alpha = alpha * 0.9f), Offset(0f, hy), Offset(w, hy), strokeWidth = unit * 2f)
         }
         Motif.Rays -> {
-            // Scheinwerfer von oben, die sanft schwenken
+            // Scheinwerfer von oben, die sanft schwenken; ein Verlauf für alle vier
+            val beam = Brush.verticalGradient(listOf(color.copy(alpha = 0.22f * alpha), Color.Transparent), 0f, h * 0.95f)
             for (i in 0 until 4) {
                 val x0 = w * (0.12f + i * 0.25f)
                 val sway = sin(t * TAU * 3f + i * 1.9f) * w * 0.08f
@@ -90,7 +91,7 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
                     lineTo(x0 + sway - spread, h)
                     close()
                 }
-                drawPath(path, Brush.verticalGradient(listOf(color.copy(alpha = 0.22f * alpha), Color.Transparent), 0f, h * 0.95f))
+                drawPath(path, beam)
             }
         }
         Motif.Snow -> Particles.forEach { p ->
@@ -164,12 +165,15 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             drawCircle(color.copy(alpha = alpha * 0.22f * pulse), radius = r * 0.45f, center = c)
             drawCircle(color.copy(alpha = alpha * (0.4f + 0.6f * pulse)), radius = unit * 1.4f, center = c)
         }
-        Motif.Bubbles -> Particles.forFirst(34) { p ->
+        Motif.Bubbles -> {
+            val ring = Stroke(width = unit * 1.1f)
+            Particles.forFirst(34) { p ->
             val y = 1f - (p.y + t * (p.speed - 3)) % 1f
             val x = p.x + 0.012f * sin(t * TAU * (p.speed + p.speed / 2) + p.phase)
             val r = unit * (2.5f + 6f * p.size)
-            drawCircle(color.copy(alpha = alpha * 0.45f), radius = r, center = Offset(x * w, y * h), style = Stroke(width = unit * 1.1f))
+            drawCircle(color.copy(alpha = alpha * 0.45f), radius = r, center = Offset(x * w, y * h), style = ring)
             drawCircle(color.copy(alpha = alpha * 0.35f), radius = r * 0.25f, center = Offset(x * w - r * 0.35f, y * h - r * 0.35f))
+            }
         }
     }
 }

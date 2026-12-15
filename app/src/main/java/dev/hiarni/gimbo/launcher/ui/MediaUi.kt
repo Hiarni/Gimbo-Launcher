@@ -349,7 +349,7 @@ private fun MediaShelf(
         if (header != null) header() else Row(Modifier.padding(start = startPad + 4.dp, bottom = 4.dp)) {
             BasicText(row.source.heading, style = RowHeading, modifier = Modifier.alignByBaseline(), maxLines = 1)
             // Bei „Neu hinzugefügt“ steht der Server (Jellyfin oder Emby) an den Einträgen
-            (if (row.source == Source.Latest) (if (items.firstOrNull()?.ref == Source.Emby.name) Source.Emby.title else Source.Jellyfin.title) else row.source.tag)?.let {
+            (if (row.source == Source.Latest) (items.firstOrNull()?.server ?: Source.Jellyfin).title else row.source.tag)?.let {
                 Spacer(Modifier.width(12.dp))
                 BasicText(it.uppercase(), style = RowTag, modifier = Modifier.alignByBaseline(), maxLines = 1)
             }

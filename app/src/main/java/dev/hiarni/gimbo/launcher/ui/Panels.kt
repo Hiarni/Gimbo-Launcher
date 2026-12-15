@@ -400,7 +400,7 @@ fun ToggleRow(title: String, checked: Boolean, onToggle: (Boolean) -> Unit) {
 }
 
 @Composable
-fun ChoiceRow(options: List<String>, selected: Int, autoFocus: Boolean = false, onSelect: (Int) -> Unit) {
+fun ChoiceRow(options: List<String>, selected: Int, autoFocus: Boolean = false, focusKey: String? = null, onSelect: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEachIndexed { i, label ->
             var focused by remember { mutableStateOf(false) }
@@ -412,7 +412,7 @@ fun ChoiceRow(options: List<String>, selected: Int, autoFocus: Boolean = false, 
                     .weight(1f)
                     .height(54.dp)
                     .focusRequester(rememberAutoFocus(autoFocus && active))
-                    .rememberedFocus("choice:${options.joinToString("|")}:$i")
+                    .rememberedFocus("choice:${focusKey ?: options.joinToString("|")}:$i")
                     .graphicsLayer { val s = 1f + 0.05f * p; scaleX = s; scaleY = s }
                     .clip(RowShape)
                     .background(lerp(bg, Color.White, p))

@@ -590,9 +590,7 @@ fun SettingsSheet(
         // Je Dienst eine Gruppe, durch feine Linien getrennt; „Neu hinzugefügt“ ist keine eigene Quelle und steht
         // eingerückt unter dem Server, von dem es kommt (Jellyfin, sonst Emby)
         val latest = dev.hiarni.gimbo.launcher.Source.Latest
-        val latestParent = if (dev.hiarni.gimbo.launcher.Jellyfin.account(context) == null &&
-            dev.hiarni.gimbo.launcher.Emby.account(context) != null
-        ) dev.hiarni.gimbo.launcher.Source.Emby else dev.hiarni.gimbo.launcher.Source.Jellyfin
+        val latestParent = dev.hiarni.gimbo.launcher.Shelves.latestFrom(context)
         config.rowOrder.filter { it != latest }.forEachIndexed { i, source ->
             if (i > 0) SheetDivider()
             SheetRow(source.label, value = sourceStatus(context, config, source)) { onSource(source) }
@@ -627,6 +625,8 @@ fun SettingsSheet(
         ChoiceRow(
             listOf(tr("Aus", "Off"), tr("Leicht", "Light"), tr("Mittel", "Medium"), tr("Kräftig", "Strong")),
             config.shelfPanel.coerceIn(0, 3),
+            // Gleiche Stufen wie „Unschärfe“: eigener Schlüssel, damit der Fokus in der richtigen Reihe landet
+            focusKey = "shelfPanel",
         ) { onChange(config.copy(shelfPanel = it)) }
 
         SheetSection(tr("Hintergrund", "Background"))
@@ -982,6 +982,9 @@ fun AllAppsSheet(
     var focusTick by remember { mutableIntStateOf(0) }
     val gridState = rememberLazyGridState()
     val requesters = remember { HashMap<String, FocusRequester>() }
+    // Reihenfolge im Raster: sichtbare, darunter (wenn gezeigt) die ausgeblendeten; Fokus und Scrollen rechnen damit
+    fun shown(all: List<InstalledApp>) = all.filter { it.packageName !in hiddenSet } +
+        (if (showHidden) all.filter { it.packageName in hiddenSet } else emptyList())
 
     DisposableEffect(Unit) {
         val back: () -> Boolean = {
@@ -998,8 +1001,7 @@ fun AllAppsSheet(
     LaunchedEffect(focusTick) {
         if (focusTick == 0) return@LaunchedEffect
         val all = apps ?: return@LaunchedEffect
-        val list = all.filter { it.packageName !in hiddenSet } +
-            (if (showHidden) all.filter { it.packageName in hiddenSet } else emptyList())
+        val list = shown(all)
         val pkg = focusPkg ?: return@LaunchedEffect
         val index = list.indexOfFirst { it.packageName == pkg }
         if (index < 0) return@LaunchedEffect
@@ -1016,8 +1018,7 @@ fun AllAppsSheet(
     fun removeGone(pkg: String) {
         val all = apps.orEmpty()
         // Fokus auf den Nachbarn in der gerade sichtbaren Liste (mit oder ohne ausgeblendete Apps)
-        val shownList = all.filter { it.packageName !in hiddenSet } +
-            (if (showHidden) all.filter { it.packageName in hiddenSet } else emptyList())
+        val shownList = shown(all)
         val i = shownList.indexOfFirst { it.packageName == pkg }
         focusPkg = (shownList.getOrNull(i + 1) ?: shownList.getOrNull(i - 1))?.packageName
         apps = all.filterNot { it.packageName == pkg }
@@ -1102,10 +1103,9 @@ fun AllAppsSheet(
             Hint(tr("Apps werden geladen …", "Loading apps…"))
             return@SideSheet
         }
-        val visible = all.filter { it.packageName !in hiddenSet }
         val hiddenApps = all.filter { it.packageName in hiddenSet }
         LaunchedEffect(hiddenApps.isEmpty()) { if (hiddenApps.isEmpty()) showHidden = false }
-        val list = if (showHidden) visible + hiddenApps else visible
+        val list = shown(all)
         if (menu != null) {
             val isHidden = menu.packageName in hiddenSet
             SheetRow(title = tr("Öffnen", "Open"), autoFocus = true) {
@@ -1135,9 +1135,10 @@ fun AllAppsSheet(
                 value = if (isHidden) null else tr("aus Alle Apps", "from All apps"),
             ) {
                 setHidden(menu, !isHidden)
+                // Ausgeblendete nicht gezeigt: list sind genau die sichtbaren
                 focusPkg = if (!isHidden && !showHidden) {
-                    val i = visible.indexOfFirst { it.packageName == menu.packageName }
-                    (visible.getOrNull(i + 1) ?: visible.getOrNull(i - 1))?.packageName
+                    val i = list.indexOfFirst { it.packageName == menu.packageName }
+                    (list.getOrNull(i + 1) ?: list.getOrNull(i - 1))?.packageName
                 } else {
                     menu.packageName
                 }
