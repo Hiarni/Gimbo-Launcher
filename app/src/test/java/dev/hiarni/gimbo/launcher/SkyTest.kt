@@ -83,16 +83,16 @@ class SkyTest {
         val own = "dev.hiarni.gimbo.launcher"
         val settings = setOf(10042)
         val home = "START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10200000 cmp=com.amazon.tv.launcher/.ui.HomeActivity_vNext}"
-        assertEquals(HomeWatchService.HomeStart.Instant, HomeWatchService.homeStart("$home from uid 1000", own, settings))   // Fire OS 7
-        assertEquals(HomeWatchService.HomeStart.Instant, HomeWatchService.homeStart("$home from uid 0", own, settings))      // Fire OS 8
-        assertEquals(HomeWatchService.HomeStart.Instant, HomeWatchService.homeStart(home, own, settings))                    // Fire OS 5/6 ohne uid
-        assertEquals(HomeWatchService.HomeStart.Settings, HomeWatchService.homeStart("$home from uid 10042", own, settings))
-        assertEquals(HomeWatchService.HomeStart.Pending, HomeWatchService.homeStart("$home from uid 10117", own, settings))
+        assertEquals(HomeStart.Instant, homeStart("$home from uid 1000", own, settings))   // Fire OS 7
+        assertEquals(HomeStart.Instant, homeStart("$home from uid 0", own, settings))      // Fire OS 8
+        assertEquals(HomeStart.Instant, homeStart(home, own, settings))                    // Fire OS 5/6 ohne uid
+        assertEquals(HomeStart.Settings, homeStart("$home from uid 10042", own, settings))
+        assertEquals(HomeStart.Pending, homeStart("$home from uid 10117", own, settings))
         // Gimbo selbst und andere Apps lösen nichts aus
-        assertEquals(HomeWatchService.HomeStart.None, HomeWatchService.homeStart("$home from uid 10117 pkg=$own", own, settings))
+        assertEquals(HomeStart.None, homeStart("$home from uid 10117 pkg=$own", own, settings))
         assertEquals(
-            HomeWatchService.HomeStart.None,
-            HomeWatchService.homeStart("START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=org.jellyfin.androidtv/.ui.startup.StartupActivity} from uid 10117", own, settings),
+            HomeStart.None,
+            homeStart("START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=org.jellyfin.androidtv/.ui.startup.StartupActivity} from uid 10117", own, settings),
         )
     }
 }

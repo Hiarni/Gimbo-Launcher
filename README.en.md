@@ -118,7 +118,8 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 - **The first 5 seconds:** after Home, Fire OS only lets third-party apps come to the front after 5 seconds. Until then
   Gimbo shows an overlay that works just the same; whatever you pick there opens and stays in front.
 - **Updates** come from GitHub by themselves, "Update" then appears at the top right. Fire OS asks once to confirm,
-  settings and tiles are kept. By hand: *Gear › Updates › Gimbo Launcher*.
+  settings and tiles are kept. By hand: *Gear › Updates › Gimbo Launcher*. If there is an update for SmartTube or
+  Jellyfin, a button of its own appears next to it ("Update SmartTube" or "2 app updates").
 - **From 2.0.x to 2.1.0:** Since 2.1.0 all apps are signed with a new, secret key (the old one was public in the repo).
   The in-app update therefore fails once. To switch:
   1. On the Fire TV in Gimbo: *Gear › System › Back up settings*.
@@ -154,7 +155,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Tiles** | Any app, with name, color and style per tile (Icon, Glass, own image, Banner if the app has one, Gimbo tiles for Jellyfin and SmartTube), freely movable |
 | **Clock & weather** | 15 clock and 17 weather styles, freely combinable, with hourly forecast and up to 7 days |
 | **Backgrounds** | 23 to choose from, calm to themed (Retro, Cinema, Stadium, Winter, Cherry blossom, Spooky night …), including Time of day following the real sun, optionally with the local weather, and your own image |
-| **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently added" from Jellyfin and "Recently used" with apps like Netflix or Disney+ |
+| **Continue watching** | Separate rows for Jellyfin, Plex, Emby and Kodi, plus "Recently added" from Jellyfin (or Emby) and "Recently used" with apps like Netflix or Disney+ |
 | **Ambient mode** | Gimbo's screensaver: clock and weather on black, your background, a slideshow from continue watching or your own photos; optionally also as the Fire OS screensaver over all apps |
 | **All apps** | Every installed app, custom order, rename, hide and uninstall |
 | **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles |

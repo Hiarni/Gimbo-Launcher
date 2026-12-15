@@ -120,7 +120,8 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 - **Die ersten 5 Sekunden:** Nach Home lässt Fire OS fremde Apps erst nach 5 Sekunden nach vorne. Bis dahin zeigt Gimbo
   eine Einblendung, die sich genauso bedienen lässt; was man dort wählt, öffnet sich und bleibt vorne.
 - **Updates** holt sich Gimbo selbst von GitHub, oben rechts erscheint dann „Update“. Fire OS fragt einmal zur
-  Bestätigung, Einstellungen und Kacheln bleiben erhalten. Von Hand: *Zahnrad › Updates › Gimbo Launcher*.
+  Bestätigung, Einstellungen und Kacheln bleiben erhalten. Von Hand: *Zahnrad › Updates › Gimbo Launcher*. Gibt es ein
+  Update für SmartTube oder Jellyfin, erscheint daneben ein eigener Knopf („Update SmartTube“ oder „2 App-Updates“).
 - **Von 2.0.x auf 2.1.0:** Seit 2.1.0 sind alle Apps mit einem neuen, geheimen Schlüssel signiert (der alte lag öffentlich
   im Repo). Das Update in der App schlägt deshalb einmal fehl. So geht der Umstieg:
   1. Am Fire TV in Gimbo *Zahnrad › System › Einstellungen sichern*.
@@ -157,7 +158,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Kacheln** | Beliebige Apps, je Kachel Name, Farbe und Darstellung (Icon, Glas, eigenes Bild, Banner wenn die App eines hat, Gimbo-Kacheln für Jellyfin und SmartTube), frei verschiebbar |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, frei kombinierbar, mit Stundenverlauf und bis zu 7 Tagen |
 | **Hintergründe** | 23 zur Wahl, von ruhig bis thematisch (Retro, Kino, Stadion, Winter, Kirschblüte, Gruselnacht …), darunter Tageszeit nach dem echten Sonnenstand, auf Wunsch mit dem Wetter vor Ort, und ein eigenes Bild |
-| **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Neu hinzugefügt“ aus Jellyfin und „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
+| **Weiterschauen** | Eigene Reihen für Jellyfin, Plex, Emby und Kodi, dazu „Neu hinzugefügt“ aus Jellyfin (oder Emby) und „Zuletzt genutzt“ mit Apps wie Netflix oder Disney+ |
 | **Ruhemodus** | Gimbos Bildschirmschoner: Uhr und Wetter auf Schwarz, dem Hintergrund, einer Diashow aus Weiterschauen oder eigenen Fotos; auf Wunsch auch als Bildschirmschoner von Fire OS über allen Apps |
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, umbenennen, ausblenden und deinstallieren |
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |

@@ -273,26 +273,8 @@ class HomeWatchService : Service() {
             .build()
     }
 
-    enum class HomeStart { None, Instant, Settings, Pending }
-
     companion object {
-        // Start der Amazon-Startseite: vom System (Home-Taste, uid unter 10000) sofort, von den Einstellungen gar nicht,
-        // von einer anderen App erst nach kurzem Warten
-        internal fun homeStart(line: String, own: String, settingsUids: Set<Int>): HomeStart {
-            if (!line.contains("START") || line.contains(own) || !line.contains(AMAZON_LAUNCHER) ||
-                !line.contains("act=android.intent.action.MAIN") || !line.contains("android.intent.category.HOME")
-            ) return HomeStart.None
-            val uid = UID.find(line)?.groupValues?.get(1)?.toIntOrNull()
-            return when {
-                uid == null || uid < android.os.Process.FIRST_APPLICATION_UID -> HomeStart.Instant
-                uid in settingsUids -> HomeStart.Settings
-                else -> HomeStart.Pending
-            }
-        }
-
-        private val UID = Regex("""from uid (\d+)""")
         private val CMP = Regex("""cmp=([\w.]+)/([\w.$]+)""")
-        private const val AMAZON_LAUNCHER = "com.amazon.tv.launcher"
         private const val AMAZON_HOME_ACTIVITY = "HomeActivity"
         private const val BACK_HOME_DELAY_MS = 350L
         private const val BACK_HOME_QUIET_MS = 1_200L
@@ -422,6 +404,26 @@ class HomeWatchService : Service() {
             )
             runCatching { context.startActivity(intent) }
         }
+    }
+}
+
+// Außerhalb des Dienstes: dessen Begleitobjekt braucht Androids Haupt-Thread, die Prüfung soll ohne testbar sein
+private const val AMAZON_LAUNCHER = "com.amazon.tv.launcher"
+private val UID = Regex("""from uid (\d+)""")
+
+internal enum class HomeStart { None, Instant, Settings, Pending }
+
+// Start der Amazon-Startseite: vom System (Home-Taste, uid unter 10000) sofort, von den Einstellungen gar nicht,
+// von einer anderen App erst nach kurzem Warten
+internal fun homeStart(line: String, own: String, settingsUids: Set<Int>): HomeStart {
+    if (!line.contains("START") || line.contains(own) || !line.contains(AMAZON_LAUNCHER) ||
+        !line.contains("act=android.intent.action.MAIN") || !line.contains("android.intent.category.HOME")
+    ) return HomeStart.None
+    val uid = UID.find(line)?.groupValues?.get(1)?.toIntOrNull()
+    return when {
+        uid == null || uid < android.os.Process.FIRST_APPLICATION_UID -> HomeStart.Instant
+        uid in settingsUids -> HomeStart.Settings
+        else -> HomeStart.Pending
     }
 }
 
