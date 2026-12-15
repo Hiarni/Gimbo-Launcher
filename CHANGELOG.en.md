@@ -18,7 +18,7 @@
 - The screensaver shows current weather again, even after a long movie night
 
 <details>
-<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-10.svg" alt="10 bug fixes – Show list"></picture></summary>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-13.svg" alt="13 bug fixes – Show list"></picture></summary>
 
 <br>
 
@@ -29,6 +29,9 @@
 | <picture><img src="https://img.shields.io/badge/Backgrounds-8B5CF6?style=flat-square" alt="Backgrounds"></picture> | If the weather place is in another time zone, dawn, sun and moon now match its local time |
 | <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | Plex no longer signs out when plex.tv knows the server but it is unreachable right now |
 | <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | If the Plex server is off (NAS off at night), Gimbo asks plex.tv only once an hour instead of every 5 minutes |
+| <picture><img src="https://img.shields.io/badge/Media_servers-14B8A6?style=flat-square" alt="Media servers"></picture> | Signing in again while a refresh with the old login is still running keeps you signed in (Jellyfin, Emby, Plex, Kodi) |
+| <picture><img src="https://img.shields.io/badge/Media_servers-14B8A6?style=flat-square" alt="Media servers"></picture> | Plex: “Try again” after a short network error no longer asks for a new code at plex.tv/link |
+| <picture><img src="https://img.shields.io/badge/Media_servers-14B8A6?style=flat-square" alt="Media servers"></picture> | Kodi rejects ports above 65535; Quick Connect no longer says “code expired” after a failed sign-in |
 | <picture><img src="https://img.shields.io/badge/Home_screen-0EA5E9?style=flat-square" alt="Home screen"></picture> | An installed app that can't be started right now is no longer called “not installed” |
 | <picture><img src="https://img.shields.io/badge/Backup-10B981?style=flat-square" alt="Backup"></picture> | If the newest backup can't be opened, Gimbo takes the next older one |
 | <picture><img src="https://img.shields.io/badge/Weather-F59E0B?style=flat-square" alt="Weather"></picture> | The screensaver over an app reloads the weather itself instead of hiding it after a few hours; the 5-day bars stay inside their track |

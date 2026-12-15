@@ -833,7 +833,8 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
             }
 
             expired && !usePassword -> {
-                BasicText(tr("Der Code ist abgelaufen.", "The code has expired."), style = RowValue.copy(color = Palette.TextDim))
+                // Nach fehlgeschlagener Anmeldung steht oben schon der Grund; der Code ist dann nicht abgelaufen
+                if (error == null) BasicText(tr("Der Code ist abgelaufen.", "The code has expired."), style = RowValue.copy(color = Palette.TextDim))
                 SheetRow(tr("Neuen Code anzeigen", "Show new code"), autoFocus = true) { newCode() }
                 SheetRow(tr("Mit Passwort anmelden", "Sign in with password")) {
                     expired = false
@@ -911,8 +912,8 @@ fun PlexSetupSheet(onConnected: () -> Unit) {
 
     fun choose(server: PlexServer) {
         val t = token ?: return
+        busy = true
         scope.launch(NonCancellable) {
-            busy = true
             error = null
             if (Plex.connect(context, t, server)) onConnected()
             else error = trf("{0} ist gerade nicht erreichbar.", "{0} can't be reached right now.", server.name)
@@ -922,30 +923,40 @@ fun PlexSetupSheet(onConnected: () -> Unit) {
 
     LaunchedEffect(attempt) {
         error = null
-        pin = Plex.startPin(context)
-        val p = pin ?: run {
-            error = tr("Keine Verbindung zu plex.tv", "Can't reach plex.tv")
-            return@LaunchedEffect
-        }
-        val deadline = System.currentTimeMillis() + 15 * 60_000L
-        while (System.currentTimeMillis() < deadline) {
-            delay(2_000)
-            val t = Plex.pinToken(context, p) ?: continue
-            token = t
-            busy = true
-            val found = Plex.servers(context, t)
-            busy = false
-            val list = found.orEmpty()
-            servers = list
-            when {
-                found == null -> error = tr("Keine Verbindung zu plex.tv", "Can't reach plex.tv")
-                list.isEmpty() -> error = tr("Kein Plex-Server in diesem Konto gefunden.", "No Plex server found in this account.")
-                list.size == 1 -> choose(list.first())
+        // Schon bestätigt (nur Server schlief oder plex.tv hakte): beim Wiederholen keinen neuen Code verlangen
+        val t = token ?: run {
+            pin = Plex.startPin(context)
+            val p = pin ?: run {
+                error = tr("Keine Verbindung zu plex.tv", "Can't reach plex.tv")
+                return@LaunchedEffect
             }
-            return@LaunchedEffect
+            val deadline = System.currentTimeMillis() + 15 * 60_000L
+            var got: String? = null
+            while (got == null && System.currentTimeMillis() < deadline) {
+                delay(2_000)
+                got = Plex.pinToken(context, p)
+            }
+            got ?: run {
+                pin = null
+                error = tr("Der Code ist abgelaufen.", "The code has expired.")
+                return@LaunchedEffect
+            }
         }
-        pin = null
-        error = tr("Der Code ist abgelaufen.", "The code has expired.")
+        token = t
+        busy = true
+        val found = Plex.servers(context, t)
+        busy = false
+        val list = found.orEmpty()
+        servers = list
+        when {
+            found == null -> error = tr("Keine Verbindung zu plex.tv", "Can't reach plex.tv")
+            list.isEmpty() -> {
+                // Auch ein von plex.tv nicht mehr angenommener Zugang landet hier: neu anmelden lassen
+                token = null
+                error = tr("Kein Plex-Server in diesem Konto gefunden.", "No Plex server found in this account.")
+            }
+            list.size == 1 -> choose(list.first())
+        }
     }
 
     SideSheet(title = trf("{0} verbinden", "Connect {0}", "Plex"), subtitle = tr("Anmeldung mit dem Plex-Konto", "Sign in with your Plex account")) {
@@ -953,7 +964,8 @@ fun PlexSetupSheet(onConnected: () -> Unit) {
         val list = servers
         when {
             busy -> BasicText(tr("Einen Moment …", "One moment …"), style = RowValue.copy(color = Palette.TextDim))
-            list != null && list.size > 1 -> {
+            // Auch ein einzelner Server bleibt nach einem Fehlschlag wählbar
+            list != null && list.isNotEmpty() -> {
                 BasicText(tr("Server wählen:", "Choose a server:"), style = RowValue.copy(color = Palette.TextDim))
                 list.forEachIndexed { i, s -> SheetRow(s.name, autoFocus = i == 0) { choose(s) } }
             }
@@ -968,7 +980,6 @@ fun PlexSetupSheet(onConnected: () -> Unit) {
             pin == null && error == null -> BasicText(tr("Einen Moment …", "One moment …"), style = RowValue.copy(color = Palette.TextDim))
         }
         if (error != null) SheetRow(tr("Erneut versuchen", "Try again"), autoFocus = true) {
-            token = null
             servers = null
             attempt++
         }
@@ -997,7 +1008,7 @@ fun KodiSetupSheet(onConnected: () -> Unit) {
         SheetRow(if (busy) tr("Einen Moment …", "One moment …") else tr("Verbinden", "Connect"), autoFocus = true) {
             if (busy) return@SheetRow
             val (h, p) = Kodi.parseHost(host)
-            val account = KodiAccount(h, p ?: port.toIntOrNull() ?: 8080, user, password)
+            val account = KodiAccount(h, p ?: port.toIntOrNull()?.takeIf { it in 1..65535 } ?: 8080, user, password)
             scope.launch {
                 busy = true
                 error = null

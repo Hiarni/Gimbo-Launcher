@@ -226,13 +226,13 @@ open class MediaServerClient(
             -1 to null
         }
         if (newApi.first == 401) {
-            signOut(context)
+            if (account(context) == account) signOut(context)   // inzwischen neu angemeldet: das neue Konto behalten
             return@withContext emptyList()
         }
         val resume = newApi.second ?: run {
             val old = getItems("${account.server}/Users/${account.userId}/Items/Resume?Limit=$limit&MediaTypes=Video$fields", auth)
             if (old.first == 401) {
-                signOut(context)
+                if (account(context) == account) signOut(context)
                 return@withContext emptyList()
             }
             old.second
@@ -299,7 +299,7 @@ open class MediaServerClient(
         // Anmeldung abgelaufen: abmelden wie bei Weiterschauen (die Reihe kann allein eingeschaltet sein);
         // sonst bei einem Fehler die alte Reihe behalten
         if (code == 401) {
-            signOut(context)
+            if (account(context) == account) signOut(context)
             return@withContext emptyList()
         }
         if (code != 200 || body == null) return@withContext null

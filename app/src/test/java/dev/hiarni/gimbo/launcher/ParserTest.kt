@@ -23,6 +23,7 @@ class ParserTest {
         assertEquals("192.168.1.5" to null, Kodi.parseHost("192.168.1.5"))
         assertEquals("[fd00::5]" to null, Kodi.parseHost("fd00::5"))
         assertEquals("[fd00::5]" to 8080, Kodi.parseHost("[fd00::5]:8080"))
+        assertEquals("192.168.1.5" to null, Kodi.parseHost("192.168.1.5:80800"))   // Tippfehler: Port aus dem Feld
     }
 
     @Test

@@ -125,7 +125,8 @@ object Plex {
                 lookupAfter = 0L
                 server = uri
                 token = other.token
-                context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                // Nicht über ein inzwischen neu angemeldetes Konto schreiben (sonst Name vom neuen, Adresse vom alten Server)
+                if (account(context) == account) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString("server", uri).putString("serverToken", other.token).apply()
                 result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", token)
             } else if (result.first == -1) {
@@ -133,7 +134,7 @@ object Plex {
             }
         }
         if (signOutAfter(result.first, answered, known, reached)) {
-            signOut(context)
+            if (account(context) == account) signOut(context)   // inzwischen neu angemeldet: das neue Konto behalten
             return@withContext emptyList()
         }
         // Abgelehnt, aber plex.tv weg oder der Server gerade nicht erreichbar: Konto behalten, später erneut versuchen

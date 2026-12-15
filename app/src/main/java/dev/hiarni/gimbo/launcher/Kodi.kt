@@ -51,10 +51,11 @@ object Kodi {
         if (h.isEmpty()) return "127.0.0.1" to null
         if (h.startsWith("[")) {
             val end = h.indexOf(']')
-            if (end > 0) return h.substring(0, end + 1) to h.substring(end + 1).removePrefix(":").toIntOrNull()
+            if (end > 0) return h.substring(0, end + 1) to h.substring(end + 1).removePrefix(":").toIntOrNull()?.takeIf { it in 1..65535 }
         }
         if (h.count { it == ':' } > 1) return "[$h]" to null
-        val port = h.substringAfter(':', "").toIntOrNull()
+        // Tippfehler wie „80800“: wie ohne Port (Feld oder 8080) statt „Kodi antwortet nicht“
+        val port = h.substringAfter(':', "").toIntOrNull()?.takeIf { it in 1..65535 }
         h = h.substringBefore(':')
         return h to port
     }
@@ -94,7 +95,7 @@ object Kodi {
         )
         // Passwort geändert: abmelden (wie Jellyfin, Plex), sonst bliebe die alte Reihe ohne Hinweis stehen
         if (movies.first == 401) {
-            signOut(context)
+            if (account(context) == account) signOut(context)   // inzwischen neu angemeldet: das neue Konto behalten
             return@withContext emptyList()
         }
         if (movies.first != 200 || movies.second?.has("result") != true) return@withContext null
