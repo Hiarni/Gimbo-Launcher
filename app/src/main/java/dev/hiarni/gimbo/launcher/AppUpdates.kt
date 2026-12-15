@@ -61,7 +61,7 @@ object AppUpdates {
 
     // Für die Oberfläche: verfügbare Updates, mögliche Wechsel, laufende Suche, letzter Fehler und der Stand je Paket.
     // Nur echte Updates zählen für Abzeichen und Anzahl; ein Wechsel steht nur in den App-Updates
-    private var all by mutableStateOf<List<AppUpdate>>(emptyList())
+    internal var all by mutableStateOf<List<AppUpdate>>(emptyList())   // internal: die Screenshots setzen es
     val updates: List<AppUpdate> get() = all.filter { !it.switch }
     val switches: List<AppUpdate> get() = all.filter { it.switch }
     var checking by mutableStateOf(false)

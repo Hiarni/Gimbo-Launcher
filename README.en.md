@@ -185,7 +185,7 @@ Controls: **☰** or **long-press OK** opens the menu of a tile or app (edit, mo
 </details>
 
 <details>
-<summary><b>More pictures: All apps, edit tile, settings, setup</b></summary>
+<summary><b>More pictures: All apps, edit tile, settings, setup, app updates</b></summary>
 
 <br>
 
@@ -197,6 +197,10 @@ Controls: **☰** or **long-press OK** opens the menu of a tile or app (edit, mo
 <tr>
 <td width="50%"><img src="docs/en/karten/einstellungen.png" alt="Settings"></td>
 <td width="50%"><img src="docs/en/karten/einrichtung.png" alt="Check setup"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/en/karten/app-updates.png" alt="App updates button and badges on the tiles"></td>
+<td width="50%"></td>
 </tr>
 </table>
 

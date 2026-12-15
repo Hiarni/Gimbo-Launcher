@@ -158,6 +158,7 @@ class Shots {
         Shot.appMenu = null
         Shot.ambient = false
         HdmiInputs.cached = emptyList()
+        AppUpdates.all = emptyList()
         ImageCache.retryMissing()
         val glyph = mapOf("app.mediathek" to "Mediathek", "app.videos" to "Videos", "app.musik" to "Musik")
         tiles.forEach { ImageCache.put(InstalledApps.iconKey(it.packageName), icon(glyph.getValue(it.packageName), it.color)) }
@@ -279,6 +280,11 @@ class Shots {
         ), focus = "k1", readme = false)
     }
     @Test fun bearbeiten() = both { shoot("bearbeiten", config = base.copy(backdrop = Backdrop.Wald), sheets = listOf("menu:t3", "edit:t3"), focus = "t3") }
+    @Test fun appUpdates() = both {
+        shoot("app-updates", config = base.copy(backdrop = Backdrop.Ozean), prepareMore = {
+            AppUpdates.all = listOf(AppUpdate("app.videos", "Videos", "1.4", "1.5", "", 0, ""), AppUpdate("app.musik", l("Musik", "Music"), "2.0", "2.1", "", 0, ""))
+        })
+    }
     @Test fun einstellungen() = both { shoot("einstellungen", config = base.copy(backdrop = Backdrop.Mitternacht), sheets = listOf("settings")) }
     @Test fun weiterschauen() = both { shoot("weiterschauen", shelf = true) }
     @Test fun startReihen() = both { shoot("start-reihen", config = base.copy(backdrop = Backdrop.Nordlicht), rowsShown = true) }

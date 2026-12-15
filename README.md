@@ -188,7 +188,7 @@ Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App (Bea
 </details>
 
 <details>
-<summary><b>Weitere Bilder: Alle Apps, Kachel bearbeiten, Einstellungen, Einrichtung</b></summary>
+<summary><b>Weitere Bilder: Alle Apps, Kachel bearbeiten, Einstellungen, Einrichtung, App-Updates</b></summary>
 
 <br>
 
@@ -200,6 +200,10 @@ Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel oder App (Bea
 <tr>
 <td width="50%"><img src="docs/karten/einstellungen.png" alt="Einstellungen"></td>
 <td width="50%"><img src="docs/karten/einrichtung.png" alt="Einrichtung prüfen"></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/karten/app-updates.png" alt="Knopf für App-Updates und Abzeichen auf den Kacheln"></td>
+<td width="50%"></td>
 </tr>
 </table>
 
