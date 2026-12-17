@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.1.6
+
+- Neues App-Icon ohne das kleine G, passend zu den anderen Gimbo-Apps
+
 ## 2.1.5
 
 - Der Update-Knopf oben rechts verschwindet sofort, wenn sich eine App wie SmartTube selbst aktualisiert
