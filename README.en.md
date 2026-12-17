@@ -161,7 +161,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **All apps** | Every installed app, custom order, rename, hide and uninstall |
 | **HDMI inputs** | On Fire TV televisions, pick inputs directly, rename or hide them or add them as tiles |
 | **Everything at a glance** | Clock, weather and tiles always fit on one screen; tiles, clock, weather and continue watching scale smoothly on their own |
-| **Backup** | All settings including your own images as a file in the Download folder |
+| **Backup** | All settings including your own images as a file in the Download folder; after a reinstall Gimbo restores it on first start |
 | **Updates & setup** | New versions right from the app, also for SmartTube and Jellyfin (from the Appstore by switching to the GitHub version); *Check setup* shows what is missing, the three steps with a QR code and free storage |
 | **10 languages** | All texts, date and word clock in the chosen language |
 
@@ -285,7 +285,8 @@ Back returns to the launcher. Under *Set up inputs* you can rename, hide or add 
 If the stick is plugged into an Android TV television (such as Medion, Philips, TCL) and the Fire TV remote is paired
 with the TV, Home otherwise opens the TV's own menu. The **Gimbo Home Bridge** runs on the TV and sends Home over Wi-Fi
 to Gimbo on the stick while its HDMI input is shown. **Press Home twice quickly** for the TV's home screen; on all other
-inputs Home works as usual.
+inputs Home works as usual. On the first Home press, bridge and stick pair with a key of their own; from then on the
+stick only accepts Home from this bridge (to pair again: *Gear › System › Check setup › Home bridge*, OK forgets the pairing).
 
 **Setup:** the normal [setup](#setup) takes care of it. On the TV also turn on *USB debugging* (*Settings › System ›
 About*: press *Build* 7 times, then *Developer options › USB debugging*). The phone app or computer finds the TV and the

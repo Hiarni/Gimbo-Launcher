@@ -164,7 +164,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Alle Apps** | Alle installierten Apps, eigene Reihenfolge, umbenennen, ausblenden und deinstallieren |
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern die Eingänge direkt wählen, umbenennen, ausblenden oder als Kachel ablegen |
 | **Alles auf einen Blick** | Uhr, Wetter und Kacheln passen immer auf eine Seite; Kacheln, Uhr, Wetter und Weiterschauen einzeln stufenlos skalierbar |
-| **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner |
+| **Sicherung** | Alle Einstellungen samt eigener Bilder als Datei im Download-Ordner; nach einer Neuinstallation holt Gimbo sie beim ersten Start von selbst zurück |
 | **Updates & Einrichtung** | Neue Versionen direkt aus der App, auch für SmartTube und Jellyfin (aus dem Appstore per Wechsel auf die GitHub-Version); *Einrichtung prüfen* zeigt, was fehlt, die drei Schritte samt QR-Code und den freien Speicher |
 | **10 Sprachen** | Alle Texte, Datum und Wortuhr in der gewählten Sprache |
 
@@ -290,7 +290,9 @@ Kachel ablegen und der Anschluss („HDMI 2“) neben dem Namen ausblenden. Auf 
 Hängt der Stick an einem Fernseher mit Android TV (etwa Medion, Philips, TCL) und ist die Fire-TV-Fernbedienung am
 Fernseher gekoppelt, öffnet Home sonst das Menü des Fernsehers. Die **Gimbo Home-Brücke** läuft auf dem Fernseher und
 schickt Home übers WLAN an Gimbo auf dem Stick, solange dessen HDMI-Eingang läuft. **Zweimal schnell Home** öffnet die
-Startseite des Fernsehers, auf allen anderen Eingängen bleibt Home wie gewohnt.
+Startseite des Fernsehers, auf allen anderen Eingängen bleibt Home wie gewohnt. Beim ersten Home koppeln sich Brücke und
+Stick mit einem eigenen Schlüssel, danach nimmt der Stick Home nur noch von dieser Brücke an (neu koppeln: *Zahnrad ›
+System › Einrichtung prüfen › Home-Brücke*, OK vergisst die Kopplung).
 
 **Einrichten:** Das erledigt die normale [Einrichtung](#einrichten) gleich mit. Am Fernseher dafür zusätzlich
 *USB-Debugging* einschalten (*Einstellungen › System › Info*: 7× auf *Build*, dann *Entwickleroptionen ›
