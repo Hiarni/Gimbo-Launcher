@@ -7,6 +7,3 @@ local.properties
 captures/
 .kotlin/
 apk/
-
-# Arbeitskopien von Claude-Helfern
-.claude/worktrees/

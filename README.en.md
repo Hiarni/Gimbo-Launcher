@@ -119,7 +119,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 - **The first 5 seconds:** after Home, Fire OS only lets third-party apps come to the front after 5 seconds. Until then
   Gimbo shows an overlay that works just the same; whatever you pick there opens and stays in front.
 - **Updates** come from GitHub by themselves, "Update" then appears at the top right. Gimbo only installs versions
-  with a valid Gimbo signature (since 2.1.7). Fire OS asks once to confirm,
+  with a valid Gimbo signature (since 2.1.7), and so does setup from a phone or PC (since 2.1.8). Fire OS asks once to confirm,
   settings and tiles are kept. By hand: *Gear › Updates › Gimbo Launcher*. If there is an update for SmartTube or
   Jellyfin, a button of its own appears next to it ("Update SmartTube" or "2 app updates").
 - **From 2.0.x to 2.1.0:** Since 2.1.0 all apps are signed with a new, secret key (the old one was public in the repo).
@@ -287,7 +287,8 @@ If the stick is plugged into an Android TV television (such as Medion, Philips, 
 with the TV, Home otherwise opens the TV's own menu. The **Gimbo Home Bridge** runs on the TV and sends Home over Wi-Fi
 to Gimbo on the stick while its HDMI input is shown. **Press Home twice quickly** for the TV's home screen; on all other
 inputs Home works as usual. On the first Home press, bridge and stick pair with a key of their own; from then on the
-stick only accepts Home from this bridge (to pair again: *Gear › System › Check setup › Home bridge*, OK forgets the pairing).
+stick only accepts Home from this bridge (to pair again: *Gear › System › Check setup › Home bridge*, OK forgets the pairing;
+then press *Send Home to the stick* in the bridge).
 
 **Setup:** the normal [setup](#setup) takes care of it. On the TV also turn on *USB debugging* (*Settings › System ›
 About*: press *Build* 7 times, then *Developer options › USB debugging*). The phone app or computer finds the TV and the

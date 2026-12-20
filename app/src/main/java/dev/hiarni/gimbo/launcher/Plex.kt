@@ -129,7 +129,8 @@ object Plex {
                 if (account(context) == account) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString("server", uri).putString("serverToken", other.token).apply()
                 result = request(context, "GET", "$server/hubs/continueWatching/items?count=$limit", token)
-            } else if (result.first == -1) {
+            } else if (result.first == -1 && answered) {
+                // Nur wenn plex.tv geantwortet hat: war der Fire TV selbst offline (Stromausfall, Router startet noch), beim nächsten Abruf wieder fragen
                 lookupAfter = SystemClock.elapsedRealtime() + 3_600_000L
             }
         }
@@ -141,8 +142,9 @@ object Plex {
         if (result.first == 401) return@withContext null
         if (result.first == 404) result = request(context, "GET", "$server/library/onDeck", token)
         val body = result.second ?: return@withContext null
-        val meta = runCatching { JSONObject(body).getJSONObject("MediaContainer").optJSONArray("Metadata") }.getOrNull()
-            ?: return@withContext emptyList()
+        // Keine JSON-Antwort (Fehlerseite eines Proxys, XML eines alten Servers): Fehlschlag, die Reihe bleibt stehen
+        val container = runCatching { JSONObject(body).getJSONObject("MediaContainer") }.getOrNull() ?: return@withContext null
+        val meta = container.optJSONArray("Metadata") ?: return@withContext emptyList()
         (0 until meta.length()).asSequence()
             .mapNotNull { runCatching { toItem(server, token, meta.getJSONObject(it)) }.getOrNull() }
             .take(limit)

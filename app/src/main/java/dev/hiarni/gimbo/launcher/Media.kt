@@ -306,6 +306,7 @@ object Shelves {
             Source.Kodi -> Kodi.signOut(context)
             Source.Recent -> Unit
         }
+        userSignedOut.add(source)
         set(context, source, emptyList())
         if ((source == Source.Jellyfin || source == Source.Emby) && items[Source.Latest]?.firstOrNull()?.server == source) {
             set(context, Source.Latest, emptyList())
@@ -316,10 +317,16 @@ object Shelves {
     private val refreshing = kotlinx.coroutines.sync.Mutex()
     private val down = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Source, Boolean>())
 
-    suspend fun refresh(context: Context, config: LauncherConfig) = refreshing.withLock { refreshNow(context, config) }
+    // Von Hand abgemeldet, während ein Abruf lief: keine Meldung „Anmeldung abgelaufen“
+    private val userSignedOut = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Source, Boolean>())
 
-    private suspend fun refreshNow(context: Context, config: LauncherConfig) = coroutineScope {
+    // Liefert die Quellen, deren Anmeldung beim Abruf abgelaufen ist (vom Server abgelehnt, nicht von Hand abgemeldet).
+    // Im Lock: laufen zwei Abrufe nacheinander, meldet nur der erste die Quelle
+    suspend fun refresh(context: Context, config: LauncherConfig): List<Source> = refreshing.withLock { refreshNow(context, config) }
+
+    private suspend fun refreshNow(context: Context, config: LauncherConfig): List<Source> = coroutineScope {
         val app = context.applicationContext
+        userSignedOut.clear()
         val wanted = Source.entries.filter { config.rowOn(it) && connected(app, it) }
         wanted.map { s ->
             async {
@@ -334,9 +341,12 @@ object Shelves {
                 if (!connected(app, s)) {
                     set(app, s, emptyList())
                     changed()
+                    s.takeIf { !userSignedOut.contains(it) }
+                } else {
+                    null
                 }
             }
-        }.awaitAll()
+        }.awaitAll().filterNotNull()
     }
 
     private suspend fun fetch(context: Context, source: Source): List<MediaItem>? = when (source) {

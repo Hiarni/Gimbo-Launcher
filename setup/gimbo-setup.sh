@@ -150,12 +150,35 @@ FIREOS=$(sh_ 'getprop ro.build.version.name'); [ -z "$FIREOS" ] && FIREOS="Andro
 ok "$MODEL · $FIREOS · API $SDK"
 [ "$SDK" -lt 22 ] && fail "Zu alt: Gimbo braucht mindestens Fire OS 5 (Android 5.1)."
 
+# Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie in Gimbo und der Handy-App. Nie austauschen.
+REL_KEY='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg=='
+# In den Release-Notizen (nur über die GitHub-API, ein Abruf je Durchgang) steht je Paket „<Name> <Signatur base64>“,
+# signiert über „<Name>\n<sha256 klein>“ (sign-release.py am PC, Signatur als r||s). Geprüft mit openssl (DER nötig).
+gimbo_signed() {  # DATEI NAME
+  command -v openssl >/dev/null 2>&1 || { warn "openssl fehlt, die Gimbo-Signatur lässt sich nicht prüfen" >&2; return 1; }
+  [ -s "$TMPD/release.json" ] || curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/releases/latest" -o "$TMPD/release.json" \
+    || { warn "GitHub-API nicht erreichbar (Abruf-Limit? in einer Stunde erneut)" >&2; return 1; }
+  local sig hex body sha d
+  sig=$(grep -o "\\\\n$(printf '%s' "$2" | sed 's/[.]/\\./g') [A-Za-z0-9+/]*=*" "$TMPD/release.json" | head -1 | cut -d' ' -f2)
+  [ -n "$sig" ] || return 1
+  hex=$(printf '%s' "$sig" | openssl base64 -d -A | od -An -v -tx1 | tr -d ' \n')
+  [ ${#hex} -eq 128 ] || return 1
+  der_int() { local v=$1; while [ ${#v} -gt 2 ] && [ "${v:0:2}" = 00 ]; do v=${v:2}; done; case ${v:0:1} in [89a-f]) v=00$v ;; esac; printf '02%02x%s' $(( ${#v} / 2 )) "$v"; }
+  body=$(der_int "${hex:0:64}")$(der_int "${hex:64:64}")
+  d="$TMPD/sig"; mkdir -p "$d"
+  printf "$(printf '30%02x%s' $(( ${#body} / 2 )) "$body" | sed 's/../\\x&/g')" > "$d/sig.der"
+  { echo '-----BEGIN PUBLIC KEY-----'; printf '%s' "$REL_KEY" | fold -w 64; echo; echo '-----END PUBLIC KEY-----'; } > "$d/pub.pem"
+  sha=$( (sha256sum "$1" 2>/dev/null || shasum -a 256 "$1") | cut -d' ' -f1)
+  printf '%s\n%s' "$2" "$sha" > "$d/msg"
+  openssl dgst -sha256 -verify "$d/pub.pem" -signature "$d/sig.der" "$d/msg" >/dev/null 2>&1
+}
+
 # Läuft in $(…): Fehler deshalb nach stderr und mit return 1, die Aufrufer brechen dann ab
-# Ohne GitHub-API (Abruf-Limit 60 pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): Die Dateien haben im
-# neuesten Release feste Namen
+# Die Dateien haben im neuesten Release feste Namen; installiert wird nur, was die Gimbo-Signatur trägt (bleibt dann in $TMPD)
 release_apk() {
   echo "Lade $1.apk ..." >&2
   curl -fsSL "https://github.com/$REPO/releases/latest/download/$1.apk" -o "$TMPD/$1.apk" || { warn "$1.apk nicht geladen (Internet?)" >&2; return 1; }
+  gimbo_signed "$TMPD/$1.apk" "$1.apk" || { rm -f "$TMPD/$1.apk"; warn "$1.apk trägt keine gültige Gimbo-Signatur und wird nicht installiert" >&2; return 1; }
   printf '%s' "$TMPD/$1.apk"
 }
 # READ_LOGS: nur echte Freigabe zählt (ab Android 6 „granted=true“, davor die Liste grantedPermissions)
@@ -168,6 +191,8 @@ has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_
 BACKUP_CHECK='for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "$f" ] || continue; t=$(stat -c %Y "$f" 2>/dev/null) || { echo ok; break; }; [ $(( $(date +%s) - t )) -lt 86400 ] && echo ok; done'
 install_apk() {  # APK PAKET [backup]
   R=$(A install -r "$1"); echo "$R" | grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE || { echo "$R"; return; }
+  # Eine eigene Datei (--apk) ohne Gimbo-Signatur ersetzt nie eine vorhandene Installation (geprüfte liegen in $TMPD)
+  case "$1" in "$TMPD"/*) ;; *) warn "$2 ist mit einem anderen Schlüssel installiert: ohne --apk erneut starten" >&2; echo "$R"; return ;; esac
   if [ -n "${3:-}" ] && [ -z "$(sh_ "$BACKUP_CHECK")" ]; then
     # Läuft in $(…): Hinweis nach stderr, die Ausgabe ohne „Success“ beendet die Einrichtung
     warn "Gimbo ist noch mit dem alten Schlüssel installiert und muss einmal neu installiert werden." >&2

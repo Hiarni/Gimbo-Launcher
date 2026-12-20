@@ -209,13 +209,48 @@ function Has-Logs($pkg) {
 }
 
 # --- APK besorgen ---
-# Ohne GitHub-API (Abruf-Limit 60 pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): Die Dateien haben im
-# neuesten Release feste Namen
+# Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie in Gimbo und der Handy-App. Nie austauschen.
+$ReleaseKey = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg=='
+$script:Notes = $null
+$script:Signed = @()   # geladene Dateien mit gültiger Gimbo-Signatur: nur für sie darf eine alte Installation entfernt werden
+
+# Release-Notizen über die GitHub-API: nur dort stehen die Gimbo-Signaturen (ein Abruf je Durchgang)
+function Get-ReleaseNotes {
+    if ($null -eq $script:Notes) {
+        try { $script:Notes = [string](Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing).body }
+        catch { Fail "GitHub nicht erreichbar (Internet? Abruf-Limit, dann in einer Stunde erneut): $($_.Exception.Message)" }
+    }
+    return $script:Notes
+}
+
+# Am Ende der Notizen steht je Paket „<Name> <Signatur base64>“, signiert über „<Name>`n<sha256 klein>“ (sign-release.py am PC,
+# Signatur als r||s). Windows prüft sie mit Bordmitteln (CNG): Schlüssel als ECCPUBLICBLOB „ECS1“, 32 Bytes, X, Y.
+function Test-GimboSigned($file, $name) {
+    $m = [regex]::Match((Get-ReleaseNotes), '(?m)^' + [regex]::Escape($name) + ' ([A-Za-z0-9+/]+={0,2})\s*$')
+    if (-not $m.Success) { return $false }
+    try {
+        $sig = [Convert]::FromBase64String($m.Groups[1].Value)
+        if ($sig.Length -ne 64) { return $false }
+        $spki = [Convert]::FromBase64String($ReleaseKey)
+        $blob = [byte[]](@(0x45, 0x43, 0x53, 0x31, 0x20, 0, 0, 0) + $spki[($spki.Length - 64)..($spki.Length - 1)])
+        $ec = New-Object Security.Cryptography.ECDsaCng ([Security.Cryptography.CngKey]::Import($blob, [Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob))
+        $sha = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+        return $ec.VerifyData([Text.Encoding]::UTF8.GetBytes("$name`n$sha"), $sig, [Security.Cryptography.HashAlgorithmName]::SHA256)
+    } catch { return $false }
+}
+
+# Die Dateien haben im neuesten Release feste Namen; installiert wird nur, was die Gimbo-Signatur trägt
 function Get-ReleaseApk($name) {
+    $notes = Get-ReleaseNotes
     $out = Join-Path $env:TEMP $name
     Say "Lade $name ..."
     try { Invoke-WebRequest "https://github.com/$Repo/releases/latest/download/$name" -OutFile $out -UseBasicParsing }
     catch { Fail "$name nicht geladen (Internet?): $($_.Exception.Message)" }
+    if (-not (Test-GimboSigned $out $name)) {
+        Remove-Item $out -ErrorAction SilentlyContinue
+        Fail "$name trägt keine gültige Gimbo-Signatur und wird nicht installiert."
+    }
+    $script:Signed += $out
     return $out
 }
 
@@ -228,6 +263,8 @@ $BackupCheck = 'IFS=; for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; 
 function Install-Apk($apk, $pkg, [switch]$NeedsBackup) {
     $r = (A install -r $apk) -join ' '
     if ($r -notmatch 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') { return $r }
+    # Eine eigene Datei (-Apk) ohne Gimbo-Signatur ersetzt nie eine vorhandene Installation
+    if ($script:Signed -notcontains $apk) { Fail "$pkg ist mit einem anderen Schlüssel installiert. Ohne -Apk erneut starten (lädt die signierte Version)." }
     if ($NeedsBackup -and -not (Sh $BackupCheck).Trim()) {
         Fail 'Gimbo ist noch mit dem alten Schlüssel installiert und muss einmal neu installiert werden. Erst am Fernseher in Gimbo: Zahnrad > System > Einstellungen sichern, dann diese Einrichtung erneut starten.'
     }
@@ -256,7 +293,10 @@ if ($Bridge) {
     try {
         $stickApk = Join-Path $env:TEMP 'Gimbo-TV-Stick-Tile.apk'
         Invoke-WebRequest "https://github.com/$Repo/releases/latest/download/Gimbo-TV-Stick-Tile.apk" -OutFile $stickApk -UseBasicParsing
-        $stickOk = (Install-Apk $stickApk 'dev.hiarni.gimbo.stick') -match 'Success'
+        if (Test-GimboSigned $stickApk 'Gimbo-TV-Stick-Tile.apk') {
+            $script:Signed += $stickApk
+            $stickOk = (Install-Apk $stickApk 'dev.hiarni.gimbo.stick') -match 'Success'
+        }
     } catch {}
     if ($stickOk) { Ok 'Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)' } else { Warn 'Kachel „Fire TV Stick“ nicht installiert' }
     Sh "am start -n $BridgePkg/.SettingsActivity" | Out-Null

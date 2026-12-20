@@ -2,10 +2,16 @@ package dev.hiarni.gimbo.setup
 
 import android.content.Context
 import dadb.Dadb
+import android.util.Base64
+import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.ServerSocket
 import java.net.URL
+import java.security.KeyFactory
+import java.security.MessageDigest
+import java.security.Signature
+import java.security.spec.X509EncodedKeySpec
 
 // Dasselbe wie das Einrichtungsskript (setup/gimbo-setup.ps1), nur vom Handy aus:
 // Fire TV → Gimbo Launcher mit allen Freigaben; Android-TV-Fernseher (mit Fire TV Stick am HDMI) → Home-Brücke und Kachel.
@@ -17,9 +23,12 @@ object Installer {
     // Sicherung jünger als ein Tag? Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
     // shortcut: ohne stat wird auch eine alte Sicherung genommen, erst ändern, wenn das bei Fire OS 5 stört
     private val BACKUP_CHECK = """for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "${'$'}f" ] || continue; t=${'$'}(stat -c %Y "${'$'}f" 2>/dev/null) || { echo ok; break; }; [ ${'$'}(( ${'$'}(date +%s) - t )) -lt 86400 ] && echo ok; done"""
-    // Ohne GitHub-API (60 Abrufe pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): Die Version steht in
-    // der Weiterleitung von …/releases/latest, die Dateien haben im Release feste Namen.
-    private const val LATEST = "https://github.com/Hiarni/Gimbo-Launcher/releases/latest"
+    // Über die GitHub-API: nur sie liefert die Release-Notizen mit den Gimbo-Signaturen (60 Abrufe pro Stunde je
+    // IPv4-Adresse reichen für eine Einrichtung; ein Abruf je Durchgang)
+    private const val API = "https://api.github.com/repos/Hiarni/Gimbo-Launcher/releases/latest"
+
+    /** Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie in Gimbo (Updater.RELEASE_KEY). Nie austauschen. */
+    const val RELEASE_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg=="
     private val ASSETS = listOf("Gimbo-Launcher.apk", "Gimbo-TV-Home-Bridge.apk", "Gimbo-TV-Stick-Tile.apk")
     private const val REMOTE = "/data/local/tmp/gimbo-setup.apk"
 
@@ -27,7 +36,7 @@ object Installer {
 
     class Tv(val ip: String, val adb: Dadb, val name: String, val kind: Kind?, val sdk: Int)
 
-    class Release(val version: String, val assets: Map<String, String>) {
+    class Release(val version: String, val assets: Map<String, String>, val notes: String) {
         fun url(prefix: String): String? = assets.entries.firstOrNull { it.key.startsWith(prefix) && it.key.endsWith(".apk") }?.value
     }
 
@@ -66,22 +75,68 @@ object Installer {
     // --- Neueste Version von GitHub ---
 
     fun latestRelease(): Release {
-        val c = (URL(LATEST).openConnection() as HttpURLConnection).apply {
+        val c = (URL(API).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 15_000
-            instanceFollowRedirects = false
-            requestMethod = "HEAD"
             setRequestProperty("User-Agent", "Gimbo-Setup")
+            setRequestProperty("Accept", "application/vnd.github+json")
         }
-        val location = try {
-            check(c.responseCode in 300..399) { "HTTP ${c.responseCode}" }
-            c.getHeaderField("Location").orEmpty()
+        val root = try {
+            check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
+            JSONObject(c.inputStream.bufferedReader().use { it.readText() })
         } finally {
             c.disconnect()
         }
-        val version = location.substringAfterLast("/tag/", "").removePrefix("v")
+        val version = root.optString("tag_name").removePrefix("v")
         check(version.isNotEmpty()) { "keine Version" }
-        return Release(version, ASSETS.associateWith { "$LATEST/download/$it" })
+        val list = root.optJSONArray("assets")
+        val assets = (0 until (list?.length() ?: 0)).map { list!!.getJSONObject(it) }
+            .filter { it.optString("name") in ASSETS }
+            .associate { it.getString("name") to it.getString("browser_download_url") }
+        return Release(version, assets, root.optString("body"))
+    }
+
+    // Die Datei trägt keine gültige Gimbo-Signatur: nicht installieren (anderer Hinweis als „keine Verbindung“)
+    class NotSigned : Exception("keine Gimbo-Signatur")
+
+    /**
+     * Am Ende der Release-Notizen steht ein versteckter Block, eine Zeile je Paket: „<Name> <Signatur base64>“, signiert über
+     * „<Name>\n<sha256 klein>“ (sign-release.py am PC). Die Signatur kommt als r||s (64 Bytes), Java erwartet DER.
+     * Gleiche Rechnung wie Updater.isSigned in Gimbo.
+     */
+    fun signed(notes: String, name: String, sha: String, key: String = RELEASE_KEY, b64: (String) -> ByteArray = { Base64.decode(it, Base64.DEFAULT) }): Boolean {
+        val m = Regex("^${Regex.escape(name)} ([A-Za-z0-9+/]+={0,2})\\s*$", RegexOption.MULTILINE).find(notes) ?: return false
+        return runCatching {
+            val raw = b64(m.groupValues[1])
+            if (raw.size != 64) return false
+            fun int(b: ByteArray): ByteArray {
+                var i = 0
+                while (i < b.size - 1 && b[i] == 0.toByte()) i++
+                val v = b.copyOfRange(i, b.size)
+                return if (v[0] < 0) byteArrayOf(0) + v else v
+            }
+            val r = int(raw.copyOfRange(0, 32))
+            val s = int(raw.copyOfRange(32, 64))
+            val seq = byteArrayOf(2, r.size.toByte()) + r + byteArrayOf(2, s.size.toByte()) + s
+            Signature.getInstance("SHA256withECDSA").run {
+                initVerify(KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(b64(key))))
+                update("$name\n${sha.lowercase()}".toByteArray())
+                verify(byteArrayOf(0x30, seq.size.toByte()) + seq)
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun sha256(file: File): String {
+        val md = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buf = ByteArray(64 * 1024)
+            while (true) {
+                val n = input.read(buf)
+                if (n < 0) break
+                md.update(buf, 0, n)
+            }
+        }
+        return md.digest().joinToString("") { "%02x".format(it) }
     }
 
     // „2.0.10“ > „2.0.9“: Zahl für Zahl vergleichen
@@ -108,7 +163,7 @@ object Installer {
             .joinToString("") { "%02x".format(it) } == GIMBO_CERT
     }.getOrDefault(false)
 
-    fun download(context: Context, url: String, progress: (Int) -> Unit): File {
+    fun download(context: Context, url: String, notes: String, progress: (Int) -> Unit): File {
         val file = File(context.cacheDir, url.substringAfterLast('/'))
         val tmp = File(context.cacheDir, file.name + ".part")
         var next = url
@@ -140,8 +195,9 @@ object Installer {
                             }
                         }
                         if (total > 0 && tmp.length() != total) { tmp.delete(); error("unvollständig") }
-                        // Nur Dateien mit Gimbos Schlüssel: der Wechsel auf den neuen Schlüssel deinstalliert die alte App vorher
-                        if (!signedByGimbo(context, tmp)) { tmp.delete(); error("fremder Schlüssel") }
+                        // Nur Dateien mit Gimbo-Signatur (entsteht nur am PC, nicht bei GitHub) und Gimbos APK-Schlüssel:
+                        // der Wechsel auf den neuen Schlüssel deinstalliert die alte App vorher
+                        if (!signed(notes, file.name, sha256(tmp)) || !signedByGimbo(context, tmp)) { tmp.delete(); throw NotSigned() }
                         file.delete()
                         check(tmp.renameTo(file))
                         return file

@@ -121,7 +121,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 - **Die ersten 5 Sekunden:** Nach Home lässt Fire OS fremde Apps erst nach 5 Sekunden nach vorne. Bis dahin zeigt Gimbo
   eine Einblendung, die sich genauso bedienen lässt; was man dort wählt, öffnet sich und bleibt vorne.
 - **Updates** holt sich Gimbo selbst von GitHub, oben rechts erscheint dann „Update“. Gimbo installiert nur Versionen
-  mit gültiger Gimbo-Signatur (seit 2.1.7). Fire OS fragt einmal zur
+  mit gültiger Gimbo-Signatur (seit 2.1.7), ebenso die Einrichtung per Handy oder PC (seit 2.1.8). Fire OS fragt einmal zur
   Bestätigung, Einstellungen und Kacheln bleiben erhalten. Von Hand: *Zahnrad › Updates › Gimbo Launcher*. Gibt es ein
   Update für SmartTube oder Jellyfin, erscheint daneben ein eigener Knopf („Update SmartTube“ oder „2 App-Updates“).
 - **Von 2.0.x auf 2.1.0:** Seit 2.1.0 sind alle Apps mit einem neuen, geheimen Schlüssel signiert (der alte lag öffentlich
@@ -293,7 +293,8 @@ Fernseher gekoppelt, öffnet Home sonst das Menü des Fernsehers. Die **Gimbo Ho
 schickt Home übers WLAN an Gimbo auf dem Stick, solange dessen HDMI-Eingang läuft. **Zweimal schnell Home** öffnet die
 Startseite des Fernsehers, auf allen anderen Eingängen bleibt Home wie gewohnt. Beim ersten Home koppeln sich Brücke und
 Stick mit einem eigenen Schlüssel, danach nimmt der Stick Home nur noch von dieser Brücke an (neu koppeln: *Zahnrad ›
-System › Einrichtung prüfen › Home-Brücke*, OK vergisst die Kopplung).
+System › Einrichtung prüfen › Home-Brücke*, OK vergisst die Kopplung; danach in der Brücke *Home an den Stick
+schicken* drücken).
 
 **Einrichten:** Das erledigt die normale [Einrichtung](#einrichten) gleich mit. Am Fernseher dafür zusätzlich
 *USB-Debugging* einschalten (*Einstellungen › System › Info*: 7× auf *Build*, dann *Entwickleroptionen ›

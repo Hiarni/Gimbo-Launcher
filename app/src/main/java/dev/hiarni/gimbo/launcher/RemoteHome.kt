@@ -154,7 +154,14 @@ object RemoteHome {
     fun paired(context: Context): Boolean = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).contains(KEY_BRIDGE)
 
     // Neu installierte Brücke (neuer Schlüssel): die alte Kopplung vergessen, die nächste Brücke koppelt sich selbst
-    fun forget(context: Context) = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).edit().remove(KEY_BRIDGE).remove(KEY_TIMED).apply()
+    fun forget(context: Context) {
+        context.getSharedPreferences("gimbo", Context.MODE_PRIVATE).edit().remove(KEY_BRIDGE).remove(KEY_TIMED).apply()
+        wasForgotten = true
+    }
+
+    // Für den Hinweis in der Einrichtung, bis Gimbo neu startet
+    @Volatile var wasForgotten = false
+        private set
 
     private fun reply(s: DatagramSocket, to: DatagramPacket, body: JSONObject) {
         val data = body.put("app", "gimbo").toString().toByteArray(Charsets.UTF_8)

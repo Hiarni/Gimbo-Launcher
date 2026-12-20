@@ -7,6 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.security.KeyFactory
+import java.security.KeyPairGenerator
+import java.security.Signature
+import java.security.spec.ECGenParameterSpec
 import java.security.interfaces.RSAPrivateCrtKey
 import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
@@ -38,5 +41,26 @@ class InstallerTest {
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    // Nur Dateien mit gültiger Gimbo-Signatur über genau ihre Prüfsumme werden installiert
+    @Test fun gimboSignatur() {
+        val b64: (String) -> ByteArray = { Base64.getDecoder().decode(it) }
+        val gen = { KeyPairGenerator.getInstance("EC").apply { initialize(ECGenParameterSpec("secp256r1")) }.generateKeyPair() }
+        val k = gen()
+        val pub = Base64.getEncoder().encodeToString(k.public.encoded)
+        fun sig(key: java.security.KeyPair, name: String, sha: String) = name + " " + Base64.getEncoder().encodeToString(
+            Signature.getInstance("SHA256withECDSAinP1363Format").run { initSign(key.private); update("$name\n$sha".toByteArray()); sign() },
+        )
+        val sha = "c".repeat(64)
+        val apk = "Gimbo-TV-Home-Bridge.apk"
+        val notes = { line: String -> "Text\n\n<!-- gimbo-signature\n$line\n-->\n" }
+        repeat(30) { assertTrue(Installer.signed(notes(sig(k, apk, sha)), apk, sha, pub, b64)) }
+        assertFalse("fehlt", Installer.signed("Text", apk, sha, pub, b64))
+        assertFalse("andere Datei", Installer.signed(notes(sig(k, "Gimbo-Launcher.apk", sha)), apk, sha, pub, b64))
+        assertFalse("andere Prüfsumme", Installer.signed(notes(sig(k, apk, sha)), apk, "d".repeat(64), pub, b64))
+        assertFalse("fremder Schlüssel", Installer.signed(notes(sig(gen(), apk, sha)), apk, sha, pub, b64))
+        // Der eingebaute Schlüssel ist ein gültiger P-256-Schlüssel
+        assertEquals("EC", KeyFactory.getInstance("EC").generatePublic(java.security.spec.X509EncodedKeySpec(b64(Installer.RELEASE_KEY))).algorithm)
     }
 }

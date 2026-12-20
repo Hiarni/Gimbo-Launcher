@@ -192,17 +192,18 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
             closeAll()
             return@withContext
         }
+        var notSigned = false
         fun fetch(prefix: String): File? = release.url(prefix)?.let { url ->
             runCatching {
-                Installer.download(context, url) { pct -> edit { it.copy(download = Step(Str.loading, StepState.Running, "$pct %")) } }
-            }.getOrNull()
+                Installer.download(context, url, release.notes) { pct -> edit { it.copy(download = Step(Str.loading, StepState.Running, "$pct %")) } }
+            }.onFailure { if (it is Installer.NotSigned) notSigned = true }.getOrNull()
         }
         val launcherApk = if (plan.any { it.kind == Installer.Kind.Launcher }) fetch("Gimbo-Launcher") else null
         val bridgeApk = if (plan.any { it.kind == Installer.Kind.Bridge }) fetch("Gimbo-TV-Home-Bridge") else null
         val tileApk = if (plan.any { it.kind == Installer.Kind.Bridge }) fetch("Gimbo-TV-Stick-Tile") else null
         val missing = (plan.any { it.kind == Installer.Kind.Launcher } && launcherApk == null) || (plan.any { it.kind == Installer.Kind.Bridge } && bridgeApk == null)
         if (missing) {
-            edit { it.copy(phase = Phase.Failed, message = Str.noInternet, download = Step(Str.loading, StepState.Failed)) }
+            edit { it.copy(phase = Phase.Failed, message = if (notSigned) Str.notSigned else Str.noInternet, download = Step(Str.loading, StepState.Failed)) }
             closeAll()
             return@withContext
         }

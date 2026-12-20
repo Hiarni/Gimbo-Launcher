@@ -161,7 +161,7 @@ object AppUpdates {
         if (busy) return false
         val p = prefs(context)
         val now = System.currentTimeMillis()
-        if (now < p.getLong(KEY_BACKOFF, 0L)) return false
+        if (limited(p.getLong(KEY_BACKOFF, 0L), now)) return false
         if (now - p.getLong(KEY_FAILED, 0L) in 0 until RETRY_MS) return false
         val age = now - p.getLong(KEY_CHECKED, 0L)
         // Zurückgestellte Uhr: nicht tagelang warten
@@ -183,7 +183,7 @@ object AppUpdates {
         if (checking) return all
         val p = prefs(context)
         val now = System.currentTimeMillis()
-        if (now < p.getLong(KEY_BACKOFF, 0L)) {
+        if (limited(p.getLong(KEY_BACKOFF, 0L), now)) {
             restore(context)
             lastError = tr("GitHub-Limit erreicht, später erneut versuchen", "GitHub limit reached, try again later")
             return all
@@ -287,8 +287,11 @@ object AppUpdates {
         }
     }
 
+    // Läuft eine GitHub-Sperre noch? Liegt ihr Ende weiter weg als möglich, wurde die Uhr zurückgestellt: dann nicht mehr warten
+    internal fun limited(until: Long, now: Long = System.currentTimeMillis()) = now < until && until - now <= LIMIT_MAX_MS
+
     // GitHub nennt das Ende der Sperre in Retry-After (Sekunden) oder X-RateLimit-Reset (Unix-Zeit); begrenzt, falls die Uhr falsch geht
-    private fun limitEnd(c: HttpURLConnection): Long {
+    internal fun limitEnd(c: HttpURLConnection): Long {
         val now = System.currentTimeMillis()
         val until = c.getHeaderField("Retry-After")?.trim()?.toLongOrNull()?.let { now + it * 1000 }
             ?: c.getHeaderField("X-RateLimit-Reset")?.trim()?.toLongOrNull()?.let { it * 1000 }

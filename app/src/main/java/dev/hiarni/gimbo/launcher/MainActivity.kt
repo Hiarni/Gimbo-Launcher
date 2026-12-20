@@ -265,9 +265,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private suspend fun refreshShelves() {
-        val before = Source.entries.filter { it != Source.Recent && it != Source.Latest && Shelves.connected(this, it) }
-        Shelves.refresh(this, config)
-        before.filterNot { Shelves.connected(this, it) }.forEach {
+        Shelves.refresh(this, config).filter { it != Source.Recent && it != Source.Latest }.forEach {
             toast(trf("{0}-Anmeldung abgelaufen, bitte neu verbinden", "{0} sign-in expired, please connect again", it.title))
         }
     }

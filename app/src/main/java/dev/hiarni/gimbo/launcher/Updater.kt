@@ -41,6 +41,7 @@ object Updater {
     const val KEY_REOPEN = "update_reopen"
     const val KEY_REOPEN_AT = "update_reopen_at"
     private const val KEY_FAILED = "update_failed_at"
+    private const val KEY_LIMIT = "update_limit_until"
     private const val RETRY_MS = 20 * 60 * 1000L
     private const val ACTION_STATUS = "dev.hiarni.gimbo.launcher.UPDATE_STATUS"
     private const val KEY_CHECKED_VERSION = "update_checked_version"
@@ -80,8 +81,9 @@ object Updater {
         if (busy) return false
         val p = prefs(context)
         val now = System.currentTimeMillis()
-        // Nach einem Fehlschlag (kein Netz, GitHub-Limit) nicht bei jedem Home erneut fragen
+        // Nach einem Fehlschlag (kein Netz) nicht bei jedem Home erneut fragen, nach einem GitHub-Limit bis zu dessen Ende
         if (now - p.getLong(KEY_FAILED, 0L) in 0 until RETRY_MS) return false
+        if (AppUpdates.limited(p.getLong(KEY_LIMIT, 0L), now)) return false
         if (p.getString(KEY_CHECKED_VERSION, null) != currentVersion(context)) return true
         val age = now - p.getLong(KEY_CHECKED, 0L)
         return age > CHECK_INTERVAL_MS || age < 0
@@ -103,18 +105,31 @@ object Updater {
     private suspend fun checkNow(context: Context): UpdateInfo? {
         if (busy) return available
         val previous = available
+        // Auch von Hand nicht während eines GitHub-Limits fragen: das verlängert es nur
+        if (AppUpdates.limited(prefs(context).getLong(KEY_LIMIT, 0L))) {
+            state = previous?.let { UpdateState.Available(it) }
+                ?: UpdateState.Failed(tr("GitHub-Limit erreicht, später erneut versuchen", "GitHub limit reached, try again later"), null)
+            return previous
+        }
         state = UpdateState.Checking
         val result = withContext(Dispatchers.IO) { runCatching { fetchLatest() } }
         val info = result.getOrNull()
         if (result.isFailure) {
-            prefs(context).edit().putLong(KEY_FAILED, System.currentTimeMillis()).apply()
-            state = previous?.let { UpdateState.Available(it) }
-                ?: UpdateState.Failed(tr("Keine Verbindung zu GitHub", "Can't reach GitHub"), null)
+            val limit = (result.exceptionOrNull() as? RateLimited)?.until
+            val edit = prefs(context).edit()
+            if (limit != null) edit.putLong(KEY_LIMIT, limit) else edit.putLong(KEY_FAILED, System.currentTimeMillis())
+            edit.apply()
+            state = previous?.let { UpdateState.Available(it) } ?: UpdateState.Failed(
+                if (limit != null) tr("GitHub-Limit erreicht, später erneut versuchen", "GitHub limit reached, try again later")
+                else tr("Keine Verbindung zu GitHub", "Can't reach GitHub"),
+                null,
+            )
             return previous
         }
         val edit = prefs(context).edit()
             .putLong(KEY_CHECKED, System.currentTimeMillis())
             .remove(KEY_FAILED)
+            .remove(KEY_LIMIT)
             .putString(KEY_CHECKED_VERSION, currentVersion(context))
         if (info != null && AppUpdates.isNewer(currentVersion(context), info.version) && info.sha256 == null) {
             edit.remove(KEY_INFO).apply()
@@ -164,12 +179,16 @@ object Updater {
         state = UpdateState.Failed(message, available)
     }
 
+    private class RateLimited(val until: Long) : Exception("GitHub-Limit")
+
     private fun fetchLatest(): UpdateInfo? {
         val c = ApkInstall.open(API)
         c.setRequestProperty("Accept", "application/vnd.github+json")
         try {
             val code = c.responseCode
-            // Auch beim GitHub-Limit (403/429) ein Fehlschlag: ohne Notizen keine Signatur, neuer Versuch nach RETRY_MS
+            // GitHub-Limit (60 Anfragen pro Stunde je IPv4-Adresse, bei DS-Lite teilen sich viele eine): bis zu dessen Ende
+            // warten; ohne die Notizen gäbe es keine Signatur, darum kein Rückfall ohne API
+            if (code == 403 || code == 429) throw RateLimited(AppUpdates.limitEnd(c))
             kotlin.check(code == 200) { "HTTP $code" }
             val root = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
             val assets = root.optJSONArray("assets") ?: return null

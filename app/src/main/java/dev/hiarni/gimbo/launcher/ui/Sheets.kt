@@ -450,6 +450,11 @@ fun SetupSheet() {
             dev.hiarni.gimbo.launcher.RemoteHome.forget(context)
             paired = false
         }
+        // Dieselbe Brücke schickt ihren Schlüssel nur noch auf Wunsch (sonst könnte ihn sich ein Gerät mit der Kennung des Sticks holen)
+        else if (dev.hiarni.gimbo.launcher.RemoteHome.wasForgotten) Hint(
+            tr("Neu koppeln: in der Home-Brücke am Fernseher „Home an den Stick schicken“ drücken",
+                "To pair again: press “Send Home to the stick” in the Home bridge on the TV"),
+        )
         if (!done && ip != null) Hint(trf("Adresse dieses Fire TV: {0}", "Address of this Fire TV: {0}", ip))
         StorageSection()
     }

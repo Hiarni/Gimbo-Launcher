@@ -12,6 +12,26 @@
 
 </div>
 
+## 2.1.8
+
+- Auch die Einrichtung per Handy-App oder PC installiert nur noch Dateien mit gültiger Gimbo-Signatur und entfernt eine vorhandene App nie für eine fremde Datei
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Beim Abruf-Limit von GitHub steht jetzt „GitHub-Limit erreicht“ statt „Keine Verbindung“, und Gimbo wartet bis zu dessen Ende, statt alle 20 Minuten neu zu fragen |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Eine zurückgestellte Uhr hält die Suche nach Updates nicht mehr tagelang an |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-8B5CF6?style=flat-square" alt="Home-Brücke"></picture> | Die Brücke gibt ihren Schlüssel nur noch einem Stick, der ihn noch nie bestätigt hat, nicht jedem Gerät, das sich mit dessen Kennung meldet; neu koppeln über „Home an den Stick schicken“ |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | War der Fire TV nach einem Stromausfall vor dem Router da, sucht Gimbo den Plex-Server gleich danach wieder statt erst nach einer Stunde |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | Eine Fehlerseite statt einer Plex-Antwort leert die Weiterschauen-Reihe nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | „Anmeldung abgelaufen“ erscheint nicht mehr nach einer Abmeldung von Hand und nicht mehr doppelt |
+
+</details>
+
 ## 2.1.7
 
 - Updates nur noch mit gültiger Gimbo-Signatur: Gimbo prüft die Unterschrift und die Prüfsumme der APK, bevor es sich aktualisiert, ein übernommenes GitHub-Konto allein kann kein falsches Update verteilen

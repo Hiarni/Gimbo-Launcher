@@ -12,6 +12,26 @@
 
 </div>
 
+## 2.1.8
+
+- Setup from the phone app or a PC now also only installs files with a valid Gimbo signature and never removes an installed app for a foreign file
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | When GitHub's request limit is reached, Gimbo now says “GitHub limit reached” instead of “Can't reach GitHub” and waits until it ends instead of asking again every 20 minutes |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | A clock set back no longer pauses the update check for days |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-8B5CF6?style=flat-square" alt="Home bridge"></picture> | The bridge only gives its key to a stick that has never confirmed it, not to any device answering with the stick's ID; pair again with “Send Home to the stick” |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | If the Fire TV was up before the router after a power cut, Gimbo looks for the Plex server again right away instead of after an hour |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | An error page instead of a Plex reply no longer empties the Continue Watching row |
+| <picture><img src="https://img.shields.io/badge/Plex-E5A00D?style=flat-square" alt="Plex"></picture> | “Sign-in expired” no longer appears after signing out by hand, nor twice |
+
+</details>
+
 ## 2.1.7
 
 - Updates only with a valid Gimbo signature: Gimbo checks the signature and checksum of the APK before updating itself, so a taken-over GitHub account alone can't ship a fake update

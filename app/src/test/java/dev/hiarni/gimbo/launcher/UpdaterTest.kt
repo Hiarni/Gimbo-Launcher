@@ -41,4 +41,12 @@ class UpdaterTest {
         val key = java.security.KeyFactory.getInstance("EC").generatePublic(java.security.spec.X509EncodedKeySpec(b64(Updater.RELEASE_KEY)))
         assertTrue(key.algorithm == "EC")
     }
+
+    // GitHub-Sperre: gilt bis zu ihrem Ende, aber nicht ewig, wenn die Uhr zurückgestellt wurde
+    @Test fun githubLimit() {
+        val now = 1_000_000_000_000L
+        assertTrue(AppUpdates.limited(now + 60_000, now))
+        assertFalse("abgelaufen", AppUpdates.limited(now - 1, now))
+        assertFalse("Uhr zurückgestellt", AppUpdates.limited(now + 30L * 24 * 60 * 60 * 1000, now))
+    }
 }

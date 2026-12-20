@@ -44,9 +44,6 @@ object Bridge {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("target", device.id).putString("target_name", device.name).putString("target_ip", device.ip).apply()
 
-    private fun setTargetIp(context: Context, ip: String) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("target_ip", ip).apply()
-
     // Beim Einschalten des Fernsehers gleich zum Stick (Standard: an)
     fun autoSwitch(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("auto_switch", true)
@@ -148,10 +145,11 @@ object Bridge {
     }
 
     // Home an den gekoppelten Stick: überall nur ein aus dem Schlüssel berechneter Einmal-Wert, damit niemand im WLAN
-    // den Schlüssel mitliest. Den Schlüssel selbst bekommt nur ein ungekoppelter Stick (erster Kontakt, Gimbo neu
-    // installiert), und nur an die Adresse, unter der er eben selbst geantwortet hat: eine alte Adresse kann inzwischen
-    // einem anderen Gerät gehören.
-    fun sendHome(context: Context, waitMs: Long = 600, done: ((Boolean) -> Unit)? = null) {
+    // den Schlüssel mitliest. Den Schlüssel selbst bekommt nur eine Stick-Kennung, die ihn noch nie bestätigt hat
+    // (erster Kontakt, Gimbo neu installiert: neue Kennung), und nur an die Adresse, unter der sie eben geantwortet hat.
+    // Eine schon bestätigte Kennung kann sich jedes Gerät im WLAN geben (die Suchantwort verrät sie): ihr nie wieder
+    // den Schlüssel schicken, außer auf Wunsch (pair, Test-Taste: nach „Kopplung vergessen“ in Gimbo).
+    fun sendHome(context: Context, waitMs: Long = 600, pair: Boolean = false, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         val cfg = config(app)
         val target = cfg.targetId ?: return done?.invoke(false) ?: Unit
@@ -166,14 +164,21 @@ object Bridge {
             var ok = ok(exchange(home(), listOfNotNull(cfg.targetIp), waitMs = waitMs, stopOnFirst = true))
             if (ok == null) {
                 val stick = locate(app, cfg)
-                if (stick?.id == target) {
+                if (stick?.id == target && (pair || target != keyed(app))) {
                     ok = ok(exchange(home().put("k", key), listOf(stick.ip), waitMs = waitMs, stopOnFirst = true, broadcast = false))
                 }
             }
-            if (ok != null && ok.second != config(app).targetIp) setTargetIp(app, ok.second)
+            if (ok != null) {
+                val p = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("keyed", ok.first.optString("id"))
+                if (ok.second != config(app).targetIp) p.putString("target_ip", ok.second)
+                p.apply()
+            }
             done?.invoke(ok != null)
         }
     }
+
+    // Kennung, die den Schlüssel schon hat (bestätigt mit „ok“)
+    private fun keyed(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("keyed", null)
 
     // Den gewählten Stick im Netz suchen. Gimbo neu installiert oder zurückgesetzt: neue Kennung, gleicher Gerätename.
     // Ist die alte Kennung nicht mehr da, aber genau ein Gerät mit dem gewählten Namen, das übernehmen (der nächste

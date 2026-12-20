@@ -122,7 +122,7 @@ class SettingsActivity : Activity() {
         }
         row("test", getString(R.string.test_send), testValue) {
             if (cfg.targetId == null) return@row
-            Bridge.sendHome(this, waitMs = 900) { ok -> runOnUiThread { testResult = ok; render("test") } }
+            Bridge.sendHome(this, waitMs = 900, pair = true) { ok -> runOnUiThread { testResult = ok; render("test") } }
         }
         text(getString(R.string.footer), 15f, DIM, top = 18)
 
