@@ -8,8 +8,7 @@ import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.math.max
 
-// Nimmt die Bilder der Screenshot-Tests entgegen. Vergleichsbilder sind die README-Bilder in docs/ (Deutsch) und
-// docs/en/ (Name „en-…“), so liegt jedes Bild nur einmal im Repo.
+// Vergleichsbilder sind die README-Bilder in docs/ und docs/en/ („en-…“), so liegt jedes Bild nur einmal im Repo.
 //   verify (verifyPaparazziDebug): Abweichungen sammeln, check() lässt den Test scheitern
 //   record (recordPaparazziDebug): geänderte README-Bilder nach docs/ schreiben, kleine Abweichungen (Rauschen) nicht
 //   sonst (testDebugUnitTest): nur aufnehmen
@@ -51,7 +50,7 @@ class ShotHandler : SnapshotHandler {
             diff == null -> "andere Größe ${image.width}×${image.height} statt ${expected.width}×${expected.height}"
             else -> "${diff.pixels} Pixel deutlich anders (erlaubt $tolerance)"
         }
-        val rel = ref.relativeTo(docs.parentFile).invariantSeparatorsPath
+        val rel = ref.relativeTo(docs.parentFile!!).invariantSeparatorsPath
         when {
             record && (changed || force) -> {
                 ImageIO.write(image, "PNG", ref)

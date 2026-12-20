@@ -13,21 +13,19 @@ import java.security.MessageDigest
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 
-// Dasselbe wie das Einrichtungsskript (setup/gimbo-setup.ps1), nur vom Handy aus:
-// Fire TV → Gimbo Launcher mit allen Freigaben; Android-TV-Fernseher (mit Fire TV Stick am HDMI) → Home-Brücke und Kachel.
+// Wie setup/gimbo-setup.ps1: Fire TV → Gimbo mit allen Freigaben; Android-TV-Fernseher (Fire TV Stick am HDMI) → Brücke und Kachel.
 object Installer {
     const val LAUNCHER = "dev.hiarni.gimbo.launcher"
     const val BRIDGE = "dev.hiarni.gimbo.bridge"
     const val TILE = "dev.hiarni.gimbo.stick"
 
-    // Sicherung jünger als ein Tag? Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
+    // Sicherung jünger als ein Tag? Fire OS 5/6 kennt kein find -mmin; ohne stat (Fire OS 5) zählt die Datei allein
     // shortcut: ohne stat wird auch eine alte Sicherung genommen, erst ändern, wenn das bei Fire OS 5 stört
     private val BACKUP_CHECK = """for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "${'$'}f" ] || continue; t=${'$'}(stat -c %Y "${'$'}f" 2>/dev/null) || { echo ok; break; }; [ ${'$'}(( ${'$'}(date +%s) - t )) -lt 86400 ] && echo ok; done"""
-    // Über die GitHub-API: nur sie liefert die Release-Notizen mit den Gimbo-Signaturen (60 Abrufe pro Stunde je
-    // IPv4-Adresse reichen für eine Einrichtung; ein Abruf je Durchgang)
+    // Nur die GitHub-API liefert die Release-Notizen mit den Signaturen (Limit 60 Abrufe/Stunde je IP, ein Abruf je Durchgang)
     private const val API = "https://api.github.com/repos/Hiarni/Gimbo-Launcher/releases/latest"
 
-    /** Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie in Gimbo (Updater.RELEASE_KEY). Nie austauschen. */
+    /** Öffentlicher Release-Schlüssel (ECDSA P-256), gleich Updater.RELEASE_KEY. Nie austauschen. */
     const val RELEASE_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg=="
     private val ASSETS = listOf("Gimbo-Launcher.apk", "Gimbo-TV-Home-Bridge.apk", "Gimbo-TV-Stick-Tile.apk")
     private const val REMOTE = "/data/local/tmp/gimbo-setup.apk"
@@ -44,8 +42,6 @@ object Installer {
 
     // Für Tests: welcher Übertragungsweg gegriffen hat
     @Volatile var log: (String) -> Unit = {}
-
-    // --- Gerät erkennen ---
 
     fun identify(ip: String, adb: Dadb): Tv {
         fun sh(c: String) = runCatching { adb.shell(c).allOutput.trim() }.getOrDefault("")
@@ -72,8 +68,6 @@ object Installer {
         "AFTN" to "Fire TV", "AFTS" to "Fire TV", "AFTB" to "Fire TV", "AFTANNA0" to "Fire TV Omni",
     )
 
-    // --- Neueste Version von GitHub ---
-
     fun latestRelease(): Release {
         val c = (URL(API).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
@@ -96,13 +90,12 @@ object Installer {
         return Release(version, assets, root.optString("body"))
     }
 
-    // Die Datei trägt keine gültige Gimbo-Signatur: nicht installieren (anderer Hinweis als „keine Verbindung“)
+    // Keine gültige Gimbo-Signatur: nicht installieren (eigener Hinweis, nicht „keine Verbindung“)
     class NotSigned : Exception("keine Gimbo-Signatur")
 
     /**
-     * Am Ende der Release-Notizen steht ein versteckter Block, eine Zeile je Paket: „<Name> <Signatur base64>“, signiert über
-     * „<Name>\n<sha256 klein>“ (sign-release.py am PC). Die Signatur kommt als r||s (64 Bytes), Java erwartet DER.
-     * Gleiche Rechnung wie Updater.isSigned in Gimbo.
+     * Versteckter Block am Ende der Release-Notizen, je Paket „<Name> <Signatur base64>“ über „<Name>\n<sha256 klein>“.
+     * Signatur kommt als r||s (64 Bytes), Java erwartet DER. Gleiche Rechnung wie Updater.isSigned.
      */
     fun signed(notes: String, name: String, sha: String, key: String = RELEASE_KEY, b64: (String) -> ByteArray = { Base64.decode(it, Base64.DEFAULT) }): Boolean {
         val m = Regex("^${Regex.escape(name)} ([A-Za-z0-9+/]+={0,2})\\s*$", RegexOption.MULTILINE).find(notes) ?: return false
@@ -153,7 +146,7 @@ object Installer {
     // Lange Schritte mit langer Lesezeit (siehe TvAdb.slow)
     private fun <T> slow(tv: Tv, block: () -> T): T = (tv.adb as? TvAdb)?.slow(block) ?: block()
 
-    // SHA-256 des Zertifikats von Gimbos Signierschlüssel (seit 2.1.0)
+    // SHA-256 des Zertifikats von Gimbos Signierschlüssel
     private const val GIMBO_CERT = "bd97bbeb03d657184e13f5591f5e525f6c0c8f88ab5c6ed058bae315c874f31a"
 
     @Suppress("DEPRECATION")
@@ -195,8 +188,7 @@ object Installer {
                             }
                         }
                         if (total > 0 && tmp.length() != total) { tmp.delete(); error("unvollständig") }
-                        // Nur Dateien mit Gimbo-Signatur (entsteht nur am PC, nicht bei GitHub) und Gimbos APK-Schlüssel:
-                        // der Wechsel auf den neuen Schlüssel deinstalliert die alte App vorher
+                        // Nur mit Gimbo-Signatur (entsteht nur am PC) und Gimbos APK-Schlüssel: ein Schlüsselwechsel deinstalliert die alte App
                         if (!signed(notes, file.name, sha256(tmp)) || !signedByGimbo(context, tmp)) { tmp.delete(); throw NotSigned() }
                         file.delete()
                         check(tmp.renameTo(file))
@@ -211,19 +203,16 @@ object Installer {
         error("zu viele Umleitungen")
     }
 
-    // --- Auf dem Fernseher ---
-
     fun installedVersion(tv: Tv, pkg: String): String? =
         Regex("""versionName=(\S+)""").find(runCatching { tv.adb.shell("dumpsys package $pkg | grep -m1 versionName").allOutput }.getOrDefault(""))
             ?.groupValues?.get(1)
 
-    // APK hinüberbringen und installieren. Übertragung: dadb.push bricht an Fire OS 6 bei großen Dateien ab, darum
-    // stellt das Handy die Datei kurz im WLAN bereit und der Fernseher holt sie mit seinem eingebauten „toybox nc“.
-    // Klappt das nicht (kein nc, anderes Teilnetz), dann doch per push.
+    // dadb.push bricht an Fire OS 6 bei großen Dateien ab: darum holt der Fernseher die APK per „toybox nc“ vom Handy,
+    // klappt das nicht (kein nc, anderes Teilnetz), doch per push
     enum class Result { Ok, Failed, BackupFirst }
 
-    // Seit 2.1.0 neuer Signierschlüssel: eine ältere Installation lässt sich nicht überschreiben, nur entfernen und neu
-    // installieren. Gimbo selbst nur mit frischer Sicherung (die stellt Gimbo beim ersten Start von selbst wieder her).
+    // Anderer Signierschlüssel: alte Installation nur entfernen und neu installieren; Gimbo selbst nur mit frischer Sicherung
+    // (die stellt Gimbo beim ersten Start von selbst wieder her)
     fun install(tv: Tv, apk: File, pkg: String, needsBackup: Boolean = false): Result {
         try {
             if (transferNc(tv, apk)) log("übertragen per nc") else {

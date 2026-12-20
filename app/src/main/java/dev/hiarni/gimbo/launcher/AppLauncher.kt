@@ -17,8 +17,7 @@ object AppLauncher {
     fun lastTileId(context: Context): String? =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_LAST_APP, null)
 
-    // Amazons Einstellungen-Apps lassen sich teils nur von Amazon starten (z. B. Schnelleinstellungen unter Fire OS 8):
-    // dann über den allgemeinen Einstellungen-Aufruf öffnen, der auf allen Fire-TV-Geräten geht
+    // Amazons Einstellungen-Apps starten teils nur von Amazon aus (z. B. Schnelleinstellungen unter Fire OS 8): dann über den allgemeinen Aufruf
     val SettingsPackages = setOf(
         "com.amazon.tv.quicksettings.ui", "com.amazon.tv.settings.v2", "com.amazon.tv.settings", "com.android.settings", "com.android.tv.settings",
     )
@@ -54,8 +53,7 @@ object AppLauncher {
         return this
     }
 
-    // Aus der Einblendung startet Fire OS die Einstellungen erst nach der 5-s-Sperre; das Zeitfenster für den Umweg
-    // über die Startseite liefe dann ins Leere und würde nur ein erneutes Home verschlucken
+    // Aus der Einblendung startet Fire OS die Einstellungen erst nach der 5-s-Sperre; der Umweg über die Startseite verschluckte dann nur ein erneutes Home
     fun openSettings(context: Context) {
         val fromOverlay = HomeOverlay.isShowing && !MainActivity.visible
         if (!fromOverlay) HomeWatchService.allowAmazonUntil = SystemClock.uptimeMillis() + 4_000

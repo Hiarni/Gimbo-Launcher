@@ -153,6 +153,7 @@ object HomeOverlay {
         }
     }
 
+    @Suppress("DEPRECATION") // FLAG_FULLSCREEN: der Ersatz braucht Android 11, minSdk ist 22
     private fun layoutParams(): WindowManager.LayoutParams {
         @Suppress("DEPRECATION")
         val type = if (Build.VERSION.SDK_INT >= 26) {
@@ -199,8 +200,7 @@ object HomeOverlay {
         if (MainActivity.visible) {
             hideSoon(50L)
         } else {
-            // Der Launcher kommt erst nach der Sperre nach Home: so lange bleibt die Einblendung stehen (sie
-            // verschwindet, sobald der Launcher da ist), statt kurz die Amazon-Startseite zu zeigen
+            // Der Launcher kommt erst nach der Sperre: bis dahin bleibt die Einblendung, statt kurz die Amazon-Startseite zu zeigen
             HomeWatchService.openLauncher(app)
             if (shownAt + 5_000 - SystemClock.uptimeMillis() > 700) {
                 val label = when (sheet) {
@@ -237,7 +237,6 @@ object HomeOverlay {
     }
 }
 
-// Lebenszyklus des Overlays
 private class OverlayOwner : LifecycleOwner, SavedStateRegistryOwner {
     private val registry = LifecycleRegistry(this)
     private val savedState = SavedStateRegistryController.create(this)

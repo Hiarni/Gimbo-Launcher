@@ -4,8 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 
-// Kachel „Fire TV Stick“ auf der Startseite des Fernsehers: schaltet direkt auf den HDMI-Eingang des Sticks.
-// Ist noch kein Eingang gewählt, öffnet sich die Einrichtung der Brücke.
+// Kachel „Fire TV Stick“: schaltet direkt auf den HDMI-Eingang des Sticks
 class StickActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

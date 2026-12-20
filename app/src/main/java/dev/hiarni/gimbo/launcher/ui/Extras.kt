@@ -54,11 +54,8 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import kotlin.random.Random
 
-// Ruhemodus
-// Einbrennschutz: Uhr, Wetter und Bildtitel gleiten als Gruppe ständig langsam über den ganzen Bildschirm (je Achse zwei
-// überlagerte Sinusbahnen mit krummen Perioden: nie still, keine feste Runde, Start an zufälliger Stelle), die Diashow
-// zoomt und schwenkt sanft. Die Zeit läuft gedrosselt (~20 Bilder/s) und wird nur im graphicsLayer gelesen, also ohne
-// Neuaufbau der Oberfläche.
+// Einbrennschutz: Uhr, Wetter und Titel gleiten ständig über den Bildschirm (je Achse zwei Sinusbahnen mit krummen Perioden: nie still,
+// keine feste Runde), die Diashow zoomt und schwenkt. Zeit gedrosselt (~20 Bilder/s), nur im graphicsLayer gelesen, also ohne Neuaufbau.
 private const val AMBIENT_FRAME_MS = 50L
 private const val TAU = 6.2831855f
 
@@ -169,7 +166,7 @@ internal fun AmbientLayer(
                 this.alpha = 0.55f * brightness
                 compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
                 if (wander) {
-                    // Wie bei der Diashow: auch ein eigenes Foto steht sonst stundenlang still (Einbrennen bei OLED)
+                    // Auch ein eigenes Foto stünde sonst stundenlang still (Einbrennen bei OLED)
                     val t = time.value / 1000f
                     val s = 1.1f + 0.04f * kotlin.math.sin(t * TAU / 89f + phase[4])
                     scaleX = s
@@ -217,8 +214,7 @@ internal fun AmbientLayer(
     }
 }
 
-// Titel unter Uhr und Wetter: das Logo des Films bzw. der Serie, wenn der Server eins hat, sonst der Name als Text.
-// Wechsel weich überblendet wie die Bilder; ändert sich dabei die Höhe, führt die Gruppe ihren Spielraum weich nach.
+// Titel unter Uhr und Wetter: Logo vom Server, sonst der Name; weich überblendet, bei neuer Höhe führt die Gruppe ihren Spielraum weich nach
 @Composable
 private fun AmbientTitle(item: dev.hiarni.gimbo.launcher.MediaItem) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -253,8 +249,7 @@ private fun AmbientTitle(item: dev.hiarni.gimbo.launcher.MediaItem) {
     }
 }
 
-// Ein Bild der Diashow, weich überblendet; mit Einbrennschutz langsamer Zoom und Schwenk (Ken Burns), so wandern auch
-// die Bildkanten und hellen Flächen
+// Ein Dia, weich überblendet; mit Einbrennschutz langsamer Zoom und Schwenk (Ken Burns), damit auch Bildkanten und helle Flächen wandern
 @Composable
 private fun AmbientSlide(
     item: dev.hiarni.gimbo.launcher.MediaItem,
@@ -308,8 +303,6 @@ private fun AmbientSlide(
     }
 }
 
-// Tageszeit-Hintergrund
-// Kleine Bedienelemente
 @Composable
 internal fun OfflineBadge() {
     Row(

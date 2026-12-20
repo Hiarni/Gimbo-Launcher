@@ -28,7 +28,7 @@ class InstallerTest {
     // Der selbst geschriebene ADB-Schlüssel muss genau das Format haben, das ADB (hier dadb) erzeugt,
     // sonst kann ihn kein Fernseher zulassen
     @Test fun adbKeyFormat() {
-        val dir = createTempDir()
+        val dir = kotlin.io.path.createTempDirectory().toFile()
         try {
             val priv = File(dir, "adbkey")
             val pub = File(dir, "adbkey.pub")

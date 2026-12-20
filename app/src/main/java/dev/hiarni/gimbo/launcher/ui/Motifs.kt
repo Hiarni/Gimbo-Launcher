@@ -14,9 +14,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-// Motive über einer Szene: geben Hintergründen ein Thema (Retro-Gitter, Scheinwerfer, Schnee, Blüten, Glühwürmchen,
-// Luftblasen). Gezeichnet mit derselben langsamen Zeit t (0…1 in 90 s) wie die Farbflächen; ganzzahlige Geschwindigkeiten,
-// damit sich jede Runde nahtlos wiederholt. Je Bild nur wenige Dutzend einfache Formen.
+// Motive über einer Szene: dieselbe Zeit t (0…1 in 90 s) wie die Farbflächen, ganzzahlige Geschwindigkeiten für nahtlose Runden; je Bild nur wenige Dutzend Formen
 internal enum class Motif { None, Grid, Rays, Snow, Petals, Fireflies, Bubbles, Rain, Sun, Moon }
 
 private const val TAU = (2 * PI).toFloat()
@@ -25,7 +23,7 @@ private const val TAU = (2 * PI).toFloat()
 private val RayPath = Path()
 private val MoonPath = Path()
 
-// Die ersten n Teilchen ohne neue Liste je Bild (take(n) legte jedes Mal eine an)
+// Die ersten n Teilchen, ohne je Bild eine neue Liste anzulegen
 private inline fun List<Particle>.forFirst(n: Int, block: (Particle) -> Unit) {
     for (i in 0 until minOf(n, size)) block(this[i])
 }

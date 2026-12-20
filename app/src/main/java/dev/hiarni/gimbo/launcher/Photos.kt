@@ -13,9 +13,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-// Eigene Fotos für den Ruhemodus: aus der Fotobibliothek des Jellyfin-/Emby-Servers oder aus den Bildern am Fire TV.
-// Jedes Foto wird als MediaItem geführt (Adresse in backdropUrl, Album und Datum als Titel), so zeigt sie dieselbe
-// Diashow wie die Weiterschauen-Bilder, samt Überblendung und Einbrennschutz.
+// Fotos für den Ruhemodus (Jellyfin-/Emby-Server oder Fire TV) als MediaItem (Adresse in backdropUrl, Album und Datum als Titel),
+// damit sie dieselbe Diashow samt Einbrennschutz zeigt
 object AmbientPhotos {
     // Bilder am Fire TV: Adresse mit angehängter Drehung („#rot=90“), weil Fire OS 5 kein EXIF aus Datenströmen liest
     const val ROTATION = "#rot="

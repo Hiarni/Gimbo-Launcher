@@ -9,9 +9,6 @@
     powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP> -Fast          # dazu System-Animationen halbieren
     powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP> -Apk C:\pfad\Gimbo-Launcher.apk
     powershell -ExecutionPolicy Bypass -File gimbo-setup.ps1 <IP des Fernsehers> -Bridge   # Home-Brücke (Android-TV-Fernseher)
-
-  Macht: verbinden, neueste APK von GitHub laden und installieren, alle Freigaben passend zur Fire-OS-Version setzen,
-  vorab kompilieren, Gimbo starten und am Ende alles prüfen. Kann beliebig oft laufen (auch für Updates).
 #>
 param(
     [Parameter(Position = 0)][string]$Ip,
@@ -36,12 +33,10 @@ function Fail($t) {
     Write-Host "  [X]  $t" -ForegroundColor Red
     exit 1
 }
-# Jede hergestellte ADB-Verbindung; am Ende wieder getrennt, auch bei Abbruch. Fire OS erlaubt nur eine, sonst wäre der
-# Fire TV für Handy-App oder neuen Versuch blockiert, bis der PC neu startet.
+# Am Ende immer trennen: Fire OS erlaubt nur eine ADB-Verbindung, sonst bleibt der Fire TV für die Handy-App blockiert
 $script:Connected = New-Object System.Collections.ArrayList
 function Connect-Adb($t) { if (-not $script:Connected.Contains($t)) { [void]$script:Connected.Add($t) }; AdbRun connect $t | Out-Null }
 
-# --- ADB finden (oder auf Wunsch die offiziellen Platform-Tools von Google laden) ---
 function Find-Adb {
     if ($Adb -and (Test-Path $Adb)) { return $Adb }
     $cmd = Get-Command adb -ErrorAction SilentlyContinue
@@ -74,9 +69,7 @@ function AdbRun { $ErrorActionPreference = 'Continue'; & $adbExe @args 2>&1 | Fo
 function A { AdbRun -s $script:Target @args }
 function Sh($c) { (A shell $c) -join "`n" }
 
-# ===== Ohne IP: Geräte im Heimnetz selbst finden und alles einrichten =====
-# Sucht im eigenen Netz (/24) nach offenem ADB-Port 5555, fragt jedes Gerät, was es ist, und ruft sich dann je Gerät
-# selbst auf: Fire TV (Stick, Cube, Fire-TV-Fernseher) bekommt Gimbo, ein Android-TV-Fernseher die Home-Brücke.
+# Ohne IP: im /24-Netz Port 5555 suchen und sich je Gerät selbst aufrufen (Fire TV: Gimbo, Android-TV-Fernseher: Brücke)
 function Find-Devices {
     if (Get-Command Get-NetIPAddress -ErrorAction SilentlyContinue) {
         $ips = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress })
@@ -104,7 +97,7 @@ function Get-Kind($target) {
     $s = { param($c) ((AdbRun -s $target shell $c) -join "`n").Trim() }
     if ((& $s 'pm list packages com.amazon.tv.launcher') -match 'com\.amazon\.tv\.launcher') { return 'launcher' }
     if ((& $s 'getprop ro.product.manufacturer') -match '^Amazon') { return 'launcher' }
-    # Brücke nur für Fernseher mit HDMI-Eingängen (nicht für Streaming-Boxen wie Shield oder Chromecast)
+    # Brücke nur für Fernseher mit HDMI-Eingängen, nicht für Streaming-Boxen
     if ((& $s 'pm list features') -match 'android\.software\.leanback' -and (& $s 'dumpsys tv_input') -match '(?i)hdmi') { return 'bridge' }
     return $null
 }
@@ -114,7 +107,7 @@ if (-not $Ip) {
     Say 'Suche Fire TV und Fernseher im Heimnetz ... / Searching your home network ...'
     $found = @(Find-Devices)
     if (-not $found) {
-        # Nicht gleich nach der IP fragen: meist ist ADB noch aus. Anleitung zeigen und von selbst weitersuchen.
+        # Meist ist ADB noch aus: Anleitung zeigen und weitersuchen statt nach der IP fragen
         Say ''
         Warn 'Noch kein Fire TV gefunden. / No Fire TV found yet.'
         Say  '      1. Fire TV und PC im selben WLAN bzw. Heimnetz?'
@@ -148,7 +141,7 @@ if (-not $Ip) {
             if ($kind) { $plan += [pscustomobject]@{ Ip = $ip; Kind = $kind; Name = $name } }
             else { AdbRun disconnect $t | Out-Null }   # weder Fire TV noch Fernseher: Verbindung nicht offen lassen
         }
-        # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
+        # Die Brücke nützt nur mit einem Fire TV im Haus
         if (-not ($plan | Where-Object Kind -eq 'launcher')) {
             $plan | Where-Object Kind -eq 'bridge' | ForEach-Object { AdbRun disconnect "$($_.Ip):5555" | Out-Null }
             $plan = @($plan | Where-Object Kind -ne 'bridge')
@@ -159,7 +152,7 @@ if (-not $Ip) {
         foreach ($p in $plan) { Say ("  {0,-16} {1,-24} {2}" -f $p.Ip, $p.Name, $(if ($p.Kind -eq 'launcher') { 'Gimbo Launcher' } else { 'Home-Brücke + Kachel „Fire TV Stick“' })) }
         $self = $PSCommandPath
         $failed = @()
-        # Erst die Fire TVs (dort antwortet dann Gimbo), danach die Fernseher mit der Brücke
+        # Erst die Fire TVs, damit Gimbo der Brücke schon antwortet
         foreach ($p in @($plan | Where-Object Kind -eq 'launcher') + @($plan | Where-Object Kind -eq 'bridge')) {
             Say ''
             Say "===== $($p.Name) ($($p.Ip)) ====="
@@ -208,13 +201,12 @@ function Has-Logs($pkg) {
     return ($sdk -lt 23 -and $d -match '(?s)grantedPermissions:.*?android\.permission\.READ_LOGS')
 }
 
-# --- APK besorgen ---
-# Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie in Gimbo und der Handy-App. Nie austauschen.
+# Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie in Gimbo und der Handy-App
 $ReleaseKey = 'MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg=='
 $script:Notes = $null
 $script:Signed = @()   # geladene Dateien mit gültiger Gimbo-Signatur: nur für sie darf eine alte Installation entfernt werden
 
-# Release-Notizen über die GitHub-API: nur dort stehen die Gimbo-Signaturen (ein Abruf je Durchgang)
+# Nur die API liefert die Notizen mit den Signaturen; ein Abruf je Durchgang
 function Get-ReleaseNotes {
     if ($null -eq $script:Notes) {
         try { $script:Notes = [string](Invoke-RestMethod "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing).body }
@@ -223,8 +215,8 @@ function Get-ReleaseNotes {
     return $script:Notes
 }
 
-# Am Ende der Notizen steht je Paket „<Name> <Signatur base64>“, signiert über „<Name>`n<sha256 klein>“ (sign-release.py am PC,
-# Signatur als r||s). Windows prüft sie mit Bordmitteln (CNG): Schlüssel als ECCPUBLICBLOB „ECS1“, 32 Bytes, X, Y.
+# Je Paket „<Name> <Signatur base64>“ über „<Name>`n<sha256 klein>“, Signatur als r||s.
+# CNG-Schlüssel als ECCPUBLICBLOB: „ECS1“, 32, X, Y.
 function Test-GimboSigned($file, $name) {
     $m = [regex]::Match((Get-ReleaseNotes), '(?m)^' + [regex]::Escape($name) + ' ([A-Za-z0-9+/]+={0,2})\s*$')
     if (-not $m.Success) { return $false }
@@ -239,7 +231,7 @@ function Test-GimboSigned($file, $name) {
     } catch { return $false }
 }
 
-# Die Dateien haben im neuesten Release feste Namen; installiert wird nur, was die Gimbo-Signatur trägt
+# Installiert wird nur, was die Gimbo-Signatur trägt
 function Get-ReleaseApk($name) {
     $notes = Get-ReleaseNotes
     $out = Join-Path $env:TEMP $name
@@ -254,9 +246,8 @@ function Get-ReleaseApk($name) {
     return $out
 }
 
-# Seit 2.1.0 neuer Signierschlüssel: eine ältere Installation lässt sich nicht überschreiben, nur entfernen und neu installieren.
-# Gimbo selbst nur mit frischer Sicherung (Einstellungen, Kacheln); die stellt Gimbo beim ersten Start von selbst wieder her.
-# Sicherung jünger als ein Tag? Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
+# Anderer Signierschlüssel: nur entfernen und neu installieren, Gimbo nur mit Sicherung jünger als ein Tag (kommt beim Start zurück).
+# Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
 # shortcut: ohne stat wird auch eine alte Sicherung genommen, erst ändern, wenn das bei Fire OS 5 stört
 # IFS leer: PowerShell 5.1 entfernt die Anführungszeichen um $f, so zerfällt „Sicherung (1).json“ trotzdem nicht
 $BackupCheck = 'IFS=; for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "$f" ] || continue; t=$(stat -c %Y "$f" 2>/dev/null) || { echo ok; break; }; [ $(( $(date +%s) - t )) -lt 86400 ] && echo ok; done'
@@ -274,7 +265,6 @@ function Install-Apk($apk, $pkg, [switch]$NeedsBackup) {
 }
 
 if ($Bridge) {
-    # ===== Home-Brücke auf einem Android-TV-Fernseher =====
     if (-not $Apk) { $Apk = Get-ReleaseApk 'Gimbo-TV-Home-Bridge.apk' }
     Say 'Installiere die Home-Brücke ...'
     $r = Install-Apk $Apk $BridgePkg
@@ -288,7 +278,6 @@ if ($Bridge) {
     Sh 'settings put secure accessibility_enabled 1' | Out-Null
     if (Has-Logs $BridgePkg) { Ok 'Eingangserkennung (Protokoll lesen)' } else { Warn 'Eingangserkennung nicht freigegeben' }
     if ((Sh 'settings get secure enabled_accessibility_services') -match [regex]::Escape($svc)) { Ok 'Bedienungshilfe aktiv' } else { Warn 'Bedienungshilfe nicht aktiv' }
-    # Kachel „Fire TV Stick“ für die Startseite des Fernsehers (schaltet direkt auf den Eingang des Sticks)
     $stickOk = $false
     try {
         $stickApk = Join-Path $env:TEMP 'Gimbo-TV-Stick-Tile.apk'
@@ -306,7 +295,6 @@ if ($Bridge) {
     exit 0
 }
 
-# ===== Gimbo Launcher auf dem Fire TV =====
 if (-not $Apk) { $Apk = Get-ReleaseApk 'Gimbo-Launcher.apk' }
 Say 'Installiere Gimbo ...'
 $r = Install-Apk $Apk $Pkg -NeedsBackup
@@ -356,7 +344,6 @@ AdbRun disconnect $script:Target | Out-Null   # Fire OS erlaubt nur eine ADB-Ver
 Say ''
 if (-not $Quiet) { Say 'Fertig! Drück am Fernseher die Home-Taste: Jetzt kommt Gimbo. Updates holt er sich künftig selbst.' }
 } catch {
-    # Unerwarteter Abbruch (z. B. kein Internet): Meldung zeigen
     Write-Host "  [X]  $_" -ForegroundColor Red
     exit 1
 } finally {

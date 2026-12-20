@@ -1,7 +1,6 @@
 name: Screenshots
 
-# Rendert die README-Screenshots (Paparazzi, app/src/test/.../Shots.kt) und vergleicht sie mit docs/ und docs/en/.
-# Eigener Workflow neben „Build“: Releases warten nicht darauf und werden von einer Abweichung nicht aufgehalten.
+# Vergleicht die README-Screenshots mit docs/; eigener Lauf, damit eine Abweichung kein Release aufhält
 on:
   push:
     branches: ["**"]
@@ -18,7 +17,6 @@ on:
 permissions:
   contents: read
 
-# Neuer Push auf denselben Zweig: älteren Vergleich abbrechen
 concurrency:
   group: screenshots-${{ github.ref }}
   cancel-in-progress: true

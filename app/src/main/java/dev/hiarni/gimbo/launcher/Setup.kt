@@ -44,8 +44,7 @@ object Setup {
     fun adbOn(context: Context): Boolean =
         runCatching { Settings.Global.getInt(context.contentResolver, Settings.Global.ADB_ENABLED, 0) == 1 }.getOrDefault(false)
 
-    // Entwickleroptionen öffnen; solange sie verborgen sind, landet Fire OS auf „Mein Fire TV“ (dort „Info“ 7× drücken).
-    // Klappt beides nicht, die normalen Einstellungen.
+    // Entwickleroptionen; verborgen landet Fire OS auf „Mein Fire TV“ (dort „Info“ 7× drücken), sonst die normalen Einstellungen
     fun openDeveloperSettings(context: Context) {
         HomeWatchService.allowAmazonUntil = SystemClock.uptimeMillis() + 4_000
         val ok = AppLauncher.tryStart(context, Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) ||

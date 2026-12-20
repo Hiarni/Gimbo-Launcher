@@ -28,7 +28,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-// Kachelbilder
 @Composable
 fun TileArt(key: String, modifier: Modifier = Modifier) {
     when (key) {
@@ -38,7 +37,6 @@ fun TileArt(key: String, modifier: Modifier = Modifier) {
     }
 }
 
-// Jellyfin
 private val JfGround = Color(0xFF0F1020)
 
 @Composable
@@ -94,7 +92,6 @@ private fun JellyfinTile(modifier: Modifier) {
     }
 }
 
-// SmartTube
 private val StRed = Color(0xFFFF3B30)
 
 @Composable

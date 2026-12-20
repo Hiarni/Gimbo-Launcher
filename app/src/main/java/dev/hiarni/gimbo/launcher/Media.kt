@@ -20,7 +20,6 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-// Quellen für Weiterschauen
 enum class Source(val title: String) {
     Jellyfin("Jellyfin"),
     // Neu hinzugefügt vom eigenen Jellyfin- oder Emby-Server (welcher, steht in MediaItem.ref)
@@ -73,7 +72,6 @@ data class MediaItem(
 
 data class MediaRow(val source: Source, val items: List<MediaItem>)
 
-// Bilder der Einträge
 object MediaImages {
     private val headers = HashMap<String, String>()
 
@@ -100,8 +98,7 @@ object MediaImages {
     var generation by mutableIntStateOf(0)
         private set
 
-    // clear = true: auch die gemerkten 404-Adressen neu versuchen (nach Netz- oder Serverausfall);
-    // sonst nur leere Karten erneut laden lassen
+    // clear = true: auch gemerkte 404-Adressen neu versuchen (nach Netz- oder Serverausfall), sonst nur leere Karten
     fun retryFailed(clear: Boolean = true) {
         val anyMissing = missed.isNotEmpty() || (clear && failed.isNotEmpty())
         if (clear) failed.clear()
@@ -234,7 +231,6 @@ object MediaImages {
     }
 }
 
-// Reihen: Laden, Zwischenspeicher, Öffnen
 object Shelves {
     private const val PREFS = "shelves"
     // Abgerufen wird immer die größte wählbare Anzahl; gezeigt so viele, wie eingestellt (wirkt sofort)

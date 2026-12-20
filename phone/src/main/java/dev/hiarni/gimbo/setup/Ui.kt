@@ -194,8 +194,6 @@ private fun Bullet(text: String) {
     }
 }
 
-// --- Seiten ---
-
 @Composable
 private fun StartPage(onSearch: () -> Unit) {
     Body(Str.lead, TextDim)

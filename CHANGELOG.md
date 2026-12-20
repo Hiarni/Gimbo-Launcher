@@ -14,7 +14,7 @@
 
 ## 2.1.8
 
-- Auch die Einrichtung per Handy-App oder PC installiert nur noch Dateien mit gültiger Gimbo-Signatur und entfernt eine vorhandene App nie für eine fremde Datei
+- Auch Handy-App und PC-Einrichtung installieren nur noch Dateien mit gültiger Gimbo-Signatur
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-6.svg" alt="6 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -34,16 +34,16 @@
 
 ## 2.1.7
 
-- Updates nur noch mit gültiger Gimbo-Signatur: Gimbo prüft die Unterschrift und die Prüfsumme der APK, bevor es sich aktualisiert, ein übernommenes GitHub-Konto allein kann kein falsches Update verteilen
+- Updates nur noch mit gültiger Gimbo-Signatur, geprüft vor jeder Installation
 
 ## 2.1.6
 
-- Neues App-Icon ohne das kleine G, passend zu den anderen Gimbo-Apps
+- Neues App-Icon ohne das kleine G
 
 ## 2.1.5
 
-- Der Update-Knopf oben rechts verschwindet sofort, wenn sich eine App wie SmartTube selbst aktualisiert
-- Der Ruhemodus zeigt auch nach einem langen Filmabend wieder das aktuelle Wetter
+- Der Update-Knopf verschwindet sofort, wenn sich eine App selbst aktualisiert
+- Der Ruhemodus zeigt auch nach einem langen Filmabend das aktuelle Wetter
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-13.svg" alt="13 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -70,12 +70,12 @@
 
 ## 2.1.4
 
-- Updates anderer Apps (z. B. SmartTube oder Jellyfin) erscheinen jetzt wie Gimbos eigenes Update als Knopf oben rechts auf der Startseite, auch wenn die App keine Kachel hat
+- Updates anderer Apps erscheinen als Knopf oben rechts, auch ohne Kachel
 
 ## 2.1.3
 
-- Die Einrichtung unter Windows erkennt die Sicherung auch, wenn ihr Name ein Leerzeichen hat („Sicherung (1).json“), und bleibt beim Umstieg auf den neuen Schlüssel nicht mehr bei „erst sichern“ hängen
-- Die Home-Brücke schickt ihren Schlüssel nur noch an den Stick, der gerade selbst geantwortet hat, nie an eine alte Adresse (Home-Brücke 1.11)
+- Die Windows-Einrichtung findet die Sicherung zuverlässiger und hängt nicht mehr
+- Die Home-Brücke schickt ihren Schlüssel nur noch an den Stick, der gerade geantwortet hat
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -97,8 +97,8 @@
 
 ## 2.1.2
 
-- Die Home-Brücke findet den Stick nach einer Neuinstallation von Gimbo von selbst wieder (Home-Brücke 1.10)
-- Home vom Fernseher besser geschützt: Der Schlüssel der Brücke geht nicht mehr offen ins ganze WLAN, und ein Stick nimmt Home nur noch mit Schlüssel an. Die neue Home-Brücke kommt mit der Einrichtung auf den Fernseher
+- Die Home-Brücke findet den Stick nach einer Neuinstallation von Gimbo von selbst wieder
+- Home vom Fernseher besser geschützt: Der Schlüssel geht nicht mehr offen durchs WLAN
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -120,7 +120,7 @@
 
 ## 2.1.1
 
-- Umstieg auf den neuen Schlüssel jetzt auch auf Fire OS 5 und 6: Die Einrichtung fand dort die frische Sicherung nicht
+- Der Umstieg auf den neuen Schlüssel klappt jetzt auch auf Fire OS 5 und 6
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
@@ -135,9 +135,9 @@
 
 ## 2.1.0
 
-- Neuer, geheimer Signierschlüssel (der alte lag öffentlich im Repo): Gimbo, Home-Brücke, Stick-Kachel und Handy-App einmal neu installieren. Vorher in Gimbo „Zahnrad › System › Einstellungen sichern“, dann die Einrichtung erneut starten (siehe README)
-- Nach einer Neuinstallation holt Gimbo eine vorhandene Sicherung beim ersten Start von selbst zurück
-- Der Stick nimmt Home nur noch von der eigenen Home-Brücke an (koppelt sich mit der ersten, vergessen unter „Einrichtung prüfen“)
+- Neuer, geheimer Signierschlüssel: Gimbo und seine Apps einmal neu installieren
+- Nach einer Neuinstallation holt Gimbo eine vorhandene Sicherung von selbst zurück
+- Der Stick nimmt Home nur noch von der eigenen Home-Brücke an
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-9.svg" alt="9 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -160,7 +160,7 @@
 
 ## 2.0.8
 
-- Hintergründe bewegen sich beim Bedienen ruhig weiter, statt bei jedem Tastendruck kurz stehenzubleiben
+- Hintergründe bewegen sich beim Bedienen ruhig weiter, statt kurz stehenzubleiben
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
@@ -175,19 +175,19 @@
 
 ## 2.0.7
 
-- Neuer Hintergrund „Tageszeit & Wetter“: der Himmel der Tageszeit, dazu das Wetter vor Ort mit ziehenden Wolken, Regen, Schnee, Nebel und sanftem Wetterleuchten bei Gewitter; bei klarem Himmel wandert die Sonne über den Tag, nachts der Mond in seiner echten Phase
+- Neuer Hintergrund „Tageszeit & Wetter“ mit dem Wetter vor Ort, Sonne und echter Mondphase
 
 ## 2.0.6
 
-- Titelbild im Hintergrund (Weiterschauen, Neu hinzugefügt) in voller Bildschirmauflösung, wenn die Weichzeichnung aus ist: scharf statt aufgezogen
+- Titelbild im Hintergrund ohne Weichzeichnung scharf in voller Auflösung
 
 ## 2.0.5
 
-- Findet die Home-Brücke, die Handy-App oder die PC-Einrichtung den Stick nicht, nennen sie jetzt die häufige Ursache: Der Router lässt WLAN-Geräte nicht untereinander sprechen (bei der FRITZ!Box „Aktive WLAN-Geräte dürfen untereinander kommunizieren“)
+- Findet die Einrichtung den Stick nicht, nennt sie die häufige Ursache im Router
 
 ## 2.0.4
 
-- App-Updates: Apps aus dem Amazon Appstore (z. B. Jellyfin) lassen sich mit einem Klick auf die GitHub-Version umstellen, danach kommen ihre Updates über Gimbo; ein Update darüber lässt Android wegen der anderen Signatur nicht zu
+- Appstore-Apps per Klick auf die GitHub-Version umstellen und über Gimbo aktualisieren
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
@@ -202,12 +202,12 @@
 
 ## 2.0.3
 
-- Neues App-Icon: eigene Farbe und großes Motiv (Violett mit vier Kacheln), auch als Kachel auf der Fire-TV-Startseite und auf der Einrichtungsseite
+- Neues App-Icon in Violett mit vier Kacheln, auch auf der Fire-TV-Startseite
 
 ## 2.0.2
 
-- Gründliche Fehlersuche: Home-Taste, Menüs und Anmeldung bei Jellyfin, Emby und Plex verlässlicher; nach dem Schließen eines Menüs steht der Fokus wieder auf dem Knopf oben rechts
-- Updates kommen auch an, wenn GitHub „zu viele Abrufe“ meldet; Strg+C in der PC-Einrichtung gibt den Fernseher jetzt auch unter Windows wirklich frei
+- Home-Taste, Menüs und Anmeldung bei Jellyfin, Emby und Plex verlässlicher
+- Updates kommen auch an, wenn GitHub „zu viele Abrufe“ meldet
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-22.svg" alt="22 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -243,8 +243,8 @@
 
 ## 2.0.1
 
-- Einrichtung zuverlässiger: Handy-App und PC-Skripte geben die Verbindung zum Fire TV bei jedem Abbruch frei und laden Gimbo auch dann, wenn GitHub „zu viele Abrufe“ meldet
-- Einrichtungsseite läuft auch im alten Silk-Browser (Fire OS 5) und sagt am iPhone oder iPad, welcher Weg stattdessen geht
+- Einrichtung zuverlässiger: Die Verbindung zum Fire TV wird bei jedem Abbruch freigegeben
+- Die Einrichtungsseite läuft auch im alten Silk-Browser und hilft am iPhone oder iPad weiter
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -270,15 +270,13 @@
 
 ## 2.0.0
 
-- Einrichten ohne PC: Die neue Handy-App „Gimbo Einrichtung“ findet den Fire TV im WLAN und richtet alles ein
-- Einrichtungsseite hiarni.github.io/Gimbo-Launcher: zeigt am Handy, PC oder Fire TV gleich den passenden Weg, am Fire TV (Downloader) lädt sie Gimbo direkt
-- Gimbo führt selbst durch die Einrichtung: drei Schritte mit QR-Code, Knopf zu den Entwickleroptionen und Stand, der sich laufend aktualisiert; beim ersten Start öffnet sie sich von selbst
-- Einrichtung am PC ohne Rückfrage: Sie sucht weiter, bis der Fire TV auftaucht, und sagt dabei, was zu tun ist
-- Meldung „Fertig eingerichtet“, sobald die Home-Taste zu Gimbo führt
+- Einrichten per neuer Handy-App „Gimbo Einrichtung“, am PC jetzt ohne Rückfragen
+- Neue Einrichtungsseite zeigt am Handy, PC oder Fire TV gleich den passenden Weg
+- Gimbo führt selbst in drei Schritten durch die Einrichtung und meldet „Fertig eingerichtet“
 
 ## 1.24.3
 
-- „Nebeneinander“: Von Weiterschauen nach rechts geht es wieder immer zum ersten Eintrag von „Neu hinzugefügt“
+- „Nebeneinander“: Nach rechts geht es wieder zum ersten Eintrag von „Neu hinzugefügt“
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-1.svg" alt="1 Fehlerbehebung – Liste anzeigen"></picture></summary>
@@ -293,8 +291,8 @@
 
 ## 1.24.2
 
-- Gründlich durchgeprüft: Fehler bei Fokus, Updates, Meldungen, Sicherung und Einrichtung behoben, weniger Speicherverbrauch auf schwachen Sticks
-- „Nebeneinander“: Zwischen Weiterschauen und „Neu hinzugefügt“ hin und zurück bleibt jede Reihe, wo sie war
+- Fehler bei Fokus, Updates, Sicherung und Einrichtung behoben, weniger Speicherverbrauch
+- „Nebeneinander“: Beim Wechseln zwischen den Reihen bleibt jede, wo sie war
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-17.svg" alt="17 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -325,8 +323,8 @@
 
 ## 1.24.1
 
-- Geht der Fokus in die Reihen, rücken Kacheln und Reihen unter die kleine Uhr nach, statt eine Lücke zu lassen; Uhr klein/groß gleitet flüssiger
-- Weiterschauen in den Einstellungen nach Diensten gegliedert: „Neu hinzugefügt“ steht eingerückt unter Jellyfin, die Dienste sind durch feine Linien getrennt
+- Kacheln rücken unter die kleine Uhr nach, statt eine Lücke zu lassen
+- Weiterschauen-Einstellungen übersichtlich nach Diensten gegliedert
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-4.svg" alt="4 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -344,12 +342,9 @@
 
 ## 1.24.0
 
-- **Neu hinzugefügt:** neue, noch nicht gesehene Filme und Folgen aus Jellyfin (oder Emby), wahlweise neben Weiterschauen, als eigene Reihe oder per Umschalter; als Plakate oder Querformat; die Anzahl für Weiterschauen und Neu hinzugefügt getrennt per Schieberegler (1–30)
-- **Eigene Fotos im Ruhemodus:** aus der Fotobibliothek von Jellyfin oder den Bildern am Fire TV, mit Album und Datum
-- **Gimbo als Bildschirmschoner von Fire OS:** der Ruhemodus erscheint dann auch über Apps, zum Beispiel bei einem pausierten Film
-- **App-Updates:** SmartTube und Jellyfin aus ihren GitHub-Releases aktuell halten, mit Hinweis auf der Kachel und Installation per Klick
-- **Speicher im Blick:** *Einrichtung prüfen* zeigt freien Platz und die Apps, die am meisten belegen; einstellbare Fläche hinter den Reihen
-- Einstellungen nach Wichtigkeit geordnet (Kacheln, Weiterschauen, Aussehen, Ruhemodus, Updates, System, Sicherung); schnellerer Start auf dem Stick (1,3 statt 4 Sekunden), Zurück aus Apps führt sofort zu Gimbo
+- **Neu hinzugefügt:** neue, ungesehene Filme und Folgen aus Jellyfin oder Emby
+- **Ruhemodus:** eigene Fotos und Gimbo als Bildschirmschoner von Fire OS
+- **App-Updates** für SmartTube und Jellyfin, dazu Speicherübersicht und schnellerer Start
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-4.svg" alt="4 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -367,8 +362,8 @@
 
 ## 1.23.5
 
-- Deutlich flüssiger auf Fire-TV-Fernsehern: Der bewegte Hintergrund wird nicht mehr auf dem Haupt-Thread gerechnet (auf dem Xiaomi vorher jedes Bild ruckelig, jetzt keines)
-- Gründliche Fehlersuche: Apps per Fernbedienungstaste oder Alexa bleiben offen, Weiterschauen verliert bei Netzproblemen keine Einträge mehr, Home-Brücke achtet auf HDMI-CEC
+- Deutlich flüssiger auf Fire-TV-Fernsehern, der bewegte Hintergrund ruckelt nicht mehr
+- Apps per Fernbedienungstaste oder Alexa bleiben offen, Weiterschauen verliert nichts mehr
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-8.svg" alt="8 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -390,7 +385,7 @@
 
 ## 1.23.4
 
-- Nach einem Neustart von Stick und Fernseher kommt Gimbo zuverlässig nach vorne, und die Home-Brücke schaltet den Fernseher auch nach dem Hochfahren auf den Stick
+- Nach einem Neustart ist Gimbo zuverlässig vorne, die Home-Brücke schaltet auf den Stick
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-2.svg" alt="2 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -406,7 +401,7 @@
 
 ## 1.23.3
 
-- Richtige Uhrzeit auch auf Fernsehern, die nach jedem Neustart auf die Zeitzone New York zurückfallen (z. B. Xiaomi mit Fire OS 8): Gimbo nimmt dann die Zeitzone des Wetter-Orts
+- Richtige Uhrzeit auch auf Fernsehern, die nach jedem Neustart ihre Zeitzone verlieren
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-3.svg" alt="3 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -423,8 +418,8 @@
 
 ## 1.23.2
 
-- Gimbo ist nach dem Einschalten und nach dem Hochfahren zuverlässig und schnell vorne, auch wenn Fire OS dabei die Amazon-Startseite zeigt
-- Home-Brücke und Kachel „Fire TV Stick“ mit gestochen scharfen Kacheln in jeder Größe und Symbolen im Gimbo-Stil
+- Gimbo ist nach dem Einschalten zuverlässig und schnell vorne
+- Home-Brücke und Kachel „Fire TV Stick“ mit scharfen Kacheln im Gimbo-Stil
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-5.svg" alt="5 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -443,7 +438,7 @@
 
 ## 1.23.1
 
-- Wichtig für ältere Fire TVs: Gimbo startet wieder auf Fire OS 5 (stürzte seit 1.21.2 beim Start ab), dazu eine gründliche Abschlussprüfung von Einrichtung, Home-Brücke und Darstellung
+- Wichtig für ältere Fire TVs: Gimbo startet wieder auf Fire OS 5
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-10.svg" alt="10 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -467,15 +462,15 @@
 
 ## 1.23.0
 
-- Einrichtung mit einem Klick: `Gimbo-Einrichtung.cmd` doppelklicken (Mac/Linux: eine Zeile im Terminal), sie findet Fire TV und Fernseher im Heimnetz selbst und richtet alles ein; die Home-Brücke wählt Eingang und Stick selbst
-- Neun neue Hintergründe mit Themen: Retro, Galaxie, Kino, Stadion, Tiefsee, Winter, Kirschblüte, Sommernacht und Gruselnacht, teils mit Schnee, Blüten, Glühwürmchen, Luftblasen oder Scheinwerfern
-- Unschärfe des Titelbilds hinter Weiterschauen einstellbar (aus, leicht, mittel, stark), jetzt standardmäßig leicht
+- Einrichtung mit einem Klick: Sie findet Fire TV und Fernseher im Heimnetz selbst
+- Neun neue Hintergründe mit Themen wie Retro, Galaxie, Kino und Winter
+- Unschärfe des Titelbilds hinter Weiterschauen einstellbar
 
 ## 1.22.0
 
-- Ruhemodus mit Filmlogo: Statt des Titels als Text steht das Logo des Films oder der Serie unter der Uhr (Jellyfin, Emby, Kodi und Plex, wenn der Server eins hat)
-- Android-TV-Fernseher mit Stick: Die Home-Brücke schaltet beim Einschalten direkt auf den Stick, dazu die Kachel „Fire TV Stick“ für die Lieblings-Apps des Fernsehers
-- Zweite gründliche Fehlerprüfung: eigene Bilder, Home-Taste, Bedienung und Leistung auf schwachen Sticks verbessert
+- Der Ruhemodus zeigt das Logo des Films oder der Serie statt des Titels
+- Die Home-Brücke schaltet beim Einschalten direkt auf den Stick
+- Eigene Bilder, Home-Taste und Leistung auf schwachen Sticks verbessert
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-14.svg" alt="14 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -503,7 +498,7 @@
 
 ## 1.21.2
 
-- Gründliche Fehlerprüfung des ganzen Launchers: Ruhemodus, Tageszeit-Hintergrund, Plex, Kodi und Sicherung arbeiten zuverlässiger, der Ruhemodus braucht auf schwachen Sticks deutlich weniger Leistung
+- Ruhemodus, Plex, Kodi und Sicherung zuverlässiger und sparsamer auf schwachen Sticks
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-13.svg" alt="13 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -530,13 +525,13 @@
 
 ## 1.21.1
 
-- Ruhemodus als echter Bildschirmschoner: Uhr, Wetter und Bildtitel gleiten ständig langsam über den ganzen Bildschirm, die Diashow zoomt und schwenkt sanft, so bleibt nichts lange an derselben Stelle
+- Ruhemodus als echter Bildschirmschoner: Uhr, Wetter und Bilder wandern langsam umher
 
 ## 1.21.0
 
-- Ruhemodus mit eigenen Einstellungen: Hintergrund (Schwarz, gewählter Hintergrund oder Diashow aus Weiterschauen), Helligkeit, nachts dunkler, Wetter, Einbrennschutz und wann sich der Bildschirm abschaltet, dazu „Jetzt ansehen“
-- Einrichtung in einem Schritt: Ein Skript für Windows und Mac/Linux installiert Gimbo samt allen Freigaben, „Einrichtung prüfen“ zeigt im Launcher, was noch fehlt
-- Läuft auf allen Fire-OS-Versionen ab Fire OS 5, auf Stick, Cube und Fire-TV-Fernsehern; Wetter und Updates klappen auch auf älteren Geräten
+- Ruhemodus mit eigenen Einstellungen für Hintergrund, Helligkeit, Wetter und Einbrennschutz
+- Einrichtung in einem Schritt per Skript, „Einrichtung prüfen“ zeigt, was noch fehlt
+- Läuft auf allen Fire-OS-Versionen ab Fire OS 5, auf Stick, Cube und Fernsehern
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-5.svg" alt="5 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -571,10 +566,9 @@
 
 ## 1.20.0
 
-- Neue Hintergründe: Ozean, Lavendel, Wüste, Mitternacht und Neon, die bisherigen kräftiger und lebendiger
-- Tageszeit folgt jetzt dem echten Sonnenstand, von der Sternennacht über Sonnenaufgang und blauen Himmel bis zum Abendrot
-- Hintergrund-Auswahl mit Vorschaubildern: beim Durchgehen sofort zu sehen, OK übernimmt, Zurück verwirft
-- Flüssigere Bedienung: der Hintergrund hält beim Navigieren still, Bilder für Weiterschauen laden kleiner und gezielter
+- Neue Hintergründe Ozean, Lavendel, Wüste, Mitternacht und Neon, Auswahl mit Vorschau
+- Die Tageszeit folgt dem echten Sonnenstand, von der Sternennacht bis zum Abendrot
+- Flüssigere Bedienung, Bilder für Weiterschauen laden sparsamer
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-12.svg" alt="12 Fehlerbehebungen – Liste anzeigen"></picture></summary>
@@ -600,33 +594,31 @@
 
 ## 1.19.0
 
-- Nach Home springt der Launcher nicht mehr zurück, wenn man in der Einblendung schon eine App, die Einstellungen oder Alle Apps gewählt hat
+- Nach Home springt der Launcher nicht mehr zurück, wenn man schon etwas gewählt hat
 - Apps in Alle Apps deinstallieren: OK lang halten › Deinstallieren
-- Neu: Gimbo Home-Brücke für Android-TV-Fernseher mit Fire TV Stick, damit Home dort den Gimbo auf dem Stick öffnet (siehe README)
+- Neu: Gimbo Home-Brücke, damit Home auf Android-TV-Fernsehern Gimbo auf dem Stick öffnet
 
 ## 1.18.0
 
-- Apps in der App-Übersicht umbenennen: OK lang halten › Umbenennen; der Name gilt auch bei „Zuletzt genutzt“ und neuen Kacheln
-- HDMI-Eingänge auf Wunsch nur mit eigenem Namen, ohne „HDMI 2“ daneben (Eingänge einstellen › Anschluss beim Namen zeigen)
-- Updates bleiben nicht mehr bei „Suche …“ oder „Lädt …“ hängen, wenn man die Seitenleiste vorher schließt
-- Sicherung unter Fire OS 8 zuverlässiger, auf Wunsch auch nach einer Neuinstallation wiederherstellbar (siehe README)
-- Kleinere Korrekturen: Zurück am HDMI-Eingang, Bilder großer Kodi-Mediatheken sparsamer geladen, Hinweis zur Home-Taste unter Fire OS 8
+- Apps umbenennen: OK lang halten › Umbenennen
+- HDMI-Eingänge auf Wunsch nur mit eigenem Namen
+- Updates hängen nicht mehr, Sicherung unter Fire OS 8 zuverlässiger
 
 ## 1.17.0
 
-- Neu für Fire-TV-Fernseher: HDMI-Eingänge direkt im Launcher wählen, umbenennen, ausblenden und als Kachel auf die Startseite legen
-- Fire-TV-Einstellungen öffnen sich wieder zuverlässig, auch per Alexa und unter Fire OS 8
+- Fire-TV-Fernseher: HDMI-Eingänge direkt wählen, umbenennen und als Kachel ablegen
+- Fire-TV-Einstellungen öffnen sich wieder zuverlässig, auch per Alexa
 - „Einstellungen“ in der App-Übersicht öffnet auf allen Geräten die Fire-TV-Einstellungen
 
 ## 1.16.2
 
 - Hintergründe glatt und ohne Rauschen
 - Update-Knopf mit weichem Leuchten statt kantigem Rahmen
-- Reihen-Überschrift „Weiterschauen“ mit der Quelle klein daneben, Texte auf jedem Hintergrund gut lesbar
+- Überschrift „Weiterschauen“ mit Quelle daneben, Texte auf jedem Hintergrund gut lesbar
 
 ## 1.16.1
 
-- Schärfere Schrift bei Uhr und Wetter, auch in größerer Einstellung und wenn die Weiterschauen-Reihen Platz brauchen
+- Schärfere Schrift bei Uhr und Wetter
 - App-Icons und Banner werden nicht mehr gestaucht
 
 ## 1.16.0
@@ -635,12 +627,12 @@
 
 ## 1.15.4
 
-- Nach dem Einschalten holt sich der Launcher nicht mehr nach vorne, wenn schon eine App läuft
+- Nach dem Einschalten drängt sich der Launcher nicht mehr vor eine laufende App
 - Neue Einstellung: nach Home zur ersten Kachel
 
 ## 1.15.3
 
-- Neue Versionen erscheinen schneller: Prüfung nach jedem Update sofort und danach alle 3 Stunden
+- Neue Versionen erscheinen schneller, geprüft wird alle 3 Stunden
 
 ## 1.15.2
 
@@ -654,7 +646,7 @@
 
 - Weiterschauen für Jellyfin, Plex, Emby und Kodi, jede Quelle als eigene Reihe
 - Neue Reihe „Zuletzt genutzt“ mit Apps wie Netflix, Disney+ oder Prime Video
-- Reihen sortierbar und einzeln abschaltbar, die Startseite scrollt bei mehreren Reihen nach unten
+- Reihen sortierbar und einzeln abschaltbar
 
 ## 1.14.3
 
@@ -662,7 +654,7 @@
 
 ## 1.14.2
 
-- Startet schneller: Fire OS kompiliert den Launcher nach jedem Update im Standby von selbst vorab
+- Startet nach jedem Update schneller
 
 ## 1.14.1
 
@@ -681,7 +673,7 @@
 
 ## 1.12.0
 
-- Neue Sprachen: Französisch, Spanisch, Italienisch, Portugiesisch, Niederländisch, Polnisch, Japanisch
+- Sieben neue Sprachen, darunter Französisch, Spanisch, Italienisch und Japanisch
 - Wortuhr und Datum in jeder Sprache
 - Sprachauswahl als eigene Liste in den Einstellungen
 
@@ -689,12 +681,10 @@
 
 - Home-Taste: Übersicht-Knopf immer da, kein Festhängen oben rechts
 - Weiterschauen zeigt neue Titel sofort vorne
-- Wetter in der Zeit des Orts, Ortssuche in der App-Sprache
-- Abgelaufene Jellyfin-Anmeldung wird gemeldet
+- Wetter in der Ortszeit, abgelaufene Jellyfin-Anmeldung wird gemeldet
 
 ## 1.11.0
 
-- Erste Veröffentlichung
-- Uhr, Wetter und Apps als Kacheln auf einer Seite
+- Erste Veröffentlichung: Uhr, Wetter und Apps als Kacheln auf einer Seite
 - Weiterschauen vom eigenen Jellyfin-Server
 - Deutsch und Englisch

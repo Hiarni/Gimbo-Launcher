@@ -9,7 +9,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
-// Gemeinsame Teile für das eigene Update (Updater) und Updates anderer Apps (AppUpdates): laden, Sitzung schreiben, Rückmeldung
+// Gemeinsam für das eigene Update und Updates anderer Apps: laden, Sitzung schreiben, Rückmeldung
 object ApkInstall {
     fun open(url: String): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {

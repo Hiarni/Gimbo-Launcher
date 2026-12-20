@@ -7,8 +7,6 @@
 #   bash gimbo-setup.sh <IP> --fast                    dazu System-Animationen halbieren
 #   bash gimbo-setup.sh <IP> --apk pfad/zur.apk        eigene APK statt der neuesten von GitHub
 #   bash gimbo-setup.sh <IP des Fernsehers> --bridge   Home-Brücke auf einem Android-TV-Fernseher
-#
-# Direkt aus dem Netz: curl -fsSL https://raw.githubusercontent.com/Hiarni/Gimbo-Launcher/main/setup/gimbo-setup.sh | bash -s <IP>
 main() {
 set -u
 REPO=Hiarni/Gimbo-Launcher
@@ -29,8 +27,7 @@ ok()   { printf '  \033[32m[OK]\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m[!]\033[0m  %s\n' "$*"; }
 # Bei Fehlern die Verbindung freigeben: Fire OS erlaubt nur eine ADB-Verbindung
 fail() { printf '  \033[31m[X]\033[0m  %s\n' "$*"; [ -n "${T:-}" ] && [ -n "${ADB:-}" ] && "$ADB" disconnect "$T" >/dev/null 2>&1; exit 1; }
-# Strg+C: die genannten Verbindungen freigeben und wirklich am Signal enden. Nur so bricht auch ein wartender
-# Gerätesuch-Lauf ab, statt mit dem nächsten Gerät weiterzumachen (bash setzt ihn sonst nach exit 130 fort).
+# Strg+C: freigeben und am Signal enden, sonst setzt bash die Gerätesuche nach exit 130 fort
 quit_on() { for c in $1; do "$ADB" disconnect "$c" >/dev/null 2>&1; done; trap - INT TERM; kill -"$2" $$; }
 
 ADB=${ADB:-$(command -v adb || true)}
@@ -51,9 +48,7 @@ if [ -z "$ADB" ]; then
 fi
 TMPD=$(mktemp -d 2>/dev/null || echo /tmp)
 
-# ===== Ohne IP: Geräte im Heimnetz selbst finden und alles einrichten =====
-# Sucht im eigenen Netz (/24) nach offenem ADB-Port 5555, fragt jedes Gerät, was es ist, und ruft sich dann je Gerät
-# selbst auf: Fire TV bekommt Gimbo, ein Android-TV-Fernseher die Home-Brücke.
+# Ohne IP: im /24-Netz Port 5555 suchen und sich je Gerät selbst aufrufen (Fire TV: Gimbo, Android-TV-Fernseher: Brücke)
 local_nets() {
   {
     { ifconfig 2>/dev/null || ip -4 addr 2>/dev/null; } | grep -oE 'inet (addr:)?([0-9]+\.){3}[0-9]+'
@@ -72,7 +67,7 @@ if [ -z "$IP" ]; then
   scan() { for net in $(local_nets); do for i in $(seq 1 254); do (port_open "$net.$i" && echo "$net.$i") & done; done; wait; }
   HITS=$(scan)
   if [ -z "$HITS" ]; then
-    # Nicht gleich nach der IP fragen: meist ist ADB noch aus. Anleitung zeigen und von selbst weitersuchen.
+    # Meist ist ADB noch aus: Anleitung zeigen und weitersuchen statt nach der IP fragen
     echo; warn "Noch kein Fire TV gefunden. / No Fire TV found yet."
     echo "      1. Fire TV und Computer im selben WLAN bzw. Heimnetz?"
     echo "      2. Am Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-Debugging an."
@@ -102,7 +97,7 @@ if [ -z "$IP" ]; then
       if "$ADB" -s "$t" shell pm list packages com.amazon.tv.launcher 2>/dev/null </dev/null | grep -q com.amazon.tv.launcher \
         || "$ADB" -s "$t" shell getprop ro.product.manufacturer 2>/dev/null </dev/null | grep -q '^Amazon'; then
         LAUNCH="$LAUNCH $h"; printf '  %-16s %-24s Gimbo Launcher\n' "$h" "$name"
-      # Brücke nur für Fernseher mit HDMI-Eingängen (nicht für Streaming-Boxen wie Shield oder Chromecast)
+      # Brücke nur für Fernseher mit HDMI-Eingängen, nicht für Streaming-Boxen
       elif "$ADB" -s "$t" shell pm list features 2>/dev/null </dev/null | grep -q android.software.leanback \
         && "$ADB" -s "$t" shell dumpsys tv_input 2>/dev/null </dev/null | grep -qi hdmi; then
         BRIDGES="$BRIDGES $h"; printf '  %-16s %-24s Home-Brücke + Kachel „Fire TV Stick“\n' "$h" "$name"
@@ -110,7 +105,7 @@ if [ -z "$IP" ]; then
         "$ADB" disconnect "$t" >/dev/null 2>&1   # weder Fire TV noch Fernseher: Verbindung nicht offen lassen
       fi
     done
-    # Die Brücke nützt nur mit einem Fire TV (Stick) im Haus
+    # Die Brücke nützt nur mit einem Fire TV im Haus
     if [ -z "$LAUNCH" ]; then for h in $BRIDGES; do "$ADB" disconnect "$h:5555" >/dev/null 2>&1; done; BRIDGES=""; fi
     [ -z "$LAUNCH$BRIDGES" ] && fail "Gefundene Geräte sind weder Fire TV noch Android-TV-Fernseher (oder \"Zulassen\" fehlte). Einfach erneut starten."
     SELF="$0"; [ -f "$SELF" ] || { SELF="$TMPD/gimbo-setup.sh"; curl -fsSL "https://raw.githubusercontent.com/$REPO/main/setup/gimbo-setup.sh" -o "$SELF"; }
@@ -150,10 +145,10 @@ FIREOS=$(sh_ 'getprop ro.build.version.name'); [ -z "$FIREOS" ] && FIREOS="Andro
 ok "$MODEL · $FIREOS · API $SDK"
 [ "$SDK" -lt 22 ] && fail "Zu alt: Gimbo braucht mindestens Fire OS 5 (Android 5.1)."
 
-# Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie in Gimbo und der Handy-App. Nie austauschen.
+# Öffentlicher Gimbo-Release-Schlüssel (ECDSA P-256), derselbe wie in Gimbo und der Handy-App
 REL_KEY='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEY17IkfehibhVpfmGC4h0kt1b6QXaCzVynZzdr0Ibz7iSvvnkT+8VSGMuR5zUBccxXTsyIMCxtP+lw90BXVDVWg=='
-# In den Release-Notizen (nur über die GitHub-API, ein Abruf je Durchgang) steht je Paket „<Name> <Signatur base64>“,
-# signiert über „<Name>\n<sha256 klein>“ (sign-release.py am PC, Signatur als r||s). Geprüft mit openssl (DER nötig).
+# Notizen nur über die API (ein Abruf je Durchgang): je Paket „<Name> <Signatur base64>“ über „<Name>\n<sha256 klein>“,
+# Signatur als r||s, openssl braucht DER
 gimbo_signed() {  # DATEI NAME
   command -v openssl >/dev/null 2>&1 || { warn "openssl fehlt, die Gimbo-Signatur lässt sich nicht prüfen" >&2; return 1; }
   [ -s "$TMPD/release.json" ] || curl -fsSL -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/$REPO/releases/latest" -o "$TMPD/release.json" \
@@ -174,7 +169,7 @@ gimbo_signed() {  # DATEI NAME
 }
 
 # Läuft in $(…): Fehler deshalb nach stderr und mit return 1, die Aufrufer brechen dann ab
-# Die Dateien haben im neuesten Release feste Namen; installiert wird nur, was die Gimbo-Signatur trägt (bleibt dann in $TMPD)
+# Installiert wird nur, was die Gimbo-Signatur trägt (bleibt dann in $TMPD)
 release_apk() {
   echo "Lade $1.apk ..." >&2
   curl -fsSL "https://github.com/$REPO/releases/latest/download/$1.apk" -o "$TMPD/$1.apk" || { warn "$1.apk nicht geladen (Internet?)" >&2; return 1; }
@@ -184,14 +179,13 @@ release_apk() {
 # READ_LOGS: nur echte Freigabe zählt (ab Android 6 „granted=true“, davor die Liste grantedPermissions)
 has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_ "dumpsys package $1" | sed -n '/grantedPermissions:/,/^ *[a-zA-Z]*:$/p' | grep -q 'android.permission.READ_LOGS'; }
 
-# Seit 2.1.0 neuer Signierschlüssel: eine ältere Installation lässt sich nicht überschreiben, nur entfernen und neu installieren.
-# Gimbo selbst nur mit frischer Sicherung (Einstellungen, Kacheln); die stellt Gimbo beim ersten Start von selbst wieder her.
-# Sicherung jünger als ein Tag? Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
+# Anderer Signierschlüssel: nur entfernen und neu installieren, Gimbo nur mit Sicherung jünger als ein Tag (kommt beim Start zurück).
+# Fire OS 5/6 kennt kein find -mmin; ohne stat (altes Fire OS 5) zählt die Datei allein
 # shortcut: ohne stat wird auch eine alte Sicherung genommen, erst ändern, wenn das bei Fire OS 5 stört
 BACKUP_CHECK='for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "$f" ] || continue; t=$(stat -c %Y "$f" 2>/dev/null) || { echo ok; break; }; [ $(( $(date +%s) - t )) -lt 86400 ] && echo ok; done'
 install_apk() {  # APK PAKET [backup]
   R=$(A install -r "$1"); echo "$R" | grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE || { echo "$R"; return; }
-  # Eine eigene Datei (--apk) ohne Gimbo-Signatur ersetzt nie eine vorhandene Installation (geprüfte liegen in $TMPD)
+  # Eine eigene Datei (--apk) ohne Gimbo-Signatur ersetzt nie eine vorhandene Installation
   case "$1" in "$TMPD"/*) ;; *) warn "$2 ist mit einem anderen Schlüssel installiert: ohne --apk erneut starten" >&2; echo "$R"; return ;; esac
   if [ -n "${3:-}" ] && [ -z "$(sh_ "$BACKUP_CHECK")" ]; then
     # Läuft in $(…): Hinweis nach stderr, die Ausgabe ohne „Success“ beendet die Einrichtung
@@ -215,7 +209,6 @@ if [ "$MODE" = bridge ]; then
   sh_ "settings put secure accessibility_enabled 1" >/dev/null
   if has_logs "$BRIDGE"; then ok "Eingangserkennung (Protokoll lesen)"; else warn "Eingangserkennung nicht freigegeben"; fi
   sh_ 'settings get secure enabled_accessibility_services' | grep -qF "$SVC" && ok "Bedienungshilfe aktiv" || warn "Bedienungshilfe nicht aktiv"
-  # Kachel „Fire TV Stick“ für die Startseite des Fernsehers (schaltet direkt auf den Eingang des Sticks)
   STICK_APK=$(release_apk Gimbo-TV-Stick-Tile 2>/dev/null) && install_apk "$STICK_APK" dev.hiarni.gimbo.stick | grep -q Success \
     && ok "Kachel „Fire TV Stick“ installiert (lässt sich zu den Lieblings-Apps hinzufügen)" || warn "Kachel „Fire TV Stick“ nicht installiert"
   sh_ "am start -n $BRIDGE/.SettingsActivity" >/dev/null

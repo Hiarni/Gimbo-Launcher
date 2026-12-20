@@ -14,7 +14,7 @@
 
 ## 2.1.8
 
-- Setup from the phone app or a PC now also only installs files with a valid Gimbo signature and never removes an installed app for a foreign file
+- Setup via phone app or PC also installs only files with a valid Gimbo signature
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-6.svg" alt="6 bug fixes – Show list"></picture></summary>
@@ -34,15 +34,15 @@
 
 ## 2.1.7
 
-- Updates only with a valid Gimbo signature: Gimbo checks the signature and checksum of the APK before updating itself, so a taken-over GitHub account alone can't ship a fake update
+- Updates only with a valid Gimbo signature, checked before every install
 
 ## 2.1.6
 
-- New app icon without the small G, matching the other Gimbo apps
+- New app icon without the small G
 
 ## 2.1.5
 
-- The update button at the top right disappears right away when an app like SmartTube updates itself
+- The update button disappears right away when an app updates itself
 - The screensaver shows current weather again, even after a long movie night
 
 <details>
@@ -70,12 +70,12 @@
 
 ## 2.1.4
 
-- Updates for other apps (e.g. SmartTube or Jellyfin) now appear as a button at the top right of the home screen, just like Gimbo's own update, even if the app has no tile
+- Updates for other apps appear as a button at the top right, even without a tile
 
 ## 2.1.3
 
-- The Windows setup also finds the backup when its name contains a space (“Sicherung (1).json”) and no longer gets stuck on “back up first” when switching to the new key
-- The Home bridge only sends its key to the stick that has just answered itself, never to an old address (Home bridge 1.11)
+- The Windows setup finds the backup more reliably and no longer hangs
+- The Home bridge only sends its key to the stick that has just answered
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
@@ -97,8 +97,8 @@
 
 ## 2.1.2
 
-- The Home bridge finds the stick again on its own after Gimbo is reinstalled (Home bridge 1.10)
-- Home from the TV is better protected: the bridge's key no longer goes out in plain text to the whole Wi-Fi, and a stick only accepts Home with a key. The new Home bridge reaches the TV through the setup
+- The Home bridge finds the stick again by itself after Gimbo is reinstalled
+- Home from the TV is better protected: the key no longer travels openly over Wi-Fi
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
@@ -120,7 +120,7 @@
 
 ## 2.1.1
 
-- Switching to the new key now also works on Fire OS 5 and 6: the setup did not find the fresh backup there
+- Switching to the new key now also works on Fire OS 5 and 6
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
@@ -135,9 +135,9 @@
 
 ## 2.1.0
 
-- New, secret signing key (the old one was public in the repo): reinstall Gimbo, the Home bridge, the stick tile and the phone app once. First in Gimbo “Gear › System › Back up settings”, then run the setup again (see README)
-- After a reinstall Gimbo restores an existing backup by itself on first start
-- The stick only accepts Home from its own Home bridge (pairs with the first one, forget it under “Check setup”)
+- New secret signing key: reinstall Gimbo and its companion apps once
+- After a reinstall Gimbo restores an existing backup by itself
+- The stick only accepts Home from its own Home bridge
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-9.svg" alt="9 bug fixes – Show list"></picture></summary>
@@ -160,7 +160,7 @@
 
 ## 2.0.8
 
-- Backgrounds keep moving calmly while you navigate instead of pausing briefly on every key press
+- Backgrounds keep moving calmly while you navigate instead of pausing
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
@@ -175,19 +175,19 @@
 
 ## 2.0.7
 
-- New background "Time of day & weather": the time-of-day sky plus the local weather with drifting clouds, rain, snow, fog and gentle sheet lightning during thunderstorms; under a clear sky the sun moves across the day, at night the moon in its real phase
+- New background "Time of day & weather" with local weather, the sun and the real moon phase
 
 ## 2.0.6
 
-- Background title image (Continue watching, Recently added) in full screen resolution when blur is off: sharp instead of upscaled
+- Background title image sharp in full resolution when blur is off
 
 ## 2.0.5
 
-- If the Home bridge, the phone app or the PC setup can't find the stick, they now name the common cause: the router doesn't let Wi-Fi devices talk to each other (on a FRITZ!Box “Active Wi-Fi devices may communicate with each other”)
+- If the setup can't find the stick, it names the common router cause
 
 ## 2.0.4
 
-- App updates: apps from the Amazon Appstore (e.g. Jellyfin) can be switched to the GitHub version with one click, after which their updates come through Gimbo; Android refuses an update over them because of the different signature
+- Appstore apps can switch to the GitHub version in one click and then update via Gimbo
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
@@ -202,12 +202,12 @@
 
 ## 2.0.3
 
-- New app icon: its own colour and a large motif (violet with four tiles), also as the tile on the Fire TV home screen and on the setup page
+- New app icon in violet with four tiles, also on the Fire TV home screen
 
 ## 2.0.2
 
-- Thorough bug hunt: Home button, menus and signing in to Jellyfin, Emby and Plex are more reliable; after closing a menu, focus returns to the button at the top right
-- Updates also arrive when GitHub reports “too many requests”; Ctrl+C in the PC setup now really releases the TV on Windows too
+- Home button, menus and signing in to Jellyfin, Emby and Plex are more reliable
+- Updates also arrive when GitHub reports "too many requests"
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-22.svg" alt="22 bug fixes – Show list"></picture></summary>
@@ -243,8 +243,8 @@
 
 ## 2.0.1
 
-- More reliable setup: the phone app and PC scripts always release the connection to the Fire TV when cancelled, and still download Gimbo when GitHub reports “too many requests”
-- The setup page also works in the old Silk browser (Fire OS 5) and tells iPhone and iPad users which way to go instead
+- More reliable setup: the connection to the Fire TV is released whenever it's cancelled
+- The setup page works in the old Silk browser too and helps on iPhone or iPad
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
@@ -270,15 +270,13 @@
 
 ## 2.0.0
 
-- Set up without a computer: the new phone app "Gimbo Setup" finds the Fire TV on Wi-Fi and sets everything up
-- Setup page hiarni.github.io/Gimbo-Launcher: shows the right way on a phone, computer or Fire TV, and on the Fire TV (Downloader) it fetches Gimbo directly
-- Gimbo guides you through setup itself: three steps with a QR code, a button to the developer options and a live status; it opens by itself on first start
-- Computer setup without questions: it keeps searching until the Fire TV shows up and tells you what to do meanwhile
-- "All set" message as soon as the Home button leads to Gimbo
+- Set up with the new phone app "Gimbo Setup", or on a computer without questions
+- New setup page shows the right way on a phone, computer or Fire TV
+- Gimbo guides you through setup in three steps and reports "All set"
 
 ## 1.24.3
 
-- “Side by side”: moving right from Continue watching always goes to the first item of Recently added again
+- "Side by side": moving right goes to the first item of Recently added again
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-1.svg" alt="1 bug fix – Show list"></picture></summary>
@@ -293,8 +291,8 @@
 
 ## 1.24.2
 
-- Thoroughly checked: fixes for focus, updates, messages, backup and setup, less memory use on weak sticks
-- “Side by side”: moving back and forth between Continue watching and Recently added keeps each row where it was
+- Fixes for focus, updates, backup and setup, less memory use
+- "Side by side": switching between the rows keeps each one where it was
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-17.svg" alt="17 bug fixes – Show list"></picture></summary>
@@ -325,8 +323,8 @@
 
 ## 1.24.1
 
-- When focus moves into the rows, tiles and rows slide up under the small clock instead of leaving a gap; the clock shrinks and grows more smoothly
-- Continue watching in the settings grouped by service: Recently added sits indented under Jellyfin, the services are separated by fine lines
+- Tiles slide up under the small clock instead of leaving a gap
+- Continue watching settings neatly grouped by service
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-4.svg" alt="4 bug fixes – Show list"></picture></summary>
@@ -344,12 +342,9 @@
 
 ## 1.24.0
 
-- **Recently added:** new, unwatched movies and episodes from Jellyfin (or Emby), next to Continue watching, as a row of its own or with a switcher; as posters or landscape; the number for Continue watching and Recently added set separately with sliders (1–30)
-- **Your own photos in ambient mode:** from the Jellyfin photo library or the pictures on the Fire TV, with album and date
-- **Gimbo as the Fire OS screensaver:** ambient mode then also appears over apps, for example a paused movie
-- **App updates:** keep SmartTube and Jellyfin current from their GitHub releases, with a note on the tile and one-click install
-- **Storage at a glance:** *Check setup* shows free space and the apps using the most; adjustable panel behind the rows
-- Settings ordered by importance (tiles, continue watching, appearance, ambient mode, updates, system, backup); faster start on the stick (1.3 instead of 4 seconds), Back from apps leads straight to Gimbo
+- **Recently added:** new, unwatched movies and episodes from Jellyfin or Emby
+- **Ambient mode:** your own photos, and Gimbo as the Fire OS screensaver
+- **App updates** for SmartTube and Jellyfin, plus a storage overview and faster start
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-4.svg" alt="4 bug fixes – Show list"></picture></summary>
@@ -367,8 +362,8 @@
 
 ## 1.23.5
 
-- Much smoother on Fire TV televisions: the moving background is no longer calculated on the main thread (on the Xiaomi every frame stuttered before, now none does)
-- Thorough bug hunt: apps opened with a remote button or Alexa stay open, continue watching no longer loses entries on network problems, the Home bridge respects HDMI-CEC
+- Much smoother on Fire TV televisions, the moving background no longer stutters
+- Apps opened by remote button or Alexa stay open, continue watching loses nothing
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-8.svg" alt="8 bug fixes – Show list"></picture></summary>
@@ -390,7 +385,7 @@
 
 ## 1.23.4
 
-- After restarting the stick and the TV Gimbo reliably comes to the front, and the Home bridge also switches the TV to the stick after booting
+- After a restart Gimbo is reliably in front and the Home bridge switches to the stick
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-2.svg" alt="2 bug fixes – Show list"></picture></summary>
@@ -406,7 +401,7 @@
 
 ## 1.23.3
 
-- Correct time even on TVs that fall back to the New York time zone after every restart (e.g. Xiaomi with Fire OS 8): Gimbo then uses the time zone of the weather location
+- Correct time even on TVs that lose their time zone after every restart
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-3.svg" alt="3 bug fixes – Show list"></picture></summary>
@@ -423,8 +418,8 @@
 
 ## 1.23.2
 
-- Gimbo is reliably and quickly in front after switching on and after booting, even when Fire OS shows the Amazon home screen
-- Home bridge and the "Fire TV Stick" tile with razor-sharp tiles in every size and icons in the Gimbo style
+- Gimbo is reliably and quickly in front after switching on
+- Home bridge and the "Fire TV Stick" tile with sharp tiles in the Gimbo style
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-5.svg" alt="5 bug fixes – Show list"></picture></summary>
@@ -443,7 +438,7 @@
 
 ## 1.23.1
 
-- Important for older Fire TVs: Gimbo starts again on Fire OS 5 (crashed on start since 1.21.2), plus a thorough final check of setup, Home bridge and display
+- Important for older Fire TVs: Gimbo starts again on Fire OS 5
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-10.svg" alt="10 bug fixes – Show list"></picture></summary>
@@ -467,15 +462,15 @@
 
 ## 1.23.0
 
-- One-click setup: double-click `Gimbo-Einrichtung.cmd` (Mac/Linux: one line in the terminal), it finds Fire TV devices and TVs on your home network by itself and sets everything up; the Home bridge picks the input and the stick by itself
-- Nine new themed backgrounds: Retro, Galaxy, Cinema, Stadium, Deep sea, Winter, Cherry blossom, Summer night and Spooky night, some with snow, blossoms, fireflies, bubbles or spotlights
-- Blur of the title image behind continue watching is adjustable (off, light, medium, strong), now light by default
+- One-click setup: it finds Fire TV devices and TVs on your home network by itself
+- Nine new themed backgrounds such as Retro, Galaxy, Cinema and Winter
+- Blur of the title image behind continue watching is adjustable
 
 ## 1.22.0
 
-- Ambient mode with movie logos: instead of the title as text, the movie or series logo appears below the clock (Jellyfin, Emby, Kodi and Plex, if the server has one)
-- Android TV televisions with a stick: the Home bridge switches straight to the stick when the TV turns on, plus a "Fire TV Stick" tile for the TV's favourite apps
-- Second thorough bug check: own pictures, Home button, navigation and performance on weak sticks improved
+- Ambient mode shows the movie or series logo instead of the title
+- The Home bridge switches straight to the stick at power-on
+- Own pictures, Home button and performance on weak sticks improved
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-14.svg" alt="14 bug fixes – Show list"></picture></summary>
@@ -503,7 +498,7 @@
 
 ## 1.21.2
 
-- Thorough bug check of the whole launcher: ambient mode, time-of-day background, Plex, Kodi and backup work more reliably, ambient mode needs much less power on weak sticks
+- Ambient mode, Plex, Kodi and backup more reliable and lighter on weak sticks
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-13.svg" alt="13 bug fixes – Show list"></picture></summary>
@@ -530,13 +525,13 @@
 
 ## 1.21.1
 
-- Ambient mode as a real screensaver: clock, weather and picture title glide slowly across the whole screen all the time, the slideshow gently zooms and pans, so nothing stays in one place for long
+- Ambient mode as a real screensaver: clock, weather and pictures slowly drift around
 
 ## 1.21.0
 
-- Ambient mode with its own settings: background (black, chosen background or a slideshow from continue watching), brightness, darker at night, weather, burn-in protection and when the screen turns off, plus "Try it now"
-- One-step setup: a script for Windows and Mac/Linux installs Gimbo with all permissions, "Check setup" shows in the launcher what is still missing
-- Runs on every Fire OS version from Fire OS 5, on sticks, Cube and Fire TV televisions; weather and updates work on older devices too
+- Ambient mode with settings for background, brightness, weather and burn-in protection
+- One-step setup by script, "Check setup" shows what is still missing
+- Runs on every Fire OS version from Fire OS 5, on sticks, Cube and televisions
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-5.svg" alt="5 bug fixes – Show list"></picture></summary>
@@ -571,10 +566,9 @@
 
 ## 1.20.0
 
-- New backgrounds: Ocean, Lavender, Desert, Midnight and Neon, the existing ones richer and livelier
-- Time of day now follows the real position of the sun, from a starry night through sunrise and blue sky to afterglow
-- Background picker with preview images: shown right away while browsing, OK applies, Back discards
-- Smoother navigation: the background holds still while you move around, continue watching images load smaller and smarter
+- New backgrounds Ocean, Lavender, Desert, Midnight and Neon, picker with previews
+- Time of day follows the real position of the sun, from starry night to afterglow
+- Smoother navigation, continue watching images load more economically
 
 <details>
 <summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-12.svg" alt="12 bug fixes – Show list"></picture></summary>
@@ -600,33 +594,31 @@
 
 ## 1.19.0
 
-- After Home the launcher no longer jumps back when you have already picked an app, the settings or All apps in the overlay
+- After Home the launcher no longer jumps back once you have picked something
 - Uninstall apps in All apps: hold OK › Uninstall
-- New: Gimbo Home Bridge for Android TV televisions with a Fire TV Stick, so Home there opens Gimbo on the stick (see README)
+- New: Gimbo Home Bridge, so Home on Android TV televisions opens Gimbo on the stick
 
 ## 1.18.0
 
-- Rename apps in the app overview: hold OK › Rename; the name also applies to "Recently used" and new tiles
-- HDMI inputs can show just your own name, without "HDMI 2" next to it (Set up inputs › Show the port next to the name)
-- Updates no longer get stuck on "Checking …" or "Downloading …" when the side panel is closed early
-- Backup on Fire OS 8 more reliable, optionally restorable even after reinstalling (see README)
-- Smaller fixes: Back on an HDMI input, images from large Kodi libraries loaded more economically, Home button hint on Fire OS 8
+- Rename apps: hold OK › Rename
+- HDMI inputs can show just your own name
+- Updates no longer get stuck, backup on Fire OS 8 more reliable
 
 ## 1.17.0
 
-- New for Fire TV televisions: pick HDMI inputs right in the launcher, rename or hide them and add them as tiles to the home screen
-- Fire TV settings open reliably again, also via Alexa and on Fire OS 8
+- Fire TV televisions: pick, rename and pin HDMI inputs as tiles right in the launcher
+- Fire TV settings open reliably again, also via Alexa
 - "Settings" in the app overview opens the Fire TV settings on every device
 
 ## 1.16.2
 
 - Smooth backgrounds without noise
 - Update button with a soft glow instead of a hard-edged frame
-- Row heading "Continue watching" with the source small next to it, text easy to read on any background
+- Heading "Continue watching" with its source, text easy to read on any background
 
 ## 1.16.1
 
-- Sharper text for clock and weather, also at larger sizes and when the continue watching rows need room
+- Sharper text for clock and weather
 - App icons and banners are no longer squished
 
 ## 1.16.0
@@ -635,12 +627,12 @@
 
 ## 1.15.4
 
-- After switching on, the launcher no longer jumps to the front while an app is already running
+- After switching on, the launcher no longer pushes in front of a running app
 - New setting: go to the first tile after Home
 
 ## 1.15.3
 
-- New versions show up sooner: checked right after every update and then every 3 hours
+- New versions show up sooner, checked every 3 hours
 
 ## 1.15.2
 
@@ -654,7 +646,7 @@
 
 - Continue watching for Jellyfin, Plex, Emby and Kodi, each source as its own row
 - New "Recently used" row with apps like Netflix, Disney+ or Prime Video
-- Rows can be reordered and switched off; with several rows the home screen scrolls down
+- Rows can be reordered and switched off
 
 ## 1.14.3
 
@@ -662,7 +654,7 @@
 
 ## 1.14.2
 
-- Starts faster: Fire OS compiles the launcher ahead of time in standby after every update
+- Starts faster after every update
 
 ## 1.14.1
 
@@ -681,7 +673,7 @@
 
 ## 1.12.0
 
-- New languages: French, Spanish, Italian, Portuguese, Dutch, Polish, Japanese
+- Seven new languages, including French, Spanish, Italian and Japanese
 - Word clock and date in every language
 - Language picker as its own list in the settings
 
@@ -689,12 +681,10 @@
 
 - Home button: Apps button always shown, no more getting stuck top right
 - Continue watching shows new titles up front right away
-- Weather in the location's time, place search in the app language
-- Expired Jellyfin sign-in is reported
+- Weather in local time, expired Jellyfin sign-in is reported
 
 ## 1.11.0
 
-- First release
-- Clock, weather and apps as tiles on one page
+- First release: clock, weather and apps as tiles on one page
 - Continue watching from your own Jellyfin server
 - German and English

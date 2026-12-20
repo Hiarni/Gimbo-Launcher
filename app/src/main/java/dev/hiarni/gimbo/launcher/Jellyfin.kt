@@ -17,7 +17,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
 
-// Datenmodelle
 data class JellyfinServer(val name: String, val address: String)
 
 data class JellyfinAccount(
@@ -30,7 +29,6 @@ data class JellyfinAccount(
 
 data class QuickConnectCode(val code: String, val secret: String)
 
-// Jellyfin und Emby
 object Jellyfin : MediaServerClient(
     source = Source.Jellyfin,
     prefs = "jellyfin",
@@ -146,7 +144,7 @@ open class MediaServerClient(
         // „Http://…“ von einer Tastatur mit großem Anfangsbuchstaben gilt auch als angegebenes Schema
         val explicit = a.startsWith("http://", ignoreCase = true) || a.startsWith("https://", ignoreCase = true)
         if (explicit) a = a.substringBefore("://").lowercase() + "://" + a.substringAfter("://")
-        // Nackte IPv6-Adresse („fd00::5“) in Klammern setzen, wie bei Kodi
+        // Nackte IPv6-Adresse („fd00::5“) in Klammern setzen
         if (!explicit && !a.startsWith("[") && a.substringBefore('/').count { it == ':' } > 1) {
             a = "[" + a.substringBefore('/') + "]" + a.substring(a.substringBefore('/').length)
         }
@@ -296,8 +294,7 @@ open class MediaServerClient(
             "${account.server}/Users/${account.userId}/Items/Latest?Limit=$limit&IncludeItemTypes=Movie,Episode&GroupItems=true&IsPlayed=false$fields",
             auth = auth,
         )
-        // Anmeldung abgelaufen: abmelden wie bei Weiterschauen (die Reihe kann allein eingeschaltet sein);
-        // sonst bei einem Fehler die alte Reihe behalten
+        // Anmeldung abgelaufen: abmelden (die Reihe kann allein eingeschaltet sein); bei anderen Fehlern die alte Reihe behalten
         if (code == 401) {
             if (account(context) == account) signOut(context)
             return@withContext emptyList()

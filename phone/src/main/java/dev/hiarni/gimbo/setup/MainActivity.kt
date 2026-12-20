@@ -22,8 +22,7 @@ class MainActivity : ComponentActivity() {
         // Nur Debug-Build, für Tests vom PC aus: gezielt ein Gerät einrichten (am start … --es ip 192.168.x.y)
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         if (debuggable && savedInstanceState == null) intent.getStringExtra("ip")?.let(flow::connectTo)
-        // Zurück während der Einrichtung: nur ein Hinweis. Im Hintergrund könnte Android die App anhalten, und ein
-        // Abbruch mitten in der Installation ließe den Fernseher halb eingerichtet zurück.
+        // Zurück während der Einrichtung nur mit Hinweis: im Hintergrund könnte Android die App mitten in der Installation anhalten
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (flow.state.phase == Phase.Working) Toast.makeText(this@MainActivity, Str.keepOpen, Toast.LENGTH_SHORT).show()

@@ -21,7 +21,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-// Kacheln und Einstellungen
 enum class TileStyle(private val de: String, private val en: String) {
     Gimbo("Gimbo", "Gimbo"),
     Banner("Banner", "Banner"),
@@ -85,7 +84,6 @@ enum class Backdrop(private val de: String, private val en: String, val a: Long 
     val label: String get() = tr(de, en)
 }
 
-// Hintergrund im Ruhemodus
 enum class AmbientBackground(private val de: String, private val en: String) {
     Schwarz("Schwarz", "Black"), Hintergrund("Hintergrund", "Background"), Medien("Weiterschauen", "Continue watching"),
     Fotos("Fotos", "Photos");
@@ -93,7 +91,6 @@ enum class AmbientBackground(private val de: String, private val en: String) {
     val label: String get() = tr(de, en)
 }
 
-// Woher die Fotos im Ruhemodus kommen
 enum class PhotoSource(private val de: String, private val en: String) {
     Jellyfin("Jellyfin-Fotos", "Jellyfin photos"), Geraet("Bilder am Fire TV", "Pictures on the Fire TV");
 
@@ -159,7 +156,7 @@ data class LauncherConfig(
     val rowOrder: List<Source> = Source.DefaultOrder,
     val rowOff: Set<Source> = emptySet(),
     val jellyfinBackdrop: Boolean = true,
-    // Unschärfe des Titelbilds hinter Weiterschauen: 0 aus, 1 leicht, 2 mittel, 3 stark (bis 1.22 immer stark)
+    // Unschärfe des Titelbilds hinter Weiterschauen: 0 aus, 1 leicht, 2 mittel, 3 stark
     val mediaBlur: Int = 1,
     // Neu hinzugefügt: Anordnung und Plakate statt Querformat
     val latestLayout: LatestLayout = LatestLayout.Daneben,
@@ -169,7 +166,6 @@ data class LauncherConfig(
     val latestCount: Int = 15,
     // Dunkle Fläche hinter den Reihen für bessere Lesbarkeit: 0 aus … 3 kräftig
     val shelfPanel: Int = 0,
-    // Fotos im Ruhemodus
     val ambientPhotoSource: PhotoSource = PhotoSource.Jellyfin,
     val ambientPhotoSeconds: Int = 20,
     val ambientPhotoCaption: Boolean = true,
@@ -203,8 +199,7 @@ data class LauncherConfig(
         return copy(rowOrder = list)
     }
 
-    // Eigener Name für eine App oder einen eigenen Eintrag (HDMI, Einstellungen). Gleich dem Original (oder leer) setzt zurück.
-    // Kacheln, die noch den bisher gezeigten Namen tragen, bekommen den neuen.
+    // Gleich dem Original (oder leer) setzt zurück; Kacheln mit dem bisher gezeigten Namen bekommen den neuen
     fun renamed(pkg: String, name: String, original: String, shown: String): LauncherConfig {
         val clean = name.trim()
         val custom = clean.isNotEmpty() && clean != original
@@ -219,7 +214,6 @@ data class LauncherConfig(
     }
 }
 
-// Farben und mitgelieferte Apps
 val TileColors = listOf(
     0xFF8E4FD6, 0xFF3D6FE8, 0xFF13A3B5, 0xFF2E9E63, 0xFFE0A21B,
     0xFFE8672C, 0xFFE5443A, 0xFFD2458C, 0xFF596079,
@@ -247,7 +241,6 @@ object BuiltIn {
     }
 }
 
-// Speichern und Laden
 object TileStore {
     private const val PREFS = "gimbo"
     private const val KEY_CONFIG = "launcher_config"
@@ -496,7 +489,6 @@ object TileStore {
     }
 }
 
-// Installierte Apps und Bilder
 // label: wie angezeigt (eigener Name, falls vergeben), original: Name der App bzw. des Eingangs
 data class InstalledApp(val packageName: String, val label: String, val original: String = label)
 
@@ -701,8 +693,7 @@ object TileImages {
     fun thumbnail(context: Context, uri: Uri, width: Int = 320): Bitmap? =
         orientation(context, uri).let { deg -> decodeSampled(context, uri, width, width * 9 / 16, deg)?.let { runCatching { rotated(it, deg) }.getOrNull() } }
 
-    // Schneidet auf 16:9 zu und speichert unter files/tiles. Alte Bilder der Kachel räumt sweep() auf, sobald die
-    // Einstellungen auf das neue zeigen (sonst kann ein abgebrochener oder doppelter Import das gültige Bild löschen).
+    // 16:9 nach files/tiles. Alte Bilder räumt erst sweep() auf, sonst kann ein abgebrochener oder doppelter Import das gültige löschen.
     // Zu wenig Speicher bei riesigen Fotos ergibt null statt eines Absturzes.
     fun import(context: Context, uri: Uri, tileId: String, width: Int = 960, height: Int = 540): String? = try {
         importNow(context, uri, tileId, width, height)
@@ -738,8 +729,7 @@ object TileImages {
         return file.absolutePath
     }
 
-    // Bilddateien, auf die keine Kachel und kein Hintergrund mehr zeigt, löschen (ersetzte Bilder, Rücksicherung,
-    // abgebrochene Importe). Ganz frische Dateien bleiben, ihr Import wird vielleicht gerade gespeichert.
+    // Ungenutzte Bilddateien löschen; ganz frische bleiben, ihr Import wird vielleicht gerade gespeichert
     fun sweep(context: Context, config: LauncherConfig) {
         val used = (config.tiles.mapNotNull { it.imagePath } + listOfNotNull(config.backdropImage)).map { File(it).name }.toSet()
         val cutoff = System.currentTimeMillis() - 60_000L

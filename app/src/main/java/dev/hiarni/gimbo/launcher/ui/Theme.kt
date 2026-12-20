@@ -6,7 +6,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import dev.hiarni.gimbo.launcher.R
 
-// Schriften
 val Inter = FontFamily(
     Font(R.font.inter_extralight, FontWeight.ExtraLight),
     Font(R.font.inter_regular, FontWeight.Normal),
@@ -29,7 +28,6 @@ val Mono = FontFamily(
     Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
 )
 
-// Farben
 object Palette {
     val Base = Color(0xFF07080C)
     val Surface = Color(0xFF15171E)

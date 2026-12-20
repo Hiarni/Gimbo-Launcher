@@ -51,7 +51,6 @@ import dev.hiarni.gimbo.launcher.I18n
 import dev.hiarni.gimbo.launcher.tr
 import dev.hiarni.gimbo.launcher.trf
 
-// Farben und Bausteine
 private val Rain = Color(0xFF7CC4FF)
 private val Warm = Color(0xFFFFD36B)
 private val Cold = Color(0xFF5CC8FF)
@@ -112,7 +111,6 @@ private fun Weather.rainLine(): String = when {
     else -> today?.rainChance?.takeIf { it >= 10 }?.let { trf("Regen {0} %", "Rain {0}%", it) } ?: ""
 }
 
-// Wetter-Anzeige
 @Composable
 fun WeatherMini(weather: Weather, colored: Boolean, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -149,7 +147,6 @@ fun WeatherPanel(style: WeatherStyle, weather: Weather, colored: Boolean, place:
     }
 }
 
-// Wetter-Stile
 @Composable
 private fun Dezent(w: Weather, colored: Boolean) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -750,7 +747,6 @@ private fun Farbverlauf(w: Weather, colored: Boolean) {
     }
 }
 
-// Sonstiges
 private fun String.lowercaseAdjective(): String {
     val adjectives = listOf("Sonnig", "Klar", "Überwiegend", "Leicht", "Bewölkt", "Starker")
     return if (adjectives.any { startsWith(it) }) replaceFirstChar { it.lowercase() } else this

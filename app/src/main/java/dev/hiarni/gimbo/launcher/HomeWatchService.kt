@@ -311,10 +311,8 @@ class HomeWatchService : Service() {
         // Ist Gimbo schon vorne (z. B. von Hand geöffnet), kein zweiter Start: der würde offene Menüs schließen
         private val deferredStart = Runnable { if (!MainActivity.visible) deferredContext?.let(::openLauncher) }
 
-        // Nach der Home-Taste hält Fire OS jeden App-Wechsel aus dem Hintergrund 5 s zurück (auch per ADB an sich
-        // selbst oder per Wecker nicht zu umgehen). Bis dahin zeigt die Einblendung den Launcher. Gimbo meldet seinen
-        // Start erst nach der Sperre an: Wer in der Einblendung schon etwas gewählt hat, bleibt dort, statt vom
-        // wartenden Launcher-Start überholt zu werden.
+        // Nach Home hält Fire OS jeden App-Wechsel aus dem Hintergrund 5 s zurück (auch per ADB oder Wecker nicht zu umgehen).
+        // Start erst nach der Sperre anmelden: eine Wahl in der Einblendung wird sonst vom wartenden Launcher-Start überholt.
         fun launcherAfterHome(context: Context) {
             val app = context.applicationContext
             mainHandler.removeCallbacks(deferredStart)
@@ -427,7 +425,6 @@ internal fun homeStart(line: String, own: String, settingsUids: Set<Int>): HomeS
     }
 }
 
-// Start nach dem Hochfahren
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
@@ -440,8 +437,8 @@ class BootReceiver : BroadcastReceiver() {
         if (updated && !MainActivity.visible) HomeWatchService.openLauncher(context)
         // Update von außen (ADB, Einrichtung): nur zurück, wenn danach die Amazon-Startseite vorne ist
         else if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) HomeWatchService.ensureFront(context, longArrayOf(1_500L, 5_000L))
-        // Nach dem Hochfahren: nur wenn die Amazon-Startseite vorne ist (eine schon gestartete App bleibt, siehe 1.15.4),
-        // und mehrmals, weil sich Fire OS nach dem Hochfahren noch eine Weile selbst ordnet
+        // Nach dem Hochfahren: nur wenn die Amazon-Startseite vorne ist (eine gestartete App bleibt), und mehrmals,
+        // weil sich Fire OS nach dem Hochfahren noch eine Weile selbst ordnet
         if (intent.action == Intent.ACTION_BOOT_COMPLETED && !MainActivity.created) {
             HomeWatchService.ensureFront(context, longArrayOf(500L, 4_000L, 10_000L, 20_000L), unknownOpens = true)
         }

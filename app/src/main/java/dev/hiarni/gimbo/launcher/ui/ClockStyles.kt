@@ -68,7 +68,6 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// Uhrzeit und Datum
 internal class ClockInfo(val now: Long, is24: Boolean) {
     private val cal = Calendar.getInstance().apply { timeInMillis = now }
     private val locale = I18n.locale
@@ -126,8 +125,7 @@ internal fun rememberClockInfo(): ClockInfo {
     }
     val now by produceState(Shot.now ?: System.currentTimeMillis(), zone, tick) {
         while (true) {
-            // Zeitzone jede Minute frisch bestimmen: manche Fernseher stellen sie nach dem Hochfahren erst spät oder ohne
-            // Meldung um, oder fallen auf New York zurück (dann gilt die des Wetter-Orts, siehe ClockZone)
+            // Zeitzone jede Minute neu bestimmen: manche Fernseher stellen sie spät oder ohne Meldung um oder fallen auf New York zurück (dann gilt die des Wetter-Orts, siehe ClockZone)
             if (ClockZone.apply(context)) zone++
             val ms = Shot.now ?: System.currentTimeMillis()
             value = ms
@@ -138,10 +136,8 @@ internal fun rememberClockInfo(): ClockInfo {
     return remember(now / 60_000L, is24, I18n.code, zone) { ClockInfo(now, is24) }
 }
 
-// Hilfsfunktionen
-// Vergrößert über die Dichte statt über eine Grafik-Ebene: Schrift und Linien werden in echter Größe
-// gezeichnet und bleiben scharf (Fire OS rastert Text in skalierten Ebenen nur in gerundeter Größe).
-// Sieht aus wie die frühere Ebenen-Skalierung: Inhalt bekommt die Grenzen × factor, in dp also dieselben.
+// Vergrößert über die Dichte statt über eine Grafik-Ebene: Fire OS rastert Text in skalierten Ebenen nur in gerundeter Größe.
+// Inhalt bekommt die Grenzen × factor, in dp also dieselben.
 @Composable
 internal fun Scaled(factor: Float, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val base = LocalDensity.current
@@ -178,7 +174,6 @@ private fun ts(
 private fun Txt(text: String, style: TextStyle, modifier: Modifier = Modifier) =
     BasicText(text, style = style, modifier = modifier, maxLines = 3)
 
-// Uhr-Stile
 @Composable
 fun ClockFace(style: ClockStyle, accent: Color, weather: Weather?, modifier: Modifier = Modifier) {
     val c = rememberClockInfo()
@@ -357,7 +352,6 @@ fun ClockFace(style: ClockStyle, accent: Color, weather: Weather?, modifier: Mod
     }
 }
 
-// Flächen
 val LocalPanels = androidx.compose.runtime.compositionLocalOf { dev.hiarni.gimbo.launcher.PanelStyle.Glas }
 
 internal fun Modifier.glassBackground(shape: androidx.compose.ui.graphics.Shape): Modifier = this.composed {
@@ -379,7 +373,6 @@ internal fun Modifier.surface(color: Color, shape: androidx.compose.ui.graphics.
         }
     }
 
-// Bausteine der Uhr-Stile
 @Composable
 private fun Flap(ch: Char) {
     Box(

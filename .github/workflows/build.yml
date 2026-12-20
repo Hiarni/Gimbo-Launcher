@@ -9,7 +9,7 @@ on:
 permissions:
   contents: write
 
-# Zwei Pushes kurz nacheinander: nacheinander laufen lassen, sonst legen beide dasselbe Release an
+# Nacheinander, sonst legen zwei schnelle Pushes dasselbe Release an
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
@@ -27,12 +27,11 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
 
-      # Ein gebrochener Test (Home-Kopplung, Versionsvergleich, Adressen) hält das Release auf; die Screenshots nicht,
-      # die prüft der eigene Lauf. Vor dem Schlüssel-Schritt, damit Gradle hier ohne Passwort konfiguriert.
+      # Vor dem Schlüssel, damit Gradle ohne Passwort konfiguriert; Screenshots prüft der eigene Lauf
       - name: Tests
         run: ./gradlew :app:testDebugUnitTest --tests '*Test' :phone:testDebugUnitTest --tests '*Test' --no-daemon
 
-      # Signierschlüssel aus den Secrets (nicht im Repo); fehlt er (z. B. Dependabot), baut Gradle mit dem Debug-Schlüssel
+      # Ohne Secret (Dependabot) baut Gradle mit dem Debug-Schlüssel
       - name: Schlüssel
         env:
           KEY: ${{ secrets.GIMBO_KEYSTORE }}
@@ -45,14 +44,14 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_gimboStorePassword: ${{ secrets.GIMBO_KEYSTORE_PASSWORD }}
         run: |
-          # Ein kurzer Ausfall eines Maven-Servers (Plugin nicht auflösbar) soll das Release nicht verhindern: einmal wiederholen
+          # Einmal wiederholen: kurze Maven-Ausfälle
           ./gradlew assembleRelease --no-daemon || { echo "::warning::Build fehlgeschlagen, neuer Versuch in 30 s"; sleep 30; ./gradlew assembleRelease --no-daemon; }
           v=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           echo "VERSION=$v" >> "$GITHUB_ENV"
           cp app/build/outputs/apk/release/app-release.apk "Gimbo-Launcher-v$v.apk"
           cp bridge/build/outputs/apk/release/bridge-release.apk Gimbo-TV-Home-Bridge.apk
           cp stick/build/outputs/apk/release/stick-release.apk Gimbo-TV-Stick-Tile.apk
-          # Handy-App „Gimbo Einrichtung“ und ein fester Name für den Direkt-Link der Einrichtungsseite (…/latest/download/Gimbo-Launcher.apk)
+          # Fester Name für …/latest/download/Gimbo-Launcher.apk der Einrichtungsseite
           cp phone/build/outputs/apk/release/phone-release.apk Gimbo-Einrichtung.apk
           cp "Gimbo-Launcher-v$v.apk" Gimbo-Launcher.apk
 
@@ -61,7 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Nie ein Release mit dem Debug-Schlüssel: Geräte könnten es nicht installieren
+          # Nie mit dem Debug-Schlüssel: Geräte könnten es nicht installieren
           [ -n "${ORG_GRADLE_PROJECT_gimboStoreFile:-}" ] || { echo "::error::Signierschlüssel fehlt (Secrets GIMBO_KEYSTORE/GIMBO_KEYSTORE_PASSWORD)"; exit 1; }
           tag="v$VERSION"
           apk="Gimbo-Launcher-v$VERSION.apk"
@@ -69,14 +68,12 @@ jobs:
           stick=Gimbo-TV-Stick-Tile.apk
           phone=Gimbo-Einrichtung.apk
           latest=Gimbo-Launcher.apk
-          # Hochladen mit bis zu drei Versuchen (kurze Aussetzer bei GitHub sollen kein halbes Release hinterlassen)
+          # Drei Versuche, damit kein halbes Release bleibt
           up() { for n in 1 2 3; do gh release upload "$tag" "$@" --clobber && return 0; echo "::warning::Hochladen fehlgeschlagen, neuer Versuch in 10 s"; sleep 10; done; return 1; }
-          # Ältere Releases entfernen: auch im Nachreich-Lauf, falls der erste Lauf vor dem Aufräumen abbrach
           prune() { for t in $(gh release list --limit 100 --json tagName -q '.[].tagName'); do [ "$t" = "$tag" ] || gh release delete "$t" --yes --cleanup-tag; done; }
-          # Nach dem Release fragen, nicht nach dem Tag: Wurde das Release in der Oberfläche gelöscht, bleibt der Tag stehen,
-          # und das Release wird dann auf diesem Tag neu angelegt (der Tag selbst wird nie verschoben)
+          # Nach dem Release fragen, nicht nach dem Tag: ein gelöschtes Release wird auf dem stehenden Tag neu angelegt
           if gh release view "$tag" >/dev/null 2>&1; then
-            # Fehlen Brücke oder Stick-Kachel (Hochladen beim ersten Lauf gescheitert), werden sie nachgereicht
+            # Beim ersten Lauf gescheitertes Hochladen nachreichen
             assets=$(gh release view "$tag" --json assets -q '.assets[].name')
             echo "$assets" | grep -qx "$apk" || up "$apk"
             echo "$assets" | grep -qx "$bridge" || up "$bridge"
@@ -84,12 +81,12 @@ jobs:
             echo "$assets" | grep -qx "Gimbo-Einrichtung.cmd" || up setup/Gimbo-Einrichtung.cmd
             echo "$assets" | grep -qx "$phone" || up "$phone"
             echo "$assets" | grep -qx "$latest" || up "$latest"
-            # Ältere Releases erst weg, wenn dieses signiert und veröffentlicht ist (sonst gäbe es kein „latest“)
+            # Ältere erst weg, wenn dieses veröffentlicht ist, sonst gäbe es kein „latest“
             [ "$(gh release view "$tag" --json isDraft -q .isDraft)" = false ] && prune
             echo "::notice::$tag existiert schon – kein neues Release. Für ein Release die Version erhöhen."
             exit 0
           fi
-          # Hauptpunkte: „- “-Zeilen vor <details>. Fehlerbehebungen: der ganze <details>-Block (farbige Tabelle), unverändert
+          # Hauptpunkte: „- “-Zeilen vor <details>; der <details>-Block unverändert
           section() { awk -v v="## $VERSION" '$0==v{f=1;d=0;next} /^## /{f=0} f && /^<details>/{d=1} f && /^- / && !d' "$1"; }
           fixblock() { awk -v v="## $VERSION" '$0==v{f=1;next} /^## /{f=0} f && /^<details>/{d=1} f && d {print} f && /^<\/details>/{d=0}' "$1"; }
           de=$(section CHANGELOG.md)
@@ -110,19 +107,16 @@ jobs:
             echo "### <img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg' width='18' alt='GB'> English"; echo
             echo "$en" | sed 's/^- /* /'; echo
             fixes "$enfix"
-            # Prüfsummen für sign-release.py (je Zeile Name und SHA-256); keine „- “-Zeilen, die liest der Launcher als Neuerungen
-            echo "**SHA-256**"; echo
+            # Für sign-release.py; keine „- “-Zeilen, die liest der Launcher als Neuerungen
             echo "| Datei · File | SHA-256 |"; echo "|---|---|"
             for f in "$apk" "$bridge" "$stick" "$phone" "$latest"; do echo "| \`$f\` | \`$(sha256sum "$f" | cut -d' ' -f1)\` |"; done
             echo; echo "Signiert mit dem Gimbo-Schlüssel · Signed with the Gimbo key"; echo
-            echo "---"; echo
             echo "<img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg' width='18' alt='DE'> [Einrichtung]($url/README.md) · [Alle Änderungen]($url/CHANGELOG.md) &nbsp;·&nbsp; <img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg' width='18' alt='GB'> [Setup]($url/README.en.md) · [Changelog]($url/CHANGELOG.en.md)"
-            # Für die Hinweise im Launcher (auch ältere Versionen): je Punkt „- Deutsch · English“
+            # Für den Launcher: je Punkt „- Deutsch · English“
             echo; echo "<!--"
             paste <(echo "$de") <(echo "$en") | sed 's/\t- / · /'
             echo "-->"
           } > notes.md
-          # Erst als Entwurf: veröffentlicht wird nach dem Signieren am PC (GitHub-Tools\release-signing\sign-release.py).
-          # Ohne Gimbo-Signatur nimmt der Launcher das Update nicht an. Die Launcher-APK zuerst (Launcher bis 1.18 nehmen die erste).
+          # Entwurf: veröffentlicht wird erst nach dem Signieren am PC. Launcher-APK zuerst, alte Launcher nehmen das erste Asset.
           gh release create "$tag" "$apk" "$bridge" "$stick" setup/Gimbo-Einrichtung.cmd "$phone" "$latest" --draft \
             --title "Gimbo Launcher v$VERSION" --notes-file notes.md --target "$GITHUB_SHA"

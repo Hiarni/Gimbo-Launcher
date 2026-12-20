@@ -4,12 +4,9 @@ import android.content.Context
 import android.provider.Settings
 import java.util.TimeZone
 
-// Zeitzone für Gimbos Uhr. Normalerweise die des Systems. Manche Fire-TV-Fernseher (Xiaomi, Fire OS 8) fallen aber nach
-// jedem Neustart auf ihre Werkseinstellung New York zurück und lassen sich in den Einstellungen nicht umstellen. Steht
-// das System auf so einer Werkseinstellung und liegt der Wetter-Ort in einer anderen Zeitzone, nimmt Gimbo die des
-// Wetter-Orts (kommt von Open-Meteo mit den Wetterdaten). Wer wirklich in New York lebt, behält seine Zeit: Fire OS merkt
-// sich die eingestellte Zone zusätzlich unter „notifiedTimeZone“; nur wenn die abweicht, gilt es als Rücksprung. Fehlt
-// dieser Eintrag, gilt nur UTC/GMT als Werkseinstellung (New York kann dann echt sein).
+// Manche Fire-TV-Fernseher (Xiaomi, Fire OS 8) springen nach jedem Neustart auf New York zurück und lassen sich nicht umstellen:
+// dann gilt die Zeitzone des Wetter-Orts (von Open-Meteo). Rücksprung nur, wenn „notifiedTimeZone“ (die eingestellte Zone)
+// abweicht; fehlt der Eintrag, gilt nur UTC/GMT als Werkseinstellung.
 object ClockZone {
     private const val PREFS = "clock"
     private const val KEY_PLACE = "place_zone"
@@ -34,7 +31,7 @@ object ClockZone {
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY_PLACE).apply()
     }
 
-    // Zeitzone für Gimbo setzen (frisch vom System gelesen). Ergebnis: ob sie sich geändert hat.
+    // Liest die Systemzone frisch; Ergebnis: ob sich die Zone geändert hat
     fun apply(context: Context): Boolean {
         if (!loaded) {
             placeZone = placeZone ?: context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

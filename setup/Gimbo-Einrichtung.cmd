@@ -1,9 +1,7 @@
 @echo off
 chcp 65001 >nul
 title Gimbo Launcher - Einrichtung / Setup
-rem Doppelklick genügt: sucht Fire TV und Fernseher im Heimnetz und richtet alles ein.
-rem Just double-click: finds Fire TV devices and TVs on your home network and sets everything up.
-rem Vorher am Fire TV: Einstellungen > Mein Fire TV > Entwickleroptionen > ADB-Debugging an.
+rem Sucht Fire TV und Fernseher im Heimnetz und richtet alles ein / finds and sets up Fire TV and TVs
 echo.
 echo  Gimbo Launcher - Einrichtung / Setup
 echo  -----------------------------------

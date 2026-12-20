@@ -60,7 +60,7 @@ class PhoneShots {
         }
         if (!System.getProperty("paparazzi.test.record").toBoolean()) return
         val docs = File(System.getProperty("gimbo.docs") ?: return)
-        val out = File(docs, file).apply { parentFile.mkdirs() }
+        val out = File(docs, file).apply { parentFile?.mkdirs() }
         ImageIO.write(combine(shots.values.toList()), "PNG", out)
         println("Screenshot geschrieben: $out")
     }

@@ -15,8 +15,7 @@ class BridgeService : AccessibilityService() {
     private val activities = HashMap<ComponentName, Boolean>()
     private val main = android.os.Handler(android.os.Looper.getMainLooper())
 
-    // Einschalten: Der Fernseher kommt meist auf seiner Startseite hoch. Dann auf den Eingang des Sticks schalten,
-    // ein zweites Mal prüfen (die Startseite kann sich nach dem Aufwachen noch einmal nach vorne schieben).
+    // Der Fernseher kommt meist auf seiner Startseite hoch, die sich nach dem Aufwachen noch einmal vorschieben kann
     private val screenOn = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
             when (intent.action) {
@@ -29,8 +28,7 @@ class BridgeService : AccessibilityService() {
 
     override fun onServiceConnected() {
         InputWatch.start(this)
-        // Beim Start nur den Eingang selbst wählen; den Stick im Netz wählt die Einrichtungsseite (sichtbar für dich),
-        // sonst könnte ein anderer Stick im Haus, der zufällig als einziger wach ist, dauerhaft gewählt werden
+        // Stick nicht selbst wählen: sonst würde ein anderer Stick im Haus, der zufällig als einziger wach ist, dauerhaft gewählt
         Bridge.autoConfigure(this, pickTarget = false)
         runCatching {
             registerReceiver(screenOn, android.content.IntentFilter().apply {
@@ -49,10 +47,8 @@ class BridgeService : AccessibilityService() {
         super.onDestroy()
     }
 
-    // Direkt nach dem Aufwachen nimmt der Fernseher den Wechsel oft noch nicht an: danach zweimal nachsehen und,
-    // steht noch seine Startseite vorne, erneut schalten
-    // Nur wenn wirklich die Startseite des Fernsehers vorne ist: Weckt eine App (Netflix-Taste, Cast) oder ein anderes
-    // Gerät per HDMI-CEC den Fernseher, bleibt es dabei. Ein Home-Druck oder Ausschalten verwirft das Umschalten.
+    // Direkt nach dem Aufwachen nimmt der Fernseher den Wechsel oft nicht an, darum dreimal. Nur von seiner Startseite aus:
+    // weckt eine App (Netflix-Taste, Cast) oder ein HDMI-CEC-Gerät den Fernseher, bleibt es dabei
     private fun switchToStick(firstDelay: Long = 1_500L, booting: Boolean = false) {
         if (!Bridge.autoSwitch(this) || Bridge.config(this).inputId == null) return
         val stamp = SystemClock.uptimeMillis()
@@ -61,11 +57,9 @@ class BridgeService : AccessibilityService() {
             main.postDelayed({
                 if (awake != stamp) return@postDelayed
                 val home = Bridge.homePackage(this)
-                // Direkt nach dem Hochfahren stand die Startseite oft schon, bevor die Bedienungshilfe lief, und es kam keine
-                // Fenster-Meldung: dann gilt „unbekannt“ beim Hochfahren als Startseite (der Fernseher startet immer dort)
+                // Beim Hochfahren stand die Startseite oft schon vor der Bedienungshilfe (keine Fenster-Meldung): „unbekannt“ = Startseite
                 val front = foreground?.packageName
-                // Unbekannt nur dann wie die Startseite behandeln, wenn auch kein anderer Eingang läuft: weckt z. B. eine
-                // Konsole den Fernseher per HDMI-CEC, startet er auf deren Eingang, und der bleibt
+                // außer ein anderer Eingang läuft (z. B. eine Konsole hat den Fernseher per HDMI-CEC geweckt)
                 val input = InputWatch.current
                 val otherInput = input != null && Bridge.config(this).inputId?.let { !Bridge.sameInput(this, input, it) } ?: false
                 if (home != null && (front == home || (front == null && booting && !otherInput))) Bridge.openInput(this)
@@ -86,12 +80,10 @@ class BridgeService : AccessibilityService() {
     }
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
-        // Wer selbst Home drückt oder auf der Startseite schon bedient, will dort bleiben: geplantes Umschalten verwerfen
-        // (Lautstärke, Stumm und Ein/Aus zählen nicht)
+        // Wer schon selbst bedient, will bleiben: geplantes Umschalten verwerfen (Lautstärke, Stumm, Ein/Aus zählen nicht)
         if (event.action == KeyEvent.ACTION_DOWN && event.keyCode !in PASSIVE_KEYS) awake = 0L
         if (event.keyCode != KeyEvent.KEYCODE_HOME) return false
-        // Loslassen und Wiederholungen wie das erste Drücken behandeln: sonst ginge ein halbes Home an das System,
-        // wenn sich der Vordergrund dazwischen ändert (z. B. beim zweiten Drücken eines Doppel-Home)
+        // Loslassen und Wiederholungen wie das erste Drücken: sonst ginge ein halbes Home ans System (z. B. bei Doppel-Home)
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return homeTaken
         homeTaken = forwarding()
         if (!homeTaken) return false
@@ -118,7 +110,7 @@ class BridgeService : AccessibilityService() {
         InputWatch.start(this)
         val current = InputWatch.current
         val fg = foreground
-        // Direkt nach dem Start des Dienstes (z. B. nach dem Einschalten) ist das Fenster noch unbekannt: dann zählt der Eingang
+        // Direkt nach dem Start des Dienstes ist das Fenster noch unbekannt: dann zählt der Eingang
         if (fg == null) return current != null && Bridge.sameInput(this, current, input)
         if (fg != viewer) return false
         // Ohne Protokoll-Recht ist der Eingang unbekannt: dann gilt jeder Eingang in der Fernseher-App

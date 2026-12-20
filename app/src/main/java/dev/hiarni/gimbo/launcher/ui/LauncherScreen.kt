@@ -121,7 +121,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 
-// Maße und Konstanten
 private val NavKeys = setOf(
     Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight,
     Key.DirectionCenter, Key.Enter, Key.NumPadEnter,
@@ -131,8 +130,7 @@ private val BaseTileWidth = 384.dp
 private val BaseTileHeight = 216.dp
 private val TileShape = RoundedCornerShape(18.dp)
 
-// Fokus-Rahmen (3 dp innen, wie border nach clip): liest die Animation erst beim Zeichnen, sonst baut sich die Kachel
-// in jedem Bild der Fokus-Animation neu auf
+// Fokus-Rahmen (3 dp innen, wie border nach clip): liest die Animation erst beim Zeichnen, sonst baut sich die Kachel je Bild neu auf
 internal fun Modifier.focusFrame(shape: androidx.compose.ui.graphics.Shape, color: () -> Color) = drawWithContent {
     drawContent()
     val c = color()
@@ -144,7 +142,6 @@ private val TileGap = 28.dp
 
 private const val UiScale = 0.76f
 
-// Seitenleisten
 private sealed interface Sheet {
     data object Settings : Sheet
     data class Menu(val id: String) : Sheet
@@ -187,7 +184,6 @@ private fun shotSheet(s: String): Sheet = when {
     else -> Sheet.SourceInfo(Source.valueOf(s.removePrefix("source:")))
 }
 
-// Startseite
 @Composable
 fun LauncherScreen(
     config: LauncherConfig,
@@ -247,7 +243,7 @@ fun LauncherScreen(
     val companionRow = rows.firstOrNull { it.source == Source.Latest }?.takeIf {
         config.latestLayout != dev.hiarni.gimbo.launcher.LatestLayout.Darunter && rows.size > 1 && rows.first().source != Source.Latest
     }
-    // Gemerkt: eine neue Liste bei jedem Neuaufbau (jeder Pfeiltastendruck) baute alle Kacheln und Karten neu
+    // Gemerkt: eine neue Liste je Neuaufbau (jeder Pfeiltastendruck) baut sonst alle Kacheln und Karten neu
     val shelfRows = remember(rows, companionRow) { if (companionRow != null) rows - companionRow else rows }
     val showShelf = shelfRows.isNotEmpty()
     val stacked = shelfRows.size > 1
@@ -326,8 +322,7 @@ fun LauncherScreen(
         focusTick++
     }
     fun move(id: String, delta: Int) {
-        // Tasten-Wiederholungen können schneller kommen als die nächste Komposition: dann vom zuletzt gesendeten Stand
-        // weiterrechnen, sonst gingen Schritte verloren
+        // Tasten-Wiederholungen kommen schneller als die nächste Komposition: vom zuletzt gesendeten Stand weiterrechnen, sonst gehen Schritte verloren
         val base = movePending[0]?.takeIf { it.first === latest }?.second ?: latest
         val list = base.tiles.toMutableList()
         val from = list.indexOfFirst { it.id == id }
@@ -353,8 +348,7 @@ fun LauncherScreen(
         withFrameNanos { }
         // Knopf noch da (z. B. „Update“ ist nach dem Einspielen weg): dorthin, sonst auf die Kachel
         if (button != null) {
-            // Beim Öffnen wandert der Fokus kurz über die Kacheln: die gemerkte Kachel gilt wieder, damit Runter
-            // vom Knopf dorthin führt
+            // Beim Öffnen wandert der Fokus kurz über die Kacheln: die gemerkte Kachel gilt wieder, damit Runter vom Knopf dorthin führt
             if (wanted != null && config.tiles.any { it.id == wanted }) {
                 focusedId = wanted
                 AppLauncher.lastFocusedTileId = wanted
@@ -469,8 +463,7 @@ fun LauncherScreen(
             }
         }
     }
-    // Ist der Ruhemodus blockiert (Menü offen, z. B. die Plex-Anmeldung, oder Kachel wird verschoben), darf Fire OS
-    // nach der Wartezeit selbst übernehmen, statt dass der Bildschirm ewig mit demselben Bild anbleibt
+    // Ruhemodus blockiert (Menü offen oder Kachel wird verschoben): Fire OS darf nach der Wartezeit übernehmen, sonst bleibt das Bild ewig an
     var idleBlocked by remember { mutableStateOf(false) }
     LaunchedEffect(config.ambientMinutes, editable) {
         if (!editable || config.ambientMinutes <= 0) {
@@ -974,8 +967,7 @@ private fun SheetHost(
             onPreview = { onConfigChange(config.copy(backdrop = Backdrop.entries[it])) },
             onDone = {
                 onPop()
-                // Eigenes Bild ohne Bild: gleich eins aussuchen. Bis dahin der alte Hintergrund; die Auswahl setzt „Bild“
-                // selbst, und bricht man sie ab, bleibt nicht „Bild“ ohne Bild stehen
+                // Eigenes Bild ohne Bild: gleich eins aussuchen; die Auswahl setzt „Bild“ selbst, damit nach Abbruch nicht „Bild“ ohne Bild bleibt
                 if (config.backdrop == Backdrop.Bild && config.backdropImage == null) {
                     onConfigChange(config.copy(backdrop = opened.backdrop.takeIf { it != Backdrop.Bild } ?: Backdrop.entries.first()))
                     onPush(Sheet.PickImage(null))
@@ -1070,7 +1062,6 @@ private fun SheetHost(
     }
 }
 
-// Kachel-Reihe
 private data class GlowTarget(val center: Offset, val radius: Float, val color: Color)
 
 @Composable
@@ -1298,7 +1289,6 @@ internal object Motion {
     @Volatile var lastInput = 0L
 }
 
-// Hintergrund
 @Composable
 internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?, flashes: Boolean = true) {
     // Eine einzige Szene für alle Arten: Wechsel (auch in der Vorschau der Auswahl) blenden weich über
@@ -1379,7 +1369,6 @@ private fun rememberBackdropImage(path: String?, blur: Boolean): ImageBitmap? {
     return image
 }
 
-// Kopf und Knöpfe
 @Composable
 internal fun Header(
     config: LauncherConfig,
@@ -1389,9 +1378,8 @@ internal fun Header(
     modifier: Modifier = Modifier,
 ) {
     val size = config.weatherScale
-    // Uhr klein/groß: einmal in der größeren der beiden Größen setzen und während der Bewegung nur als Ebene skalieren
-    // (Schrift in jedem Bild neu zu setzen ruckelt auf schwachen Sticks); am Ende in der Zielgröße, wieder scharf.
-    // Die gemeldete Höhe folgt der Bewegung, so gleiten Kacheln und Reihen gleichmäßig mit.
+    // Uhr klein/groß: in der größeren Größe setzen und während der Bewegung nur als Ebene skalieren (Neusetzen ruckelt auf schwachen Sticks);
+    // am Ende in der Zielgröße, wieder scharf. Die gemeldete Höhe folgt der Bewegung, so gleiten Kacheln und Reihen mit.
     val target = if (collapsed) 0.6f * config.clockScale else config.clockScale
     val anim = remember { androidx.compose.animation.core.Animatable(target) }
     var render by remember { androidx.compose.runtime.mutableFloatStateOf(target) }

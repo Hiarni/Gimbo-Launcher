@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import org.json.JSONObject
 import java.util.Locale
 
-// Sprachen
 enum class AppLanguage(val code: String?, private val native: String) {
     System(null, ""),
     Deutsch("de", "Deutsch"),
@@ -23,7 +22,6 @@ enum class AppLanguage(val code: String?, private val native: String) {
     val label: String get() = if (code == null) tr("System", "System") else native
 }
 
-// Wortuhr
 class WordClock(
     val prefix: String,
     private val hours: List<String>,
@@ -56,10 +54,8 @@ class WordClock(
     }
 }
 
-// Übersetzungen
 class LanguagePack(val strings: Map<String, String>, val wordClock: WordClock?)
 
-// Aktuelle Sprache
 object I18n {
     private val supported = AppLanguage.entries.mapNotNull { it.code }
     private val packs = HashMap<String, LanguagePack?>()

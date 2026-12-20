@@ -93,7 +93,6 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Kachel
 @Composable
 fun TileMenuSheet(
     tile: Tile,
@@ -177,7 +176,6 @@ private fun TilePreview(tile: Tile) {
     }
 }
 
-// App- und Bildauswahl
 @Composable
 fun AppPickerSheet(title: String, current: String?, onPick: (InstalledApp) -> Unit) {
     val context = LocalContext.current
@@ -268,7 +266,6 @@ fun ImagePickerSheet(
     }
 }
 
-// Ruhemodus: Bildschirmschoner von Gimbo
 @Composable
 fun AmbientSheet(
     config: LauncherConfig,
@@ -391,7 +388,7 @@ fun AmbientSheet(
     }
 }
 
-// Einrichtung: drei Schritte (ADB an, Handy-App oder PC, am Fernseher „Zulassen“) und der Stand, der sich alle 2 s aktualisiert.
+// Einrichtung: ADB an, Handy-App oder PC, am Fernseher „Zulassen“; der Stand aktualisiert sich alle 2 s.
 // Fire OS lässt ADB nicht vom Gerät selbst zu, darum braucht es einmal ein Handy oder einen PC.
 @Composable
 fun SetupSheet() {
@@ -551,7 +548,6 @@ private fun Thumb(uri: Uri, autoFocus: Boolean, onClick: () -> Unit) {
     }
 }
 
-// Einstellungen
 @Composable
 fun SettingsSheet(
     config: LauncherConfig,
@@ -580,8 +576,7 @@ fun SettingsSheet(
     val inputs by produceState(HdmiInputs.lastKnown()) { value = withContext(Dispatchers.IO) { HdmiInputs.list(context) } }
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
     SideSheet(title = "Launcher") {
-        // Reihenfolge nach Häufigkeit: Kacheln und Reihen zuerst, dann Aussehen, Ruhemodus, Eingänge, Updates, System,
-        // Sicherung und Info am Ende
+        // Reihenfolge nach Häufigkeit: Kacheln und Reihen zuerst, Sicherung und Info am Ende
         SheetSection(tr("Kacheln", "Tiles"))
         SheetRow(tr("App hinzufügen", "Add app"), autoFocus = true, onClick = onAddApp)
         SheetRow(
@@ -592,8 +587,7 @@ fun SettingsSheet(
 
         SheetSection(tr("Weiterschauen", "Continue watching"))
         dev.hiarni.gimbo.launcher.Shelves.revision
-        // Je Dienst eine Gruppe, durch feine Linien getrennt; „Neu hinzugefügt“ ist keine eigene Quelle und steht
-        // eingerückt unter dem Server, von dem es kommt (Jellyfin, sonst Emby)
+        // Je Dienst eine Gruppe; „Neu hinzugefügt“ ist keine eigene Quelle und steht eingerückt unter seinem Server (Jellyfin, sonst Emby)
         val latest = dev.hiarni.gimbo.launcher.Source.Latest
         val latestParent = dev.hiarni.gimbo.launcher.Shelves.latestFrom(context)
         config.rowOrder.filter { it != latest }.forEachIndexed { i, source ->
@@ -718,7 +712,6 @@ fun SettingsSheet(
     }
 }
 
-// Updates
 private fun updateStatus(state: UpdateState): String = when (state) {
     UpdateState.Idle -> tr("Jetzt suchen", "Check now")
     UpdateState.Checking -> tr("Suche …", "Checking …")
@@ -766,7 +759,6 @@ fun UpdateSheet(onInstall: () -> Unit, onLater: () -> Unit) {
     }
 }
 
-// Lizenzen
 @Composable
 fun LanguageSheet(selected: AppLanguage, onSelect: (AppLanguage) -> Unit) {
     SideSheet(title = tr("Sprache", "Language")) {
@@ -781,7 +773,6 @@ fun LanguageSheet(selected: AppLanguage, onSelect: (AppLanguage) -> Unit) {
     }
 }
 
-// HDMI-Eingänge des Fernsehers
 @Composable
 fun InputsSheet(onOpen: (HdmiInput) -> Unit, onSettings: () -> Unit) {
     val context = LocalContext.current
@@ -826,7 +817,6 @@ fun InputSettingsSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Uni
     }
 }
 
-// Ein Eingang: umbenennen, ausblenden, als Kachel ablegen
 @Composable
 fun InputEditSheet(id: String, config: LauncherConfig, onChange: (LauncherConfig) -> Unit, onAddTile: (HdmiInput) -> Unit, onGone: () -> Unit) {
     val context = LocalContext.current
@@ -886,7 +876,6 @@ fun LicensesSheet() {
     }
 }
 
-// Kleines Bild des Hintergrunds (wie ein Mini-Bildschirm)
 @Composable
 internal fun BackdropSwatch(b: Backdrop, active: Boolean) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(7.dp)
@@ -914,7 +903,6 @@ internal fun BackdropSwatch(b: Backdrop, active: Boolean) {
     }
 }
 
-// Wetter-Ort
 @Composable
 fun WeatherPlaceSheet(current: WeatherPlace, onPick: (WeatherPlace) -> Unit) {
     val scope = rememberCoroutineScope()
@@ -955,7 +943,6 @@ fun WeatherPlaceSheet(current: WeatherPlace, onPick: (WeatherPlace) -> Unit) {
     }
 }
 
-// Alle Apps
 @Composable
 fun AllAppsSheet(
     order: List<String>,
@@ -1034,6 +1021,7 @@ fun AllAppsSheet(
         if (menuFor?.packageName == pkg) menuFor = null
         focusTick++
     }
+    @Suppress("DEPRECATION") // die neue Stelle braucht lifecycle-runtime-compose
     val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
@@ -1333,7 +1321,6 @@ private fun AppCell(
     }
 }
 
-// Stil und Größe
 @Composable
 fun StylePickerSheet(
     title: String,
@@ -1348,8 +1335,7 @@ fun StylePickerSheet(
     val preview by rememberUpdatedState(onPreview)
     val discard by rememberUpdatedState(onDiscard)
     val initial = rememberSaveable { selected }
-    // Jedes Öffnen beginnt beim eingestellten Eintrag: kein gemerkter Fokus vom letzten Durchblättern (der würde sofort
-    // als Vorschau erscheinen, z. B. ein anderer Hintergrund)
+    // Jedes Öffnen beginnt beim eingestellten Eintrag: ein gemerkter Fokus würde sofort als Vorschau erscheinen
     val opening = remember { System.nanoTime() }
     val initialRow = remember { FocusRequester() }
     DisposableEffect(Unit) {
@@ -1507,7 +1493,6 @@ fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) 
     }
 }
 
-// Feine Trennlinie zwischen Gruppen einer Einstellungsseite
 @Composable
 private fun SheetDivider() {
     Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp).height(1.dp).background(Color.White.copy(alpha = 0.08f)))

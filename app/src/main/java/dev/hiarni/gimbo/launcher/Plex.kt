@@ -13,7 +13,6 @@ import java.net.URL
 import java.net.URLEncoder
 import java.util.UUID
 
-// Plex
 data class PlexAccount(val token: String, val server: String, val serverName: String, val machineId: String, val serverToken: String)
 
 data class PlexPin(val id: Long, val code: String)
@@ -161,8 +160,7 @@ object Plex {
         fun img(path: String?, w: Int, h: Int) = path?.takeIf { it.isNotBlank() }?.let {
             "$server/photo/:/transcode?width=$w&height=$h&minSize=1&upscale=1&url=${URLEncoder.encode(it, "UTF-8")}&X-Plex-Token=$token"
         }
-        // Neuere Plex-Server liefern das Logo in „Image“ (type clearLogo); direkt laden, das Transkodieren würde die
-        // Transparenz entfernen
+        // Neuere Plex-Server liefern das Logo in „Image“ (type clearLogo); direkt laden, Transkodieren entfernt die Transparenz
         val clearLogo = o.optJSONArray("Image")?.let { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.firstOrNull { it.optString("type") == "clearLogo" }?.optString("url")
         }?.takeIf { it.isNotBlank() }?.let { "$server$it" + (if ('?' in it) "&" else "?") + "X-Plex-Token=$token" }

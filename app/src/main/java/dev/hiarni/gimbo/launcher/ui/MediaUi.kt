@@ -90,7 +90,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// Weiterschauen-Reihen
 private val CardWidth = 212.dp
 private val CardHeight = 119.dp
 // Plakate (Neu hinzugefügt): so hoch wie eine Querformat-Karte samt Text, damit beide nebeneinander passen
@@ -138,9 +137,8 @@ fun ShelfStack(
             key(row.source) {
                 val sized = if (index == 0) Modifier.onSizeChanged { onFirstRowHeight(it.height) } else Modifier
                 if (index == 0 && companion != null && layout == dev.hiarni.gimbo.launcher.LatestLayout.Daneben) {
-                    // Nebeneinander: links die erste Reihe, rechts „Neu hinzugefügt“; das Steuerkreuz wechselt am Rand hinüber.
-                    // Die linke Hälfte ist genau so breit, dass ganze Karten hineinpassen (bis 62 % der Breite, bei Standardgröße drei): so endet sie
-                    // immer sauber vor der Trennlinie, mit gleichem Abstand wie rechts.
+                    // Nebeneinander: links die erste Reihe, rechts „Neu hinzugefügt“. Die linke Hälfte fasst genau ganze Karten (bis 62 % der Breite),
+                    // damit sie mit gleichem Abstand wie rechts vor der Trennlinie endet.
                     var pairFocus by remember { mutableStateOf(false) }
                     androidx.compose.foundation.layout.BoxWithConstraints(sized.fillMaxWidth().onFocusChanged { pairFocus = it.hasFocus }) {
                         val step = CardWidth + 18.dp
@@ -153,8 +151,7 @@ fun ShelfStack(
                                 row = row, first = true, focusEnabled = focusEnabled, listState = stateFor(row.source),
                                 firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
                                 onFocused = onFocused, onClick = onClick, modifier = Modifier.width(leftWidth),
-                                // Die gewählte Karte wächst um 10 % (rund 11 dp je Seite): so bleibt der Abstand zur Linie
-                                // auch mit gewählter Karte so groß wie rechts
+                                // Die gewählte Karte wächst um 10 % (~11 dp je Seite); der Abstand zur Linie bleibt trotzdem wie rechts
                                 startPad = leftPad, endPad = rightPad, passRight = true, groupFocus = pairFocus,
                             )
                             // Trennlinie, oben und unten weich auslaufend
@@ -172,8 +169,7 @@ fun ShelfStack(
                         }
                     }
                 } else if (index == 0 && companion != null) {
-                    // Umschalter: eine Reihe, oben zwischen beiden wechseln (von den Karten aus nach oben)
-                    // Die Überschriften bleiben beim Wechsel bestehen (sonst ginge ihr Fokus verloren); nur die Reihe wechselt
+                    // Umschalter: eine Reihe, oben zwischen beiden wechseln; die Überschriften bleiben bestehen, sonst ginge ihr Fokus verloren
                     var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
                     val shown = if (tab == 0) row else companion
                     val tabRequesters = remember { listOf(FocusRequester(), FocusRequester()) }
@@ -323,8 +319,7 @@ private fun MediaShelf(
                 if (!it.hasFocus && hasFocus) lostAt = android.os.SystemClock.uptimeMillis()
                 hasFocus = it.hasFocus
             }
-            // Nur die linke Reihe: aus „Neu hinzugefügt“ zurück auf die Karte, von der man hinübergewechselt ist (sofern sie
-            // noch sichtbar ist). Nach rechts hinein geht es immer zum Anfang; das übernimmt die normale Fokussuche.
+            // Nur links: aus „Neu hinzugefügt“ zurück auf die Karte, von der man kam (falls noch sichtbar); nach rechts geht es immer zum Anfang
             .focusProperties {
                 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
                 enter = {
@@ -383,9 +378,8 @@ private fun MediaShelf(
     }
 }
 
-// Rand an der Trennlinie: der äußerste Streifen ist ganz durchsichtig, davor läuft es kurz weich aus. Die Maße passen zu
-// den Karten: links endet die letzte ganze Karte 41 dp vor der Linie und wächst gewählt um 11 dp, die nächste beginnt
-// erst 23 dp davor; rechts beginnen die Plakate 30 dp nach der Linie, das vorige endet 16 dp danach.
+// Rand an der Trennlinie: äußerster Streifen ganz durchsichtig, davor kurz weich. Maße zu den Karten: links endet die letzte ganze Karte
+// 41 dp vor der Linie (gewählt +11 dp), die nächste beginnt 23 dp davor; rechts beginnen die Plakate 30 dp danach, das vorige endet 16 dp danach.
 private fun Modifier.fadeEdge(start: Boolean, end: Boolean): Modifier = this
     .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
     .drawWithContent {
@@ -579,13 +573,11 @@ private fun PosterCard(
     }
 }
 
-// Titel-Hintergrund
 @Composable
 fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
     val context = LocalContext.current
     val url = item?.takeIf { it.source != Source.Recent }?.let { it.backdropUrl ?: it.thumbUrl }
-    // Das bisherige Bild bleibt stehen, bis das neue da ist (sonst blitzt kurz der Hintergrund auf); beim schnellen
-    // Durchscrollen lädt erst die Karte, auf der man kurz stehen bleibt
+    // Altes Bild bleibt, bis das neue da ist (sonst blitzt der Hintergrund auf); beim schnellen Durchscrollen lädt nur die Karte, auf der man stehen bleibt
     val image by produceState(url?.let { MediaImages.peekBackdrop(it, blur) }?.asImageBitmap(), url, blur, MediaImages.generation) {
         if (url == null) {
             // Nach dem Ausblenden loslassen: das scharfe Bild (bis 8 MB) liegt außerhalb des Zwischenspeichers
@@ -625,7 +617,6 @@ fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
     }
 }
 
-// Quelle: Status, Reihenfolge, Abmelden
 fun sourceStatus(context: android.content.Context, config: LauncherConfig, source: Source): String = when {
     source == Source.Recent && !RecentApps.granted(context) -> tr("Freigabe fehlt", "Access missing")
     source == Source.Latest && !Shelves.connected(context, source) -> tr("Braucht Jellyfin", "Needs Jellyfin")
@@ -726,7 +717,6 @@ private fun Note(text: String, mono: Boolean = false) {
     BasicText(text, style = RowValue.copy(color = Palette.TextDim, fontFamily = if (mono) Mono else Inter, fontSize = if (mono) 15.sp else RowValue.fontSize))
 }
 
-// Jellyfin und Emby verbinden
 @Composable
 fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
     val context = LocalContext.current
@@ -861,8 +851,7 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
                 NameRow(tr("Passwort", "Password"), value = password, initialText = password, secret = true) { password = it }
                 SheetRow(tr("Anmelden", "Sign in"), autoFocus = remember { user.isNotEmpty() }) {
                     val address = server ?: return@SheetRow
-                    // Nicht abbrechbar: Zurück während der Anfrage ließe sonst ein gespeichertes Konto ohne eingeschaltete
-                    // Reihe zurück (die Anmeldung speichert das Konto, onConnected schaltet die Reihe an)
+                    // Nicht abbrechbar: Zurück während der Anfrage ließe ein gespeichertes Konto ohne eingeschaltete Reihe zurück
                     scope.launch(NonCancellable) {
                         busy = true
                         error = null
@@ -898,7 +887,6 @@ private fun BigCode(text: String) {
     )
 }
 
-// Plex verbinden
 @Composable
 fun PlexSetupSheet(onConnected: () -> Unit) {
     val context = LocalContext.current
@@ -987,7 +975,6 @@ fun PlexSetupSheet(onConnected: () -> Unit) {
     }
 }
 
-// Kodi verbinden
 @Composable
 fun KodiSetupSheet(onConnected: () -> Unit) {
     val context = LocalContext.current

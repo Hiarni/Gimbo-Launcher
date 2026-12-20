@@ -43,7 +43,6 @@ import dev.hiarni.gimbo.launcher.TileStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Kachel-Darstellung
 @Composable
 fun TileFace(tile: Tile, modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -144,7 +143,6 @@ private fun IconFace(tile: Tile) {
     }
 }
 
-// Beschriftung
 private val LabelStyle = TextStyle(
     fontFamily = Inter,
     fontWeight = FontWeight.SemiBold,

@@ -16,7 +16,6 @@ import android.provider.Settings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-// Zuletzt genutzte Apps
 object RecentApps {
     const val SCHEME = "app:"
     private const val DAYS = 14

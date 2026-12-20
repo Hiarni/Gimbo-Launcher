@@ -82,7 +82,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.hiarni.gimbo.launcher.trf
 
-// Eingabe und Fokus
 internal object OkGuard {
     var swallow = false
 }
@@ -226,7 +225,6 @@ fun Modifier.rememberedFocus(key: String): Modifier = composed {
         .onFocusChanged { if (it.isFocused) memory.focused(key) }
 }
 
-// Seitenleiste
 private val SheetBg = Color(0xFA121520)
 private val RowShape = RoundedCornerShape(16.dp)
 
@@ -294,7 +292,6 @@ fun SideSheet(
     }
 }
 
-// Zeilen und Eingaben
 @Composable
 fun SheetSection(text: String) {
     Spacer(Modifier.height(10.dp))
@@ -426,8 +423,7 @@ fun ChoiceRow(options: List<String>, selected: Int, autoFocus: Boolean = false, 
     }
 }
 
-// Beschriftung eines Auswahlknopfs: so groß wie möglich, höchstens zwei Zeilen und nie mitten im Wort getrennt
-// (z. B. „Transparent“ in einem schmalen Knopf). Die Schrift wird stufenweise kleiner, bis jedes Wort in eine Zeile passt.
+// Beschriftung eines Auswahlknopfs: so groß wie möglich, höchstens zwei Zeilen, nie mitten im Wort getrennt (Schrift wird stufenweise kleiner)
 @Composable
 private fun ChoiceLabel(label: String, color: Color) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()

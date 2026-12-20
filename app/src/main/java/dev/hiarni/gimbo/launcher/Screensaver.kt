@@ -6,9 +6,8 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 
-// Gimbos Ruhemodus als Bildschirmschoner von Fire OS ein- und ausschalten. Fire OS bietet fremde Bildschirmschoner in
-// seinen Einstellungen nicht an; Gimbo trägt sich darum selbst ein. Das braucht WRITE_SECURE_SETTINGS, das nur per ADB
-// vergeben werden kann (Einrichtungsskript). Beim Ausschalten kommt der vorige Bildschirmschoner zurück.
+// Fire OS bietet fremde Bildschirmschoner nicht an: Gimbo trägt sich selbst ein (WRITE_SECURE_SETTINGS, nur per ADB vergebbar).
+// Beim Ausschalten kommt der vorige Bildschirmschoner zurück.
 object Screensaver {
     private const val COMPONENTS = "screensaver_components"
     private const val ENABLED = "screensaver_enabled"
@@ -46,7 +45,7 @@ object Screensaver {
                 }
                 Settings.Secure.putString(cr, COMPONENTS, GimboDream.COMPONENT)
                 Settings.Secure.putInt(cr, ENABLED, 1)
-            } else if (prefs.getBoolean("saved", false) || prefs.contains("enabled")) {   // „enabled“: gemerkt von 1.24-Testständen
+            } else if (prefs.getBoolean("saved", false) || prefs.contains("enabled")) {   // „enabled“: gemerkt von älteren Testständen
                 Settings.Secure.putString(cr, COMPONENTS, prefs.getString("components", null))
                 Settings.Secure.putInt(cr, ENABLED, prefs.getInt("enabled", 1))
             } else {

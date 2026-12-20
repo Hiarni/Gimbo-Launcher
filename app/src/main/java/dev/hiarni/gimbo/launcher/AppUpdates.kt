@@ -18,7 +18,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 
-// Updates für andere seitlich geladene Apps aus deren GitHub-Releases (wie das eigene Update, aber für fremde Pakete).
+// Updates für andere seitlich geladene Apps aus deren GitHub-Releases.
 // Kodi fehlt bewusst: die offiziellen APKs gibt es nur als HTML-Verzeichnis auf mirrors.kodi.tv, nicht maschinenlesbar.
 data class AppUpdate(
     val pkg: String,
@@ -28,8 +28,7 @@ data class AppUpdate(
     val downloadUrl: String,
     val sizeBytes: Long,
     val repo: String,
-    // Aus einem App-Store installiert oder anders signiert: kein Update, sondern Wechsel auf die GitHub-Version
-    // (alte Version entfernen, dann installieren), weil Android Apps mit anderem Schlüssel nicht überschreibt
+    // Aus einem App-Store oder anders signiert: Wechsel (alte Version entfernen, dann installieren), da Android anders signierte Apps nicht überschreibt
     val switch: Boolean = false,
 )
 
@@ -59,7 +58,6 @@ object AppUpdates {
     private const val LIMIT_MAX_MS = 6 * 60 * 60 * 1000L
     private const val DIR = "app-updates"
 
-    // Für die Oberfläche: verfügbare Updates, mögliche Wechsel, laufende Suche, letzter Fehler und der Stand je Paket.
     // Nur echte Updates zählen für Abzeichen und Anzahl; ein Wechsel steht nur in den App-Updates
     internal var all by mutableStateOf<List<AppUpdate>>(emptyList())   // internal: die Screenshots setzen es
     val updates: List<AppUpdate> get() = all.filter { !it.switch }
@@ -78,8 +76,6 @@ object AppUpdates {
 
     private val AppUpdateState.running: Boolean
         get() = this is AppUpdateState.Downloading || this == AppUpdateState.Removing || this == AppUpdateState.Installing
-
-    // --- Bekannte Apps ---
 
     private class Asset(val name: String, val url: String, val size: Long)
 
@@ -106,14 +102,12 @@ object AppUpdates {
         }),
     )
 
-    // SmartTube_stable_32.80_arm64-v8a.apk: passend zur ABI des Geräts, sonst die Universal-Datei (wie der SmartTube-Updater)
+    // SmartTube_stable_32.80_arm64-v8a.apk: passend zur ABI des Geräts, sonst die Universal-Datei
     private fun smartTubeAsset(assets: List<Asset>, flavour: String): Asset? {
         val byAbi = assets.filter { it.name.startsWith("SmartTube_${flavour}_") && it.name.endsWith(".apk") }
             .associateBy { it.name.removeSuffix(".apk").split('_', limit = 4).getOrNull(3).orEmpty() }
         return Build.SUPPORTED_ABIS.firstNotNullOfOrNull { byAbi[it] } ?: byAbi["universal"]
     }
-
-    // --- Versionen ---
 
     private val PRE = Regex("(?i)(?:^|[^a-z])(alpha|beta|rc|dev|pre|preview|snapshot)")
     private val NUMBERS = Regex("^(\\d+(?:\\.\\d+)*)(.*)$")
@@ -151,8 +145,6 @@ object AppUpdates {
             else -> compare(b.pre, a.pre) > 0
         }
     }
-
-    // --- Suche ---
 
     fun lastChecked(context: Context): Long = prefs(context).getLong(KEY_CHECKED, 0L)
 
@@ -213,8 +205,7 @@ object AppUpdates {
                         limitedUntil = e.until
                         previous[k.pkg]?.let(list::add)
                     } catch (e: NoRelease) {
-                        // Repo ohne Release, umbenannt oder gelöscht: kein Update, aber auch kein Verbindungsfehler
-                        // (sonst „Keine Verbindung zu GitHub“ und alle 20 Minuten jede App erneut abgefragt)
+                        // Repo ohne Release, umbenannt oder gelöscht: kein Verbindungsfehler, sonst würde alle 20 Minuten jede App erneut abgefragt
                     } catch (e: Exception) {
                         failed = true
                         previous[k.pkg]?.let(list::add)
@@ -299,12 +290,9 @@ object AppUpdates {
         return until.coerceIn(now + 60_000L, now + LIMIT_MAX_MS)
     }
 
-    // --- Installation ---
-
     private val installingSince = HashMap<String, Long>()
 
-    // Lädt die APK und übergibt sie dem Paket-Installer; true, wenn die Installation (mit Bestätigung des Systems) gestartet ist.
-    // Das Ende meldet states (Done oder Failed). onProgress kann vom Hintergrund-Thread kommen.
+    // true, wenn die Installation gestartet ist; das Ende meldet states. onProgress kann vom Hintergrund-Thread kommen.
     suspend fun install(context: Context, update: AppUpdate, onProgress: (Float) -> Unit = {}): Boolean =
         withContext(NonCancellable) { installNow(context.applicationContext, update, onProgress) }
 
@@ -346,8 +334,7 @@ object AppUpdates {
         return true
     }
 
-    // Wechsel: die geprüfte Datei bereitlegen, die alte Version entfernen lassen (Fire OS fragt nach), danach installieren.
-    // Die Datei ist schon geprüft (Paket, Version, Android-Version), damit die App nach dem Entfernen sicher wiederkommt.
+    // Wechsel: Datei vorab prüfen (Paket, Version, Android-Version), damit die App nach dem Entfernen sicher wiederkommt
     private val pendingSwitch = HashMap<String, File>()
 
     private suspend fun removeThenInstall(context: Context, pkg: String, file: File): Boolean {
@@ -363,9 +350,8 @@ object AppUpdates {
         return ok
     }
 
-    // Wurde die Abfrage des Systems ohne Antwort verlassen (z. B. mit Home), kommt keine Rückmeldung: wieder anbieten.
-    // Entfernen: Fire OS 6 meldet „Abbrechen“ nicht zurück. Ist Gimbo wieder vorne und die App noch da, wurde abgebrochen
-    // (nach OK läuft das Entfernen, bevor Gimbo wieder nach vorne kommt).
+    // Abfrage ohne Antwort verlassen (z. B. mit Home): keine Rückmeldung, wieder anbieten.
+    // Fire OS 6 meldet „Abbrechen“ beim Entfernen nicht: ist Gimbo wieder vorne und die App noch da, wurde abgebrochen.
     fun releaseStale(context: Context) {
         val now = SystemClock.elapsedRealtime()
         states.filterValues { it == AppUpdateState.Installing || it == AppUpdateState.Removing }.forEach { (pkg, state) ->
@@ -403,8 +389,7 @@ object AppUpdates {
         )
     }
 
-    // Alte Version ist weg: die bereitgelegte Datei installieren (im Hintergrund, die Datei ist groß). Bis die neue Version da ist,
-    // bleibt der Wechsel in der Liste, auch wenn die App gerade fehlt (z. B. Installation abgebrochen: noch einmal wechseln)
+    // Alte Version ist weg: im Hintergrund installieren; bis die neue da ist, bleibt der Wechsel in der Liste (Abbruch: erneut wechseln)
     private fun removed(context: Context, pkg: String) {
         prefs(context).edit().putBoolean(REMOVED + pkg, true).apply()
         // Wurde Gimbo während der Rückfrage beendet, fehlt der Merker; die geprüfte Datei liegt dann noch im Cache
@@ -441,9 +426,8 @@ object AppUpdates {
 
     private class Checked(val problem: String?, val removeFirst: Boolean = false)
 
-    // Nur installieren, was wirklich ein Update der vorhandenen App ist: gleiches Paket, gleiche Signatur, höhere Versionsnummer.
-    // Beim Wechsel (switch) darf die Signatur abweichen, dann wird die alte Version vorher entfernt; die Datei muss aber
-    // dieselbe App sein und auf dem Gerät laufen, sonst wäre die App danach weg.
+    // Nur echte Updates: gleiches Paket, gleiche Signatur, höhere Version. Beim Wechsel darf die Signatur abweichen,
+    // die Datei muss aber dieselbe App sein und auf dem Gerät laufen, sonst wäre die App nach dem Entfernen weg.
     private fun verify(context: Context, file: File, pkg: String, switch: Boolean): Checked {
         val invalid = Checked(tr("Die Datei ist kein gültiges Update", "The file isn't a valid update"))
         return runCatching {
@@ -489,8 +473,6 @@ object AppUpdates {
         val theirs = archive.signatures?.toSet().orEmpty()
         return mine.isNotEmpty() && mine == theirs
     }
-
-    // --- Hilfen ---
 
     // Mehrere Threads (Fortschritt aus dem Download, Rückmeldung des Installers) schreiben den Stand
     @Synchronized

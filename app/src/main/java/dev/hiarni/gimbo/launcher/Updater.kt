@@ -19,7 +19,6 @@ import java.security.MessageDigest
 import java.security.Signature
 import java.security.spec.X509EncodedKeySpec
 
-// Updates von GitHub
 // sha256: Prüfsumme der APK, nur gesetzt, wenn sie eine gültige Gimbo-Signatur trägt
 data class UpdateInfo(val version: String, val url: String, val size: Long, val notes: String, val sha256: String? = null)
 

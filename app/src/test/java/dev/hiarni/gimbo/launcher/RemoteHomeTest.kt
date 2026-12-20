@@ -31,7 +31,7 @@ class RemoteHomeTest {
         assertTrue(RemoteHome.fresh("1765799500.abc", now, strict = true))
         assertFalse(RemoteHome.fresh("1765799000.abc", now, strict = true))   // 1000 s alt
         assertFalse(RemoteHome.fresh("1765801000.abc", now, strict = true))   // Uhr weit vorne
-        assertTrue(RemoteHome.fresh("0c9d6c1e-uuid", now, strict = false))    // Brücke bis 1.11
+        assertTrue(RemoteHome.fresh("0c9d6c1e-uuid", now, strict = false))    // ältere Brücke ohne Zeit
         assertFalse(RemoteHome.fresh("0c9d6c1e-uuid", now, strict = true))
     }
 

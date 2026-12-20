@@ -1,6 +1,4 @@
-// Gimbo Einrichtung: Handy-App (Android), die den Gimbo Launcher ohne PC auf dem Fire TV einrichtet.
-// Sie findet den Fire TV im WLAN, verbindet sich per ADB (dort einmal „Zulassen“), lädt die neueste Version von GitHub,
-// installiert sie und setzt dieselben Freigaben wie das Einrichtungsskript.
+// Handy-App, die Gimbo ohne PC per ADB übers WLAN auf dem Fire TV einrichtet (gleiche Freigaben wie das Einrichtungsskript)
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -69,14 +67,16 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
-    // ADB-Client in Kotlin: verbindet sich übers WLAN mit dem Fire TV
     implementation("dev.mobile:dadb:2.0.0")
     testImplementation("junit:junit:4.13.2")
 }
 
 // Unit-Tests (Screenshots) nur für Debug
 androidComponents {
-    beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+    beforeVariants(selector().withBuildType("release")) {
+        (it as com.android.build.api.variant.HasHostTestsBuilder)
+            .hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+    }
 }
 // Das Zusammensetzen der Bilder braucht java.awt aus dem JDK, das Android sonst beim Kompilieren ausblendet
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {

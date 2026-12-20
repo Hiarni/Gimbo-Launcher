@@ -12,9 +12,8 @@ import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.util.UUID
 
-// Home-Taste von einem Fernseher im eigenen Netz: Die „Gimbo Home-Brücke“ auf einem Android-TV-Fernseher fängt dort
-// Home ab, solange der Stick-Eingang läuft, und schickt sie hierher. Ohne gekoppelte Brücke kommt nie eine Nachricht
-// mit der eigenen Kennung an, dann passiert nichts. Auf Suchanfragen antwortet Gimbo mit Kennung und Gerätename.
+// Home-Taste von der „Gimbo Home-Brücke“ auf einem Android-TV-Fernseher im eigenen Netz; ohne gekoppelte Brücke passiert nichts.
+// Auf Suchanfragen antwortet Gimbo mit Kennung und Gerätename.
 object RemoteHome {
     const val PORT = 47815
     private const val TAG = "GimboRemoteHome"
@@ -123,13 +122,13 @@ object RemoteHome {
         val strict = prefs.getBoolean(KEY_TIMED, false)
         val ok = accepts(pinned, key, mac, nonce) && (key.isNotEmpty() || fresh(nonce, System.currentTimeMillis(), strict))
         if (ok && pinned == null) prefs.edit().putString(KEY_BRIDGE, key).apply()
-        // Schickt die Brücke einmal Zeit mit (ab 1.12), gelten Befehle ohne Zeit nicht mehr
+        // Schickt die Brücke einmal Zeit mit, gelten Befehle ohne Zeit nicht mehr
         if (ok && !strict && key.isEmpty() && timeOf(nonce) != null) prefs.edit().putBoolean(KEY_TIMED, true).apply()
         return ok
     }
 
     // Gegen Wiederholung mitgeschnittener Befehle: der Einmal-Wert beginnt mit der Uhrzeit („1765800000.<uuid>“) und ist
-    // höchstens 10 Minuten alt. Ohne Zeit (Brücke bis 1.11) nur, solange von dieser Brücke noch keiner mit Zeit kam.
+    // höchstens 10 Minuten alt. Ohne Zeit (ältere Brücke) nur, solange von dieser Brücke noch keiner mit Zeit kam.
     internal fun fresh(nonce: String, nowMs: Long, strict: Boolean): Boolean {
         val t = timeOf(nonce) ?: return !strict
         return kotlin.math.abs(nowMs / 1000 - t) <= 600

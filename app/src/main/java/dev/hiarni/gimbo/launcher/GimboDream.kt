@@ -19,15 +19,13 @@ import dev.hiarni.gimbo.launcher.ui.LeftToRight
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// Gimbos Ruhemodus als Bildschirmschoner von Fire OS: erscheint dann auch, wenn eine App (z. B. ein pausierter Film)
-// vorne ist. Fire OS bietet ihn in den Einstellungen nicht an; eingetragen wird er per ADB (Einrichtungsskript).
+// Ruhemodus als Bildschirmschoner, damit er auch über Apps (pausierter Film) erscheint; Fire OS bietet ihn nicht an, eingetragen per ADB
 class GimboDream : DreamService() {
     private val owner = DreamOwner()
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        // Bedienbar, damit das Fenster den Fokus hat: sonst bliebe die Bewegung (Einbrennschutz) stehen.
-        // Jede Taste beendet den Bildschirmschoner (dispatchKeyEvent).
+        // Bedienbar, damit das Fenster den Fokus hat, sonst bliebe der Einbrennschutz stehen; jede Taste beendet (dispatchKeyEvent)
         isInteractive = true
         isFullscreen = true
         isScreenBright = true

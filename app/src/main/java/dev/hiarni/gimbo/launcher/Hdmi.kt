@@ -194,8 +194,7 @@ object Shortcuts {
     }
 }
 
-// Zeigt einen HDMI-Eingang bildschirmfüllend über die Android-TV-Schnittstelle.
-// Zurück führt zum Launcher, Home wie gewohnt auch.
+// HDMI-Eingang bildschirmfüllend über die Android-TV-Schnittstelle; Zurück führt zum Launcher
 class HdmiActivity : Activity() {
     private lateinit var tv: TvView
     private lateinit var info: TextView

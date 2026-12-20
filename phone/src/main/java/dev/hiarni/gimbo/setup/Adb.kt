@@ -20,15 +20,13 @@ import java.security.spec.PKCS8EncodedKeySpec
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
-// ADB übers WLAN zum Fire TV. Der Schlüssel entsteht einmal in der App; beim ersten Verbinden fragt der Fernseher
-// „USB-Debugging zulassen?“. Mit „Immer zulassen“ fragt er beim nächsten Mal nicht mehr.
+// Der ADB-Schlüssel entsteht einmal in der App; mit „Immer zulassen“ fragt der Fernseher nur beim ersten Verbinden
 object Adb {
     const val PORT = 5555
     private const val BITS = 2048
 
-    // Verbinden und warten, bis der Fernseher die Verbindung zulässt (höchstens authMs). Die Verbindung bleibt danach
-    // für die ganze Einrichtung offen: ohne „Immer zulassen“ würde jede neue Verbindung wieder fragen.
-    // Danach 90 s je Befehl; lange Schritte (Kompilieren, Installieren) verlängern das selbst (TvAdb.slow).
+    // Bleibt für die ganze Einrichtung offen: ohne „Immer zulassen“ fragte jede neue Verbindung wieder.
+    // Danach 90 s je Befehl; lange Schritte verlängern das selbst (TvAdb.slow).
     fun connect(context: Context, host: String, authMs: Long, onSocket: (Socket) -> Unit = {}): Dadb {
         val (key, pub) = keys(context)
         return TvAdb.connect(host, PORT, AdbKeyPair(key, pub), connectMs = 4_000, authMs = authMs, readMs = 90_000, onSocket = onSocket)

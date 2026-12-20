@@ -17,7 +17,6 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-// Linien-Symbole
 @Composable
 fun WeatherIcon(kind: WeatherKind, isDay: Boolean, color: Color, modifier: Modifier = Modifier, colored: Boolean = false) {
     if (colored) {
@@ -100,7 +99,6 @@ private fun moonPath(u: Float, cx: Float, cy: Float, scale: Float): Path {
 
 private fun DrawScope.cloud(color: Color, stroke: Stroke, u: Float, dy: Float = 0f) = drawPath(cloudPath(u, dy), color, style = stroke)
 
-// Farbige Symbole
 private val SunColor = Color(0xFFFFD36B)
 private val CloudLight = Color(0xFFDFE6F2)
 private val CloudGrey = Color(0xFFC9D1DE)

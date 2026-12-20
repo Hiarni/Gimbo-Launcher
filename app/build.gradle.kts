@@ -1,4 +1,3 @@
-// Plugins
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -7,7 +6,6 @@ plugins {
     id("app.cash.paparazzi")
 }
 
-// Android
 android {
     namespace = "dev.hiarni.gimbo.launcher"
     compileSdk = 35
@@ -32,7 +30,6 @@ android {
         }
     }
 
-    // Build-Typen
     buildTypes {
         debug {
             signingConfig = signingConfigs.findByName("gimbo") ?: signingConfigs.getByName("debug")
@@ -63,7 +60,6 @@ android {
     }
 }
 
-// Abhängigkeiten
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
@@ -79,7 +75,10 @@ dependencies {
 
 // Unit-Tests nur für Debug: dort lassen sich die Screenshot-Haken (ui/Shot) setzen, im Release sind sie fest
 androidComponents {
-    beforeVariants(selector().withBuildType("release")) { it.enableUnitTest = false }
+    beforeVariants(selector().withBuildType("release")) {
+        (it as com.android.build.api.variant.HasHostTestsBuilder)
+            .hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+    }
 }
 
 // Screenshot-Tests (app/src/test/.../Shots.kt), Vergleichsbilder sind die README-Bilder in docs/ und docs/en/:

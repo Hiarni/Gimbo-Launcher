@@ -118,8 +118,7 @@ fun HomeLayout(
                     }
                 }
             }
-            // Kacheln und Reihe folgen dem gerade gezeichneten Kopf: wird er beim Wechsel in die Reihe klein, rücken sie mit
-            // nach oben (gleiche Größe, keine Lücke unter Uhr und Wetter). Die Seite bleibt oben verankert, damit nichts springt.
+            // Kacheln und Reihe rücken mit dem gerade gezeichneten Kopf mit (keine Lücke, wenn er klein wird); die Seite bleibt oben verankert, damit nichts springt
             val headerShown = if (stacked) headerZone else minOf(headerZone, (headerNow * factor).roundToInt())
             var y = top + headerShown + gap - lift
             tilePlaceables.forEach { pl ->

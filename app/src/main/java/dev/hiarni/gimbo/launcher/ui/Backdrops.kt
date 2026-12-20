@@ -38,9 +38,8 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
 
-// Hintergründe als kleine Szene: Himmel als Verlauf, vier weiche Farbflächen, die langsam treiben, dazu auf Wunsch
-// Sonne/Mond als Leuchten und Sterne. Gerechnet wird klein (240 × 135) und weich hochskaliert; die Sterne zeichnet
-// Compose scharf darüber. Alle Szenen haben gleich viele Flächen, damit sich zwei Szenen stufenlos mischen lassen.
+// Szene: Himmelsverlauf, vier treibende Farbflächen, auf Wunsch Sonne/Mond und Sterne; gerechnet klein (240 × 135), weich hochskaliert.
+// Alle Szenen haben gleich viele Flächen, damit sich zwei Szenen stufenlos mischen lassen.
 
 internal class Blob(val color: Color, val alpha: Float, val x: Float, val y: Float, val r: Float)
 
@@ -101,8 +100,6 @@ internal fun mix(a: Scene, b: Scene, t: Float): Scene {
         flash = lerp(a.flash, b.flash, t),
     )
 }
-
-// --- Feste Szenen ---
 
 internal object Scenes {
     val Nordlicht = Scene(
@@ -194,7 +191,6 @@ internal object Scenes {
             Blob(c(0xFF0F2A6B), 0.40f, 0.15f, 0.15f, 0.45f),
         ),
     )
-    // --- Themen ---
     val Retro = Scene(
         c(0xFF0E0422), c(0xFF3E0C4A),
         listOf(
@@ -355,8 +351,7 @@ internal object Scenes {
     }
 }
 
-// --- Tageszeit: Himmel nach dem echten Sonnenstand (Sonnenauf- und -untergang aus dem Wetter) ---
-
+// Himmel nach dem echten Sonnenstand (Auf- und Untergang aus dem Wetter)
 internal object Daytime {
     private val Night = Scene(
         c(0xFF050817), c(0xFF111A3C),
@@ -503,8 +498,7 @@ internal object Daytime {
     }
 }
 
-// --- Tageszeit & Wetter: derselbe Himmel, bei Wolken grauer und ohne Sonne/Sterne, bei Regen dunkler ---
-
+// Wie Daytime, bei Wolken grauer und ohne Sonne/Sterne, bei Regen dunkler
 internal object SkyWeather {
     fun scene(weather: Weather?, now: Calendar = Calendar.getInstance(), code: Int? = weather?.code): Scene {
         val sky = Daytime.scene(weather, now)
@@ -589,11 +583,8 @@ internal object SkyWeather {
     private fun sunY(height: Float) = 0.92f - 0.86f * height   // mittags über der Uhr
 }
 
-// --- Rechnen ---
-
 internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int = 1) {
-    // Zwei Puffer für den animierten Hintergrund: gerechnet wird in den einen, gezeigt der andere. So läuft das Rechnen
-    // (auf schwachen Fernsehern rund 30 ms je Bild) nicht auf dem Haupt-Thread und die Bedienung bleibt flüssig.
+    // Zwei Puffer (in einen wird gerechnet, der andere gezeigt): das Rechnen, auf schwachen Fernsehern ~30 ms je Bild, blockiert nicht den Haupt-Thread
     private val bitmaps = List(buffers) { Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888) }
     private val images = bitmaps.map { it.asImageBitmap() }
     private val canvases = bitmaps.map { android.graphics.Canvas(it) }
@@ -611,8 +602,7 @@ internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int =
         return images[i]
     }
 
-    // Verläufe nur neu bauen, wenn sich ihre Farben ändern: sonst entstünden je Bild rund 40 neue Shader (bei 10 Bildern
-    // pro Sekunde Millionen am Tag, die der Speicher-Aufräumer einsammeln muss)
+    // Verläufe nur bei neuen Farben neu bauen: sonst je Bild ~40 neue Shader, bei 10 Bildern/s Millionen am Tag für den Speicher-Aufräumer
     private var sky: Triple<Int, Int, android.graphics.Shader>? = null
     private var shade: Pair<Float, android.graphics.Shader>? = null
     private val unit = HashMap<Int, android.graphics.RadialGradient>()
@@ -657,8 +647,7 @@ internal class SceneFrame(private val w: Int, private val h: Int, buffers: Int =
         }
     }
 
-    // Ein Einheits-Verlauf je Farbe (Mitte 0/0, Radius 1), per Matrix an Ort und Größe gebracht; die Stärke kommt über
-    // die Deckkraft des Pinsels, die Android auf den Verlauf anwendet
+    // Ein Einheits-Verlauf je Farbe (Mitte 0/0, Radius 1), per Matrix an Ort und Größe gebracht; die Stärke kommt über die Deckkraft des Pinsels
     private fun radial(color: Color, alpha: Float, cx: Float, cy: Float, r: Float) {
         val x = cx * w
         val y = cy * h
@@ -725,8 +714,7 @@ private class StarPoints {
     }
 }
 
-// Szene als Hintergrund: mischt weich zur nächsten Szene. Neu gezeichnet wird höchstens
-// etwa 10-mal pro Sekunde (Schnee und Co. bleiben flüssig), gerechnet in 240 × 135 (weich hochskaliert, sieht man nicht; spart knapp die Hälfte Rechenzeit), auch während eines Übergangs.
+// Mischt weich zur nächsten Szene; gezeichnet höchstens ~10-mal pro Sekunde, gerechnet in 240 × 135 (weich hochskaliert, spart knapp die Hälfte Rechenzeit)
 @Composable
 internal fun SceneBackground(target: Scene, animate: Boolean = true, flashes: Boolean = true) {
     val frame = remember { SceneFrame(240, 135, buffers = 2) }
@@ -805,7 +793,6 @@ internal fun SceneBackground(target: Scene, animate: Boolean = true, flashes: Bo
     }
 }
 
-// Kleines Vorschaubild einer Szene für die Auswahl
 @Composable
 internal fun SceneSwatch(scene: Scene, modifier: Modifier = Modifier) {
     val image = remember(scene) {

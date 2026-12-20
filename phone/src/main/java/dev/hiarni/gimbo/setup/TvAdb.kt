@@ -9,14 +9,11 @@ import java.io.File
 import java.net.InetSocketAddress
 import java.net.Socket
 
-// Eine ADB-Verbindung zum Fernseher, bewusst einfacher als Dadb.create:
-// - Die Wartezeit aufs „Zulassen“ ist begrenzt (Lesezeit des Sockets während des Handshakes), danach gilt eine lange
-//   Lesezeit fürs Übertragen und Kompilieren.
-// - Nach close() bleibt sie zu. Dadb.create würde sich still neu verbinden, und abgebrochene Einrichtungen liefen
-//   unsichtbar weiter (Fire OS erlaubt nur eine ADB-Verbindung, die wäre dann belegt).
-// - Fire OS 5 (Android 5.1) kennt „shell v2“ nicht: dort die alte Shell.
-// - Antwortet der Fernseher nicht mehr (eingeschlafen, WLAN weg), schließt der erste Fehler die Verbindung: Alle weiteren
-//   Befehle scheitern dann sofort, statt jeder für sich die volle Lesezeit zu warten.
+// Bewusst einfacher als Dadb.create:
+// - begrenzte Wartezeit aufs „Zulassen“ (Socket-Lesezeit im Handshake), danach lange Lesezeit fürs Übertragen
+// - nach close() bleibt sie zu: Dadb.create verbände still neu und belegte die einzige ADB-Verbindung, die Fire OS erlaubt
+// - Fire OS 5 (Android 5.1) kennt „shell v2“ nicht: dort die alte Shell
+// - der erste Fehler schließt die Verbindung, damit weitere Befehle sofort scheitern statt je die volle Lesezeit zu warten
 class TvAdb private constructor(private val socket: Socket, private val connection: AutoCloseable, private val readMs: Int) : Dadb {
     @Volatile private var closed = false
 
@@ -66,8 +63,7 @@ class TvAdb private constructor(private val socket: Socket, private val connecti
     companion object {
         private const val SLOW_MS = 20 * 60_000
 
-        // onSocket bekommt den Socket schon während des Wartens, damit „Abbrechen“ oder „Weiter ohne die anderen“
-        // ihn schließen kann
+        // Socket schon während des Wartens herausgeben, damit „Abbrechen“ oder „Weiter ohne die anderen“ ihn schließen kann
         fun connect(host: String, port: Int, keyPair: AdbKeyPair, connectMs: Int, authMs: Long, readMs: Int, onSocket: (Socket) -> Unit = {}): TvAdb {
             val socket = Socket()
             try {

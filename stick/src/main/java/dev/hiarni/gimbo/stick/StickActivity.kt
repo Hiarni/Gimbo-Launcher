@@ -11,9 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 
-// Kachel „Fire TV Stick“ für die Startseite eines Android-TV-Fernsehers: schaltet direkt auf den HDMI-Eingang
-// des Sticks. Ist die Gimbo Home-Brücke eingerichtet, nimmt sie deren gewählten Eingang; sonst den HDMI-Anschluss,
-// an dem per HDMI-CEC ein Fire TV gemeldet ist.
+// Schaltet auf den Eingang des Sticks: den der Home-Brücke, sonst den HDMI-Anschluss mit per HDMI-CEC gemeldetem Fire TV
 class StickActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

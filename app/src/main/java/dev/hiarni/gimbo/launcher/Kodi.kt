@@ -14,7 +14,6 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-// Kodi
 data class KodiAccount(val host: String, val port: Int, val user: String, val password: String) {
     val base: String get() = "http://$host:$port"
     val auth: String? get() = if (user.isEmpty() && password.isEmpty()) null
@@ -93,7 +92,7 @@ object Kodi {
             JSONObject().put("filter", filter).put("sort", sort).put("limits", limits)
                 .put("properties", JSONArray(listOf("title", "resume", "art", "lastplayed", "runtime"))),
         )
-        // Passwort geändert: abmelden (wie Jellyfin, Plex), sonst bliebe die alte Reihe ohne Hinweis stehen
+        // Passwort geändert: abmelden, sonst bliebe die alte Reihe ohne Hinweis stehen
         if (movies.first == 401) {
             if (account(context) == account) signOut(context)   // inzwischen neu angemeldet: das neue Konto behalten
             return@withContext emptyList()

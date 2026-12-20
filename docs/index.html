@@ -8,7 +8,7 @@
 <link rel="icon" href="site/icon.png">
 <link rel="canonical" href="https://hiarni.github.io/Gimbo-Launcher/">
 <meta name="theme-color" content="#0d0c16">
-<!-- Linkvorschau (WhatsApp, Signal, Telegram, Discord, Facebook, X …); Bild aus Gimbo-Icons/launcher_final.py -->
+<!-- Linkvorschau -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Gimbo Launcher">
 <meta property="og:url" content="https://hiarni.github.io/Gimbo-Launcher/">
@@ -29,7 +29,7 @@
   body { margin:0; color:var(--text); font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     background:radial-gradient(1100px 640px at 50% -12%,rgba(82,46,130,.24),transparent 70%),radial-gradient(900px 600px at 100% 30%,rgba(40,66,140,.1),transparent 70%) no-repeat;
     min-height:100vh; }
-  /* Hintergrund wie auf hiarni.com: feines Korn und Kachelfeld in den App-Farben, zur Mitte hin ausgeblendet */
+  /* Korn und Kachelfeld, zur Mitte hin ausgeblendet */
   body::after { content:""; position:fixed; top:0; right:0; bottom:0; left:0; z-index:100; pointer-events:none; opacity:.045; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
   #feld { position:fixed; top:0; left:0; width:100%; height:100%; z-index:-1; pointer-events:none; opacity:var(--feld,1);
     -webkit-mask:radial-gradient(ellipse 62% 58% at 50% 45%,transparent 30%,#000 95%); mask:radial-gradient(ellipse 62% 58% at 50% 45%,transparent 30%,#000 95%); }
@@ -51,7 +51,7 @@
   .btn { display:inline-flex; align-items:center; gap:10px; margin:12px 10px 4px 0; padding:13px 22px; border-radius:14px; font-weight:600; color:#fff; text-decoration:none;
     background:linear-gradient(135deg,var(--purple),#5b8cff); box-shadow:0 8px 24px rgba(139,108,255,.35); }
   .btn.alt { background:rgba(255,255,255,.1); box-shadow:none; }
-  /* Ältere Browser (Silk auf Fire OS 5) kennen :focus-visible nicht und würden eine gemeinsame Regel ganz verwerfen */
+  /* Eigene Regel: Silk auf Fire OS 5 kennt :focus-visible nicht und verwirft sonst die ganze Regel */
   .btn:focus, .lang button:focus, .copy:focus, .way a:focus { outline:3px solid var(--teal); outline-offset:3px; }
   .btn:focus:not(:focus-visible), .lang button:focus:not(:focus-visible), .copy:focus:not(:focus-visible), .way a:focus:not(:focus-visible) { outline:none; }
   ol.steps { list-style:none; padding:0; margin:30px 0 0; display:grid; gap:14px; }
@@ -72,7 +72,7 @@
   .note a, footer a { color:var(--dim); }
   footer { margin-top:36px; color:var(--faint); font-size:14px; }
   [hidden] { display:none !important; }
-  /* Fire TV (Fernbedienung, 10-Fuß-Ansicht): größer und nur das Nötige */
+  /* Fire TV: größer und nur das Nötige */
   body.tv { font-size:22px; }
   body.tv .wrap { max-width:1100px; }
 </style>
@@ -207,7 +207,6 @@
     Only the TV around? Enter <b>hiarni.github.io/Gimbo-Launcher</b> in the “Downloader” app: Gimbo gets installed, step 2 can come later.</p>
   </main>
 
-  <!-- Datenschutz und Offenlegung stehen gesammelt auf der Familienseite (Gimbo-Web) -->
   <footer lang="de"><a href="https://github.com/Hiarni/Gimbo-Launcher">GitHub</a> · <a href="https://github.com/Hiarni/Gimbo-Launcher/blob/main/README.md">Anleitung</a> · <a href="https://www.hiarni.com/">Gimbo-Familie</a> · <a href="https://www.hiarni.com/datenschutz/#launcher">Datenschutz</a> · <a href="https://www.hiarni.com/offenlegung/">Offenlegung</a></footer>
   <footer lang="en"><a href="https://github.com/Hiarni/Gimbo-Launcher">GitHub</a> · <a href="https://github.com/Hiarni/Gimbo-Launcher/blob/main/README.en.md">Guide</a> · <a href="https://www.hiarni.com/en/">Gimbo family</a> · <a href="https://www.hiarni.com/en/privacy/#launcher">Privacy</a> · <a href="https://www.hiarni.com/en/legal-notice/">Legal notice</a></footer>
 </div>
@@ -268,13 +267,13 @@
 })();
 </script>
 <script>
-// Kachelfeld wie auf hiarni.com, in eigenem Block und ES5, damit alte Fire-TV-Browser den Rest der Seite nicht verlieren
+// Eigener Block in ES5, damit alte Fire-TV-Browser den Rest der Seite nicht verlieren
 (function () {
   var cv = document.getElementById('feld');
   if (!cv || !cv.getContext) return;
   var FARBEN = ['#ecb828', '#f05c60', '#f08232', '#3cbe64', '#468cf5', '#807cfc', '#96a6bd', '#88bd25', '#3cb0d2', '#40ccbe', '#ec62b0', '#18a0aa', '#966ef0', '#ff8a6e'];
   var P = 28, S = 22, g = cv.getContext('2d'), w = 0, h = 0, kacheln = [], maus = { x: -999, y: -999 }, bewegt = 0, letzte = 0, laeuft = false, saat = 11;
-  // Fernseher und Spar-Einstellungen bekommen ein stilles Feld: schont schwache Sticks
+  // Am Fernseher und bei Spar-Einstellungen still: schont schwache Sticks
   var still = /AFT|Silk|TV/.test(navigator.userAgent) || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || (navigator.connection && navigator.connection.saveData);
   function zufall() { saat = (saat * 16807) % 2147483647; return saat / 2147483647; }
   function zeichnen(t) {

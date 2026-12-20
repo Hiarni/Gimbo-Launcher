@@ -11,7 +11,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 
-// Wetterdaten
 data class Weather(
     val temperature: Int,
     val code: Int,
@@ -113,7 +112,6 @@ private fun isoToday(utcOffsetMs: Long?): String {
     return "%04d-%02d-%02d".format(Locale.US, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH) + 1, c.get(java.util.Calendar.DAY_OF_MONTH))
 }
 
-// Wetterlage
 enum class WeatherKind {
     Clear, PartlyCloudy, Cloudy, Fog, Rain, Snow, Thunder;
 
@@ -150,7 +148,6 @@ enum class WeatherKind {
     }
 }
 
-// Ort und Abruf
 data class WeatherPlace(
     val name: String,
     val lat: Double,
@@ -274,7 +271,7 @@ object WeatherRepository {
         val hasOffset = root.has("utc_offset_seconds")
         val offsetMs = root.optInt("utc_offset_seconds", 0) * 1000L
         // Stunden in der Zeitzone des Orts lesen: mit nur dem aktuellen Versatz läge in der Nacht der Zeitumstellung
-        // jede Stunde danach um eine Stunde falsch. Unbekannte Zone (Java liefert dann GMT): wie bisher UTC minus Versatz.
+        // jede Stunde danach um eine Stunde falsch. Unbekannte Zone (Java liefert dann GMT): UTC minus Versatz.
         val placeZone = root.optString("timezone").takeIf { it.contains('/') }
             ?.let { java.util.TimeZone.getTimeZone(it) }?.takeIf { it.id != "GMT" }
         val hourFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US)

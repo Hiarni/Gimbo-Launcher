@@ -20,7 +20,7 @@ import java.net.SocketTimeoutException
 import java.util.UUID
 import java.util.concurrent.Executors
 
-// Einstellungen, Eingänge und Netz. Gegenstück in Gimbo: RemoteHome (gleicher Port, gleiches Format).
+// Gegenstück in Gimbo: RemoteHome (gleicher Port, gleiches Format)
 object Bridge {
     const val PORT = 47815
     private const val TAG = "GimboBridge"
@@ -44,7 +44,7 @@ object Bridge {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("target", device.id).putString("target_name", device.name).putString("target_ip", device.ip).apply()
 
-    // Beim Einschalten des Fernsehers gleich zum Stick (Standard: an)
+    // Beim Einschalten des Fernsehers gleich zum Stick
     fun autoSwitch(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("auto_switch", true)
 
@@ -62,7 +62,6 @@ object Bridge {
         }
     }
 
-    // Startseite des Fernsehers (Google TV / Android TV)
     fun homePackage(context: Context): String? = runCatching {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         @Suppress("DEPRECATION")
@@ -86,8 +85,7 @@ object Bridge {
         }.sortedBy { Regex("""\d+""").find(it.label)?.value?.toIntOrNull() ?: 99 }
     }
 
-    // Selbst einrichten, solange nichts gewählt ist: Eingang mit einem per HDMI-CEC gemeldeten Fire TV und, wenn genau
-    // ein Gimbo im Netz antwortet, dieser Stick. Läuft im Hintergrund; done meldet, ob sich etwas geändert hat.
+    // Solange nichts gewählt ist: Eingang mit per HDMI-CEC gemeldetem Fire TV und, wenn genau ein Gimbo antwortet, dieser Stick
     fun autoConfigure(context: Context, pickTarget: Boolean = true, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         sender.execute {
@@ -144,11 +142,9 @@ object Bridge {
         return p.getString("key", null) ?: UUID.randomUUID().toString().also { p.edit().putString("key", it).apply() }
     }
 
-    // Home an den gekoppelten Stick: überall nur ein aus dem Schlüssel berechneter Einmal-Wert, damit niemand im WLAN
-    // den Schlüssel mitliest. Den Schlüssel selbst bekommt nur eine Stick-Kennung, die ihn noch nie bestätigt hat
-    // (erster Kontakt, Gimbo neu installiert: neue Kennung), und nur an die Adresse, unter der sie eben geantwortet hat.
-    // Eine schon bestätigte Kennung kann sich jedes Gerät im WLAN geben (die Suchantwort verrät sie): ihr nie wieder
-    // den Schlüssel schicken, außer auf Wunsch (pair, Test-Taste: nach „Kopplung vergessen“ in Gimbo).
+    // Gesendet wird nur ein aus dem Schlüssel berechneter Einmal-Wert, damit niemand im WLAN den Schlüssel mitliest.
+    // Den Schlüssel selbst bekommt nur eine Kennung, die ihn noch nie bestätigt hat, und nur an die Adresse ihrer Antwort.
+    // Eine bestätigte Kennung kann jedes Gerät im WLAN vortäuschen: ihr den Schlüssel nur mit pair erneut schicken.
     fun sendHome(context: Context, waitMs: Long = 600, pair: Boolean = false, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         val cfg = config(app)
@@ -180,9 +176,7 @@ object Bridge {
     // Kennung, die den Schlüssel schon hat (bestätigt mit „ok“)
     private fun keyed(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("keyed", null)
 
-    // Den gewählten Stick im Netz suchen. Gimbo neu installiert oder zurückgesetzt: neue Kennung, gleicher Gerätename.
-    // Ist die alte Kennung nicht mehr da, aber genau ein Gerät mit dem gewählten Namen, das übernehmen (der nächste
-    // Home-Druck koppelt es dann).
+    // Gimbo neu installiert: neue Kennung, gleicher Name. Fehlt die alte Kennung, genau ein Gerät dieses Namens übernehmen.
     private fun locate(context: Context, cfg: Config): Device? {
         val found = discover(waitMs = 800)
         found.firstOrNull { it.id == cfg.targetId }?.let { return it }
@@ -197,7 +191,6 @@ object Bridge {
             doFinal(nonce.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
         }
 
-    // Gimbo-Geräte im Netz suchen
     fun discover(waitMs: Long = 1_500): List<Device> {
         val body = JSONObject().put("app", "gimbo").put("t", "discover")
         return exchange(body, emptyList(), waitMs = waitMs, stopOnFirst = false)

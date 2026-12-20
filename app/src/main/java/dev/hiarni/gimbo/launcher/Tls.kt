@@ -11,12 +11,10 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
-// Ältere Fire TVs (Fire OS 5 = Android 5.1) kennen manche heutigen Wurzelzertifikate nicht, etwa das von
-// Let's Encrypt (Wetter von Open-Meteo, Update-Downloads von GitHub). Gimbo bringt die nötigen Wurzeln in
-// assets/certs mit. Geprüft wird zuerst wie immer gegen die Zertifikate des Systems; nur wenn das scheitert,
-// zusätzlich gegen die mitgebrachten. Unsichere Verbindungen werden dadurch nicht erlaubt.
-// Mitgebracht: ISRG Root X1, X2 (selbst Android 11 fehlt X2) und die neuen Let's-Encrypt-Stufen YE/YR (als
-// quer signierte Zertifikate, sie dienen nur als Anker), Sectigo E46/R46, USERTrust RSA/ECC, DigiCert Global Root G2.
+// Fire OS 5 (Android 5.1) fehlen heutige Wurzeln wie Let's Encrypt (Open-Meteo, GitHub): erst gegen das System prüfen,
+// nur wenn das scheitert gegen assets/certs. Unsichere Verbindungen werden dadurch nicht erlaubt.
+// Mitgebracht: ISRG Root X1, X2 (fehlt selbst Android 11), Let's-Encrypt YE/YR (quer signiert, nur als Anker),
+// Sectigo E46/R46, USERTrust RSA/ECC, DigiCert Global Root G2.
 // Bei einer eigenen network_security_config mit Pins müsste der Wrapper auf X509ExtendedTrustManager umgestellt werden.
 object Tls {
     private const val TAG = "GimboTls"
