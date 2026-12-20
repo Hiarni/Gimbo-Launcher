@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.1.7
+
+- Updates only with a valid Gimbo signature: Gimbo checks the signature and checksum of the APK before updating itself, so a taken-over GitHub account alone can't ship a fake update
+
 ## 2.1.6
 
 - New app icon without the small G, matching the other Gimbo apps

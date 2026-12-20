@@ -84,7 +84,8 @@ jobs:
             echo "$assets" | grep -qx "Gimbo-Einrichtung.cmd" || up setup/Gimbo-Einrichtung.cmd
             echo "$assets" | grep -qx "$phone" || up "$phone"
             echo "$assets" | grep -qx "$latest" || up "$latest"
-            prune
+            # Ältere Releases erst weg, wenn dieses signiert und veröffentlicht ist (sonst gäbe es kein „latest“)
+            [ "$(gh release view "$tag" --json isDraft -q .isDraft)" = false ] && prune
             echo "::notice::$tag existiert schon – kein neues Release. Für ein Release die Version erhöhen."
             exit 0
           fi
@@ -109,6 +110,11 @@ jobs:
             echo "### <img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg' width='18' alt='GB'> English"; echo
             echo "$en" | sed 's/^- /* /'; echo
             fixes "$enfix"
+            # Prüfsummen für sign-release.py (je Zeile Name und SHA-256); keine „- “-Zeilen, die liest der Launcher als Neuerungen
+            echo "**SHA-256**"; echo
+            echo "| Datei · File | SHA-256 |"; echo "|---|---|"
+            for f in "$apk" "$bridge" "$stick" "$phone" "$latest"; do echo "| \`$f\` | \`$(sha256sum "$f" | cut -d' ' -f1)\` |"; done
+            echo; echo "Signiert mit dem Gimbo-Schlüssel · Signed with the Gimbo key"; echo
             echo "---"; echo
             echo "<img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1e9-1f1ea.svg' width='18' alt='DE'> [Einrichtung]($url/README.md) · [Alle Änderungen]($url/CHANGELOG.md) &nbsp;·&nbsp; <img src='https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f1ec-1f1e7.svg' width='18' alt='GB'> [Setup]($url/README.en.md) · [Changelog]($url/CHANGELOG.en.md)"
             # Für die Hinweise im Launcher (auch ältere Versionen): je Punkt „- Deutsch · English“
@@ -116,12 +122,7 @@ jobs:
             paste <(echo "$de") <(echo "$en") | sed 's/\t- / · /'
             echo "-->"
           } > notes.md
-          gh release create "$tag" "$apk" --title "Gimbo Launcher v$VERSION" --notes-file notes.md --target "$GITHUB_SHA"
-          # Die Home-Brücke (nur für Android-TV-Fernseher mit Fire TV Stick, siehe README) erst danach hochladen:
-          # Launcher bis 1.18 nehmen beim Update die erste APK im Release
-          up "$bridge" "$stick"
-          # Ein-Klick-Einrichtung zum Herunterladen (holt sich das aktuelle Skript selbst)
-          up setup/Gimbo-Einrichtung.cmd
-          # Handy-App und die Kopie mit festem Namen (für Downloader und die Einrichtungsseite) zuletzt
-          up "$phone" "$latest"
-          prune
+          # Erst als Entwurf: veröffentlicht wird nach dem Signieren am PC (GitHub-Tools\release-signing\sign-release.py).
+          # Ohne Gimbo-Signatur nimmt der Launcher das Update nicht an. Die Launcher-APK zuerst (Launcher bis 1.18 nehmen die erste).
+          gh release create "$tag" "$apk" "$bridge" "$stick" setup/Gimbo-Einrichtung.cmd "$phone" "$latest" --draft \
+            --title "Gimbo Launcher v$VERSION" --notes-file notes.md --target "$GITHUB_SHA"

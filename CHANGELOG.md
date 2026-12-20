@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.1.7
+
+- Updates nur noch mit gültiger Gimbo-Signatur: Gimbo prüft die Unterschrift und die Prüfsumme der APK, bevor es sich aktualisiert, ein übernommenes GitHub-Konto allein kann kein falsches Update verteilen
+
 ## 2.1.6
 
 - Neues App-Icon ohne das kleine G, passend zu den anderen Gimbo-Apps

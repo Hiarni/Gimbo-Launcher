@@ -118,7 +118,8 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
   be changed; then Gimbo's clock follows the time zone of the weather location.
 - **The first 5 seconds:** after Home, Fire OS only lets third-party apps come to the front after 5 seconds. Until then
   Gimbo shows an overlay that works just the same; whatever you pick there opens and stays in front.
-- **Updates** come from GitHub by themselves, "Update" then appears at the top right. Fire OS asks once to confirm,
+- **Updates** come from GitHub by themselves, "Update" then appears at the top right. Gimbo only installs versions
+  with a valid Gimbo signature (since 2.1.7). Fire OS asks once to confirm,
   settings and tiles are kept. By hand: *Gear › Updates › Gimbo Launcher*. If there is an update for SmartTube or
   Jellyfin, a button of its own appears next to it ("Update SmartTube" or "2 app updates").
 - **From 2.0.x to 2.1.0:** Since 2.1.0 all apps are signed with a new, secret key (the old one was public in the repo).
