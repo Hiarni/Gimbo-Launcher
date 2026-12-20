@@ -10,7 +10,12 @@
 
 For Fire TV Stick, Cube and Fire TV televisions from Fire OS 5 · free · no ads, account or tracking
 
-[Download](../../releases/latest) · [Setup](#setup) · [Features](#features) · [What works, what doesn't](#what-works-what-doesnt) · [Changelog](CHANGELOG.en.md)
+![Version](https://img.shields.io/github/v/release/Hiarni/Gimbo-Launcher?label=Version&color=5b6cff)
+![Fire TV](https://img.shields.io/badge/Fire_TV-Fire_OS_5%2B-ff9900?logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCAyNCAyNCcgZmlsbD0nd2hpdGUnPjxwYXRoIGQ9J004IDJsNCAzIDQtMyAxIDEtMyAzaDZhMSAxIDAgMCAxIDEgMXYxMmExIDEgMCAwIDEtMSAxSDRhMSAxIDAgMCAxLTEtMVY3YTEgMSAwIDAgMSAxLTFoNkw3IDN6TTUgOHYxMGgxNFY4eicvPjwvc3ZnPg%3D%3D&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7f52ff?logo=kotlin&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-f5a623)
+
+[**Download APK**](../../releases/latest) · [**All versions**](../../releases) · [**Changelog**](CHANGELOG.en.md)
 
 </div>
 
