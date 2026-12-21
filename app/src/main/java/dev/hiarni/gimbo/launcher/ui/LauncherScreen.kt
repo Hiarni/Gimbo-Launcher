@@ -1308,10 +1308,12 @@ internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weat
         val now = java.util.Calendar.getInstance().apply { Shot.now?.let { timeInMillis = it } }
         if (backdrop == Backdrop.Wetter) SkyWeather.scene(weather, now) else Daytime.scene(weather, now)
     }
+    // Immer das neueste Wetter: ändert sich nur die Zeitverschiebung (Zeitumstellung), startet die Schleife nicht neu
+    val skyNow by rememberUpdatedState(sky)
     val daytime by produceState(remember(backdrop) { sky() }, weather?.sunrise, weather?.sunset, weather?.code, backdrop) {
         // Alle 2 Minuten neu, die Übergänge mischt SceneBackground weich
         while (backdrop == Backdrop.Tageszeit || backdrop == Backdrop.Wetter) {
-            value = sky()
+            value = skyNow()
             delay(120_000)
         }
     }
