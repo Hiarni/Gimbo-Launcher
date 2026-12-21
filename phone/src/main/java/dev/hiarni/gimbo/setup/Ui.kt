@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,8 +42,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -120,15 +123,11 @@ fun SetupScreen(
 @Composable
 private fun Header() {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(48.dp)
-                .background(Brush.linearGradient(listOf(Color(0xFF1E2152), Color(0xFF3A2A78))), RoundedCornerShape(14.dp))
-                .border(1.dp, CardLine, RoundedCornerShape(14.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("G", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        }
+        Image(
+            painterResource(R.drawable.logo),
+            contentDescription = null,
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)),
+        )
         Spacer(Modifier.width(14.dp))
         Text(Str.title, color = TextMain, fontSize = 24.sp, fontWeight = FontWeight.Bold)
     }
