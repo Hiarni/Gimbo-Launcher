@@ -215,6 +215,14 @@ fun LauncherScreen(
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(config)
+    // Volle Stunde, ab der zu altes Wetter ausgeblendet wird: ein Zähler für Kopf und Layout, damit beide gleichzeitig umschalten
+    val hourTick by produceState(System.currentTimeMillis() / 3_600_000L) {
+        while (true) {
+            val now = System.currentTimeMillis()
+            delay(3_600_000L - now % 3_600_000L + 1_000L)
+            value = System.currentTimeMillis() / 3_600_000L
+        }
+    }
     // (Stand bei der letzten Komposition, daraus gesendeter Stand) für schnell wiederholtes Verschieben
     val movePending = remember { arrayOfNulls<Pair<LauncherConfig, LauncherConfig>>(1) }
     HdmiInputs.configure(config.hdmiNames, config.hdmiHidden, config.hdmiShowPort)
@@ -607,8 +615,8 @@ fun LauncherScreen(
                         wantTileScale = config.tileScale,
                         collapsed = showShelf && shelfHasFocus,
                         headerKey = listOf(config.clockStyle, config.weatherStyle, config.clockScale, config.weatherScale, config.panelStyle,
-                            // Gleiche Regel wie Header (volle Stunde), sonst bliebe Platz für ein schon ausgeblendetes Wetter
-                            weather != null && (System.currentTimeMillis() / 3_600_000L) * 3_600_000L - weather.fetchedAt < 6 * 3_600_000L),
+                            // Gleiche Regel wie Header, sonst bliebe Platz für ein schon ausgeblendetes Wetter
+                            freshWeather(weather, hourTick) != null),
                         reportFit = editable,
                         tileRowHeight = { scale -> BaseTileHeight * scale + 52.dp },
                         modifier = Modifier.fillMaxSize(),
@@ -616,7 +624,7 @@ fun LauncherScreen(
                         stackedShelf = stacked,
                         firstRowHeight = { firstRowHeight.intValue },
                         header = {
-                        Header(config, weather, accent, collapsed = showShelf && shelfHasFocus)
+                        Header(config, weather, hourTick, accent, collapsed = showShelf && shelfHasFocus)
                         },
                         tiles = { tileScale ->
                         TileRow(
@@ -1371,10 +1379,15 @@ private fun rememberBackdropImage(path: String?, blur: Boolean): ImageBitmap? {
     return image
 }
 
+// Wetter, das zur vollen Stunde hourTick älter als 6 Stunden ist, wird nicht mehr gezeigt
+internal fun freshWeather(weather: Weather?, hourTick: Long): Weather? =
+    weather?.takeIf { hourTick * 3_600_000L - it.fetchedAt < 6 * 3_600_000L }
+
 @Composable
 internal fun Header(
     config: LauncherConfig,
     weather: Weather?,
+    hourTick: Long,
     accent: Color,
     collapsed: Boolean,
     modifier: Modifier = Modifier,
@@ -1390,14 +1403,7 @@ internal fun Header(
         anim.animateTo(target, tween(400, easing = FastOutSlowInEasing))
         render = target
     }
-    val hourTick by produceState(System.currentTimeMillis() / 3_600_000L) {
-        while (true) {
-            val now = System.currentTimeMillis()
-            delay(3_600_000L - now % 3_600_000L + 1_000L)
-            value = System.currentTimeMillis() / 3_600_000L
-        }
-    }
-    val current = weather?.takeIf { hourTick * 3_600_000L - it.fetchedAt < 6 * 3_600_000L }
+    val current = freshWeather(weather, hourTick)
     CompositionLocalProvider(LocalPanels provides config.panelStyle) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
