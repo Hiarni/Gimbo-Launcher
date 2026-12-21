@@ -477,6 +477,10 @@ object TileStore {
         return Tile(UUID.randomUUID().toString(), app.packageName, app.label, style, color)
     }
 
+    // Neuer Name beim Umstellen auf eine andere App, außer der alte war selbst gewählt; ist die alte App weg (oldLabel null), zählt er nicht als gewählt
+    fun relabel(current: String, oldLabel: String?, newLabel: String, builtIn: Boolean): String =
+        if (oldLabel == null || current == oldLabel || builtIn) newLabel else current
+
     fun fitStyle(context: Context, current: TileStyle, pkg: String): TileStyle = when (current) {
         TileStyle.Gimbo -> if (BuiltIn.artKey(pkg) != null) TileStyle.Gimbo
         else if (InstalledApps.banner(context.packageManager, pkg) != null) TileStyle.Banner

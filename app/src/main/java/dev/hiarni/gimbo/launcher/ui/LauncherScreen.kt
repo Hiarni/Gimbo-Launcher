@@ -1048,7 +1048,7 @@ private fun SheetHost(
                     onUpdate(
                         t.copy(
                             packageName = app.packageName,
-                            label = if (t.label == oldLabel || BuiltIn.artKey(t.packageName) != null) app.label else t.label,
+                            label = TileStore.relabel(t.label, oldLabel, app.label, BuiltIn.artKey(t.packageName) != null),
                             style = TileStore.fitStyle(context, t.style, app.packageName),
                         ),
                     )
