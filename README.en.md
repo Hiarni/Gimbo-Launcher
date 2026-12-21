@@ -94,7 +94,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Tiles** | Any app with name, colour and look (icon, glass, own picture, banner), freely movable |
 | **Clock & weather** | 15 clock and 17 weather styles, hourly forecast and up to 7 days |
 | **Backgrounds** | 23 to choose from, including Time of day following the real sun, optionally with the local weather, and your own picture |
-| **Continue watching** | Rows for Jellyfin, Plex, Emby and Kodi, "Recently added" and "Recently used" (Netflix, Disney+ …) |
+| **Continue watching** | Rows for Jellyfin (also with Ephyro), Plex, Emby and Kodi, "Recently added" and "Recently used" (Netflix, Disney+ …) |
 | **Ambient mode** | Clock and weather over black, the background or a slideshow, with burn-in protection; optionally as Fire OS screensaver |
 | **All apps** | Sort, rename, hide, uninstall |
 | **HDMI inputs** | On Fire TV televisions pick, rename or pin them as tiles |

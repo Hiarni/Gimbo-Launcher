@@ -12,6 +12,11 @@
 
 </div>
 
+## 2.1.9
+
+- Ephyro as its own tile and continue-watching source next to Jellyfin
+- Phone app with a new icon without the G
+
 ## 2.1.8
 
 - Setup via phone app or PC also installs only files with a valid Gimbo signature

@@ -12,6 +12,11 @@
 
 </div>
 
+## 2.1.9
+
+- Ephyro als eigene Kachel und Weiterschauen-Quelle neben Jellyfin
+- Handy-App mit neuem Symbol ohne G
+
 ## 2.1.8
 
 - Auch Handy-App und PC-Einrichtung installieren nur noch Dateien mit gültiger Gimbo-Signatur
