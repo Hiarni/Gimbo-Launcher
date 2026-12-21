@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -34,6 +36,37 @@ private class Particle(val x: Float, val y: Float, val size: Float, val speed: I
 private val Particles: List<Particle> = run {
     val rnd = java.util.Random(11)
     List(60) { Particle(rnd.nextFloat(), rnd.nextFloat(), 0.4f + rnd.nextFloat() * 0.6f, 5 + rnd.nextInt(7), rnd.nextFloat() * TAU) }
+}
+
+// Hof und Scheibe von Sonne und Mond: ein Einheits-Verlauf je Farbe, per Matrix an Ort und Größe gebracht, die Stärke über die
+// Deckkraft des Pinsels (wie SceneFrame.radial); so entstehen nicht in jedem Bild neue Verläufe. Nur auf dem Haupt-Thread gezeichnet.
+private object Glows {
+    private val halos = HashMap<Int, android.graphics.Shader>()
+    private val discs = HashMap<Int, android.graphics.Shader>()
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val matrix = android.graphics.Matrix()
+
+    fun draw(scope: DrawScope, color: Color, alpha: Float, c: Offset, r: Float, disc: Boolean) {
+        if (r <= 0f || alpha <= 0f) return
+        val rgb = color.copy(alpha = 1f).toArgb()
+        val cache = if (disc) discs else halos
+        // Beim Überblenden ändert sich die Farbe laufend: klein halten
+        if (rgb !in cache && cache.size >= 16) cache.clear()
+        val shader = cache.getOrPut(rgb) {
+            val clear = rgb and 0x00FFFFFF
+            if (disc) {
+                android.graphics.RadialGradient(0f, 0f, 1f, intArrayOf(rgb, rgb, clear), floatArrayOf(0f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            } else {
+                android.graphics.RadialGradient(0f, 0f, 1f, rgb, clear, android.graphics.Shader.TileMode.CLAMP)
+            }
+        }
+        matrix.setScale(r, r)
+        matrix.postTranslate(c.x, c.y)
+        shader.setLocalMatrix(matrix)
+        paint.shader = shader
+        paint.alpha = (alpha * color.alpha * 255f).toInt().coerceIn(0, 255)
+        scope.drawContext.canvas.nativeCanvas.drawCircle(c.x, c.y, r, paint)
+    }
 }
 
 internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Float, sun: Offset = Offset(0.5f, 0.3f), phase: Float = 0.5f) {
@@ -113,19 +146,15 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             val c = Offset(sun.x * w, sun.y * h)
             val r = unit * 18f
             val breathe = 1f + 0.04f * sin(t * TAU * 6f)
-            drawCircle(
-                Brush.radialGradient(listOf(color.copy(alpha = 0.3f * alpha), Color.Transparent), c, r * 7f * breathe),
-                radius = r * 7f * breathe, center = c,
-            )
+            Glows.draw(this, color, 0.3f * alpha, c, r * 7f * breathe, disc = false)
             // Scheibe mit weichem Rand statt harter Kante
-            val disc = color.copy(alpha = 0.8f * alpha)
-            drawCircle(Brush.radialGradient(0f to disc, 0.6f to disc, 1f to Color.Transparent, center = c, radius = r * 1.5f), radius = r * 1.5f, center = c)
+            Glows.draw(this, color, 0.8f * alpha, c, r * 1.5f, disc = true)
         }
         // Mond in seiner echten Phase (Nordhalbkugel: zunehmend rechts hell), Rest der Scheibe nur als Schimmer
         Motif.Moon -> {
             val c = Offset(sun.x * w, sun.y * h)
             val r = unit * 14f
-            drawCircle(Brush.radialGradient(listOf(color.copy(alpha = 0.16f * alpha), Color.Transparent), c, r * 6f), radius = r * 6f, center = c)
+            Glows.draw(this, color, 0.16f * alpha, c, r * 6f, disc = false)
             drawCircle(color.copy(alpha = 0.07f * alpha), radius = r, center = c)
             val side = if (phase < 0.5f) 1f else -1f
             val k = cos(phase * TAU)   // 1 = Neumond, 0 = Halbmond, -1 = Vollmond
