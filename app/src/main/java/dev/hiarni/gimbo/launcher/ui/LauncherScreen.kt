@@ -312,7 +312,7 @@ fun LauncherScreen(
     fun update(tile: Tile) = onConfigChange(latest.copy(tiles = latest.tiles.map { if (it.id == tile.id) tile else it }))
     fun remove(id: String) {
         movingId = null
-        latest.tiles.firstOrNull { it.id == id }?.let { TileImages.delete(it.imagePath) }
+        // Das Bild räumt der nächste Start weg (TileImages.sweep), erst wenn die Einstellungen sicher gespeichert sind
         val rest = latest.tiles.filterNot { it.id == id }
         val index = latest.tiles.indexOfFirst { it.id == id }
         focusedId = rest.getOrNull(index.coerceAtMost(rest.size - 1))?.id

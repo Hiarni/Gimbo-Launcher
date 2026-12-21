@@ -819,10 +819,6 @@ object TileImages {
         }
     }
 
-    fun delete(path: String?) {
-        if (path != null) runCatching { File(path).delete() }
-    }
-
     // Verkleinert beim Dekodieren so weit, dass beide Seiten noch das Ziel abdecken (auch hochkant gespeicherte Fotos),
     // und höchstens ~8 Megapixel im Speicher landen: Fire OS 5/6 haben die Bilder im knappen Java-Speicher
     private fun decodeSampled(context: Context, uri: Uri, width: Int, height: Int, degrees: Int = 0): Bitmap? = runCatching {
