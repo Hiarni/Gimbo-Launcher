@@ -12,6 +12,27 @@
 
 </div>
 
+## 2.1.10
+
+- Ephyro updates show on the home screen like SmartTube and Jellyfin
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-7.svg" alt="7 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Continue_watching-0EA5E9?style=flat-square" alt="Continue watching"></picture> | If a title's picture fails to load (Kodi off, Plex server asleep), the background fades out instead of showing the previous title's picture |
+| <picture><img src="https://img.shields.io/badge/Background-D946EF?style=flat-square" alt="Background"></picture> | Time of day and weather: the sky is no longer an hour off after the clock change |
+| <picture><img src="https://img.shields.io/badge/Background-D946EF?style=flat-square" alt="Background"></picture> | With a late sunset (northern Europe in summer) the sky no longer jumps at midnight |
+| <picture><img src="https://img.shields.io/badge/Performance-F59E0B?style=flat-square" alt="Performance"></picture> | The animated sky pauses while a title picture from Continue watching covers it, easing the load on weak sticks |
+| <picture><img src="https://img.shields.io/badge/Tiles-8B5CF6?style=flat-square" alt="Tiles"></picture> | A tile of an uninstalled app takes the new app's name when pointed at another app |
+| <picture><img src="https://img.shields.io/badge/Tiles-8B5CF6?style=flat-square" alt="Tiles"></picture> | Removing a tile no longer loses its own picture if Gimbo is closed before saving |
+| <picture><img src="https://img.shields.io/badge/Home_screen-14B8A6?style=flat-square" alt="Home screen"></picture> | When outdated weather disappears, the home screen adjusts at once instead of on the next key press |
+
+</details>
+
 ## 2.1.9
 
 - Ephyro as its own tile and continue-watching source next to Jellyfin

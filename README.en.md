@@ -100,7 +100,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **HDMI inputs** | On Fire TV televisions pick, rename or pin them as tiles |
 | **Home bridge** | If the stick sits in an Android TV television, the bridge there sends Home to Gimbo; Home twice opens the TV's home screen |
 | **Backup** | All settings including pictures as a file; after a reinstall it comes back by itself |
-| **Updates** | For Gimbo, SmartTube and Jellyfin right from the app |
+| **Updates** | For Gimbo, SmartTube, Jellyfin and Ephyro right from the app |
 | **10 languages** | Deutsch, English, Français, Español, Italiano, Português, Nederlands, Polski, Русский, 日本語 ([translations](app/src/main/resources/i18n)) |
 
 Controls: **☰** or **long OK** opens a tile's menu, the gear the settings, the grid All apps.
@@ -183,7 +183,7 @@ No account, no ads, no tracking. Gimbo only talks to:
 
 - **Open-Meteo** (`open-meteo.com`): coordinates of the weather place, the name when searching for a place.
 - **Your servers** (Jellyfin, Emby, Kodi, Plex) on the home network; for Plex also **plex.tv** for sign-in, the server list and, if needed, the Plex relay.
-- **GitHub** (`api.github.com`, `github.com`): updates for Gimbo, SmartTube and Jellyfin (can be turned off).
+- **GitHub** (`api.github.com`, `github.com`): updates for Gimbo, SmartTube, Jellyfin and Ephyro (can be turned off).
 - **On the home network:** the Home bridge and the stick with each other.
 
 The system log is only read to detect Home and is neither stored nor sent. Access tokens and backups stay on the device.

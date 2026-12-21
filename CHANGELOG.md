@@ -12,6 +12,27 @@
 
 </div>
 
+## 2.1.10
+
+- Ephyro-Updates erscheinen wie SmartTube und Jellyfin auf dem Startbildschirm
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-7.svg" alt="7 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-0EA5E9?style=flat-square" alt="Weiterschauen"></picture> | Lädt das Titelbild nicht (Kodi aus, Plex-Server schläft), blendet der Hintergrund aus, statt das Bild des vorigen Titels zu zeigen |
+| <picture><img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"></picture> | Tageszeit und Wetter: Der Himmel liegt nach der Zeitumstellung nicht mehr eine Stunde daneben |
+| <picture><img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"></picture> | Bei spätem Sonnenuntergang (Nordeuropa im Sommer) springt der Himmel um Mitternacht nicht mehr |
+| <picture><img src="https://img.shields.io/badge/Leistung-F59E0B?style=flat-square" alt="Leistung"></picture> | Der animierte Himmel ruht, solange das Titelbild aus Weiterschauen ihn verdeckt, das entlastet schwache Sticks |
+| <picture><img src="https://img.shields.io/badge/Kacheln-8B5CF6?style=flat-square" alt="Kacheln"></picture> | Wird eine Kachel einer deinstallierten App auf eine andere App umgestellt, übernimmt sie deren Namen |
+| <picture><img src="https://img.shields.io/badge/Kacheln-8B5CF6?style=flat-square" alt="Kacheln"></picture> | Beim Entfernen einer Kachel geht ihr eigenes Bild nicht mehr verloren, wenn Gimbo vor dem Speichern beendet wird |
+| <picture><img src="https://img.shields.io/badge/Startseite-14B8A6?style=flat-square" alt="Startseite"></picture> | Verschwindet zu altes Wetter, rückt die Startseite sofort nach statt erst beim nächsten Tastendruck |
+
+</details>
+
 ## 2.1.9
 
 - Ephyro als eigene Kachel und Weiterschauen-Quelle neben Jellyfin
