@@ -221,6 +221,8 @@ val TileColors = listOf(
 
 object BuiltIn {
     val jellyfin = listOf("org.jellyfin.androidtv", "org.jellyfin.androidtv.debug")
+    // Ephyro: eigene Abwandlung von Jellyfin für Android TV (Hiarni/Ephyro), läuft neben Jellyfin
+    val ephyro = listOf("dev.hiarni.ephyro", "dev.hiarni.ephyro.debug")
     val smarttube = listOf(
         "org.smarttube.stable",
         "org.smarttube.beta",
@@ -231,12 +233,14 @@ object BuiltIn {
 
     fun artKey(pkg: String): String? = when (pkg) {
         in jellyfin -> "jellyfin"
+        in ephyro -> "ephyro"
         in smarttube -> "smarttube"
         else -> null
     }
 
     fun accent(key: String): Pair<Long, Long> = when (key) {
         "jellyfin" -> 0xFF8E4FD6 to 0xFF0A8FD8
+        "ephyro" -> 0xFFA78BFA to 0xFFD9529A
         else -> 0xFFF0453A to 0xFF9E1035
     }
 }
@@ -454,9 +458,12 @@ object TileStore {
     private fun defaults(context: Context): LauncherConfig {
         val pm = context.packageManager
         fun pick(list: List<String>) = list.firstOrNull { AppResolver.launchIntent(pm, it) != null } ?: list.first()
+        // Ephyro nur als Kachel, wenn es schon installiert ist
+        val ephyro = BuiltIn.ephyro.firstOrNull { AppResolver.launchIntent(pm, it) != null }
         return LauncherConfig(
-            tiles = listOf(
+            tiles = listOfNotNull(
                 Tile("jellyfin", pick(BuiltIn.jellyfin), "Jellyfin", TileStyle.Gimbo, 0xFF8E4FD6),
+                ephyro?.let { Tile("ephyro", it, "Ephyro", TileStyle.Gimbo, 0xFFA78BFA) },
                 Tile("smarttube", pick(BuiltIn.smarttube), "SmartTube", TileStyle.Gimbo, 0xFFE5443A),
             ),
         )

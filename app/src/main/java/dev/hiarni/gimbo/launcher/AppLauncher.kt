@@ -49,7 +49,7 @@ object AppLauncher {
 
     private fun Intent.asLauncherStart(pkg: String): Intent {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        if (pkg in BuiltIn.jellyfin) addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        if (pkg in BuiltIn.jellyfin || pkg in BuiltIn.ephyro) addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         return this
     }
 

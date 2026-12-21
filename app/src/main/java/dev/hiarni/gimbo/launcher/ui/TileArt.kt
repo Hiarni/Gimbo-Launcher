@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.sp
 fun TileArt(key: String, modifier: Modifier = Modifier) {
     when (key) {
         "jellyfin" -> JellyfinTile(modifier)
+        "ephyro" -> EphyroTile(modifier)
         "smarttube" -> SmartTubeTile(modifier)
         else -> Box(modifier.fillMaxSize().background(Palette.Surface))
     }
@@ -80,6 +82,79 @@ private fun JellyfinTile(modifier: Modifier) {
             }
             BasicText(
                 text = "Jellyfin",
+                style = TextStyle(
+                    fontFamily = Inter,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 50.sp,
+                    letterSpacing = (-1.5).sp,
+                    color = Color.White,
+                ),
+            )
+        }
+    }
+}
+
+private val EpGround = Color(0xFF130A22)
+
+// Ephyro: Qualle mit Play-Taste aus dem App-Symbol, daneben der Schriftzug (Aufbau wie die Jellyfin-Kachel)
+@Composable
+private fun EphyroTile(modifier: Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Brush.verticalGradient(listOf(Color(0xFF1E0B33), Color(0xFF0D1020))))
+            .drawBehind {
+                drawRect(
+                    Brush.radialGradient(
+                        colors = listOf(Color(0xFF3B1A5C), Color.Transparent),
+                        center = Offset(size.width * 0.25f, size.height * 0.20f),
+                        radius = size.width * 0.70f,
+                    ),
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            // Die Fläche umschließt nur Schirm (ab 7,3) und Fangarme (bis 66,7), so steht die Qualle mittig neben dem Schriftzug
+            Canvas(Modifier.size(width = 74.dp, height = 62.dp)) {
+                val u = size.width / 72f
+                fun x(v: Float) = v * u
+                fun y(v: Float) = (v - 6.8f) * u
+                val bell = Path().apply {
+                    moveTo(x(5.4f), y(34.1f))
+                    cubicTo(x(5.4f), y(-1.6f), x(66.6f), y(-1.6f), x(66.6f), y(34.1f))
+                    quadraticTo(x(58.95f), y(29.85f), x(51.3f), y(34.1f))
+                    quadraticTo(x(43.65f), y(29.85f), x(36f), y(34.1f))
+                    quadraticTo(x(28.35f), y(29.85f), x(20.7f), y(34.1f))
+                    quadraticTo(x(13.05f), y(29.85f), x(5.4f), y(34.1f))
+                    close()
+                }
+                drawPath(
+                    bell,
+                    Brush.verticalGradient(listOf(Color(0xFFF9A8D4), Color(0xFFA78BFA)), startY = y(7.3f), endY = y(34.1f)),
+                )
+                val play = Path().apply {
+                    moveTo(x(30.9f), y(13.7f)); lineTo(x(44.5f), y(21.35f)); lineTo(x(30.9f), y(29f)); close()
+                }
+                drawPath(play, EpGround, style = Fill)
+                drawPath(play, EpGround, style = Stroke(width = 2.55f * u, join = StrokeJoin.Round))
+                // Vier gewellte Fangarme (Mitte 36, ab 37,5; Maßstab 0,85)
+                val k = 0.85f
+                for (dx in floatArrayOf(-22f, -8f, 8f, 22f)) {
+                    val sx = 36f + dx * k
+                    val arm = Path().apply {
+                        moveTo(x(sx), y(37.5f))
+                        quadraticTo(x(sx + 5f * k), y(37.5f + 8f * k), x(sx), y(37.5f + 16f * k))
+                        quadraticTo(x(sx - 5f * k), y(37.5f + 24f * k), x(sx), y(37.5f + 32f * k))
+                    }
+                    drawPath(arm, Color(0xFFC4B5FD), style = Stroke(width = 4f * u, cap = StrokeCap.Round))
+                }
+            }
+            BasicText(
+                text = "Ephyro",
                 style = TextStyle(
                     fontFamily = Inter,
                     fontWeight = FontWeight.SemiBold,
