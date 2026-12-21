@@ -456,7 +456,8 @@
   "Home bridge": "Home-brug",
   "Paired · OK: forget": "Gekoppeld · OK: vergeten",
   "Settings restored from the backup": "Instellingen hersteld uit de back-up",
-  "{0} app updates": "{0} app-updates"
+  "{0} app updates": "{0} app-updates",
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Opent titels direct in Ephyro. Meldt zich zelf aan bij de Jellyfin-server, los van Jellyfin."
  },
  "wordclock": {
   "prefix": "het is ",

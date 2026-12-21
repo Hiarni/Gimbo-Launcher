@@ -24,6 +24,8 @@ enum class Source(val title: String) {
     Jellyfin("Jellyfin"),
     // Neu hinzugefügt vom eigenen Jellyfin- oder Emby-Server (welcher, steht in MediaItem.ref)
     Latest("Jellyfin"),
+    // Wie Jellyfin, nur mit eigener Anmeldung und Öffnen in Ephyro
+    Ephyro("Ephyro"),
     Plex("Plex"),
     Emby("Emby"),
     Kodi("Kodi"),
@@ -46,7 +48,17 @@ enum class Source(val title: String) {
     val tag: String? get() = if (this == Recent) null else title
 
     companion object {
-        val DefaultOrder = listOf(Jellyfin, Latest, Plex, Emby, Kodi, Recent)
+        val DefaultOrder = listOf(Jellyfin, Latest, Ephyro, Plex, Emby, Kodi, Recent)
+
+        // Gespeicherte Reihenfolge um später dazugekommene Quellen ergänzen: „Neu hinzugefügt“ unter Jellyfin,
+        // Ephyro unter beiden, alle anderen ans Ende
+        fun completeOrder(saved: List<Source>): List<Source> {
+            val known = saved.distinct()
+            val list = (known + DefaultOrder.filter { it !in known && it != Latest && it != Ephyro }).toMutableList()
+            if (Latest !in list) list.add((list.indexOf(Jellyfin) + 1).coerceIn(0, list.size), Latest)
+            if (Ephyro !in list) list.add((maxOf(list.indexOf(Jellyfin), list.indexOf(Latest)) + 1).coerceIn(0, list.size), Ephyro)
+            return list
+        }
     }
 }
 
@@ -66,8 +78,13 @@ data class MediaItem(
 ) {
     val key: String get() = "${source.name}:$id"
 
-    // Server, von dem der Eintrag kommt: bei „Neu hinzugefügt“ Jellyfin oder Emby (steht in ref)
-    val server: Source get() = if (source != Source.Latest) source else if (ref == Source.Emby.name) Source.Emby else Source.Jellyfin
+    // Server, von dem der Eintrag kommt: bei „Neu hinzugefügt“ Jellyfin, Ephyro oder Emby (steht in ref)
+    val server: Source get() = when {
+        source != Source.Latest -> source
+        ref == Source.Emby.name -> Source.Emby
+        ref == Source.Ephyro.name -> Source.Ephyro
+        else -> Source.Jellyfin
+    }
 }
 
 data class MediaRow(val source: Source, val items: List<MediaItem>)
@@ -256,20 +273,26 @@ object Shelves {
 
     fun connected(context: Context, source: Source): Boolean = when (source) {
         Source.Jellyfin -> Jellyfin.account(context) != null
-        Source.Latest -> Jellyfin.account(context) != null || Emby.account(context) != null
+        Source.Latest -> Jellyfin.account(context) != null || Ephyro.account(context) != null || Emby.account(context) != null
+        Source.Ephyro -> Ephyro.account(context) != null
         Source.Emby -> Emby.account(context) != null
         Source.Plex -> Plex.account(context) != null
         Source.Kodi -> Kodi.account(context) != null
         Source.Recent -> RecentApps.granted(context)
     }
 
-    // „Neu hinzugefügt“ kommt von Jellyfin, nur ohne Jellyfin-Konto von Emby
-    fun latestFrom(context: Context): Source =
-        if (Jellyfin.account(context) == null && Emby.account(context) != null) Source.Emby else Source.Jellyfin
+    // „Neu hinzugefügt“ kommt von Jellyfin, ohne Jellyfin-Konto von Ephyro, sonst von Emby
+    fun latestFrom(context: Context): Source = when {
+        Jellyfin.account(context) != null -> Source.Jellyfin
+        Ephyro.account(context) != null -> Source.Ephyro
+        Emby.account(context) != null -> Source.Emby
+        else -> Source.Jellyfin
+    }
 
     fun serverName(context: Context, source: Source): String? = when (source) {
         Source.Jellyfin -> Jellyfin.account(context)?.let { it.serverName.ifEmpty { it.server } }
         Source.Latest -> serverName(context, latestFrom(context))
+        Source.Ephyro -> Ephyro.account(context)?.let { it.serverName.ifEmpty { it.server } }
         Source.Emby -> Emby.account(context)?.let { it.serverName.ifEmpty { it.server } }
         Source.Plex -> Plex.account(context)?.serverName
         Source.Kodi -> Kodi.account(context)?.let { "${it.host}:${it.port}" }
@@ -297,6 +320,7 @@ object Shelves {
         when (source) {
             Source.Jellyfin -> Jellyfin.signOut(context)
             Source.Latest -> Unit
+            Source.Ephyro -> Ephyro.signOut(context)
             Source.Emby -> Emby.signOut(context)
             Source.Plex -> Plex.signOut(context)
             Source.Kodi -> Kodi.signOut(context)
@@ -304,7 +328,7 @@ object Shelves {
         }
         userSignedOut.add(source)
         set(context, source, emptyList())
-        if ((source == Source.Jellyfin || source == Source.Emby) && items[Source.Latest]?.firstOrNull()?.server == source) {
+        if ((source == Source.Jellyfin || source == Source.Ephyro || source == Source.Emby) && items[Source.Latest]?.firstOrNull()?.server == source) {
             set(context, Source.Latest, emptyList())
         }
         changed()
@@ -347,7 +371,12 @@ object Shelves {
 
     private suspend fun fetch(context: Context, source: Source): List<MediaItem>? = when (source) {
         Source.Jellyfin -> Jellyfin.fetchItems(context, LIMIT)
-        Source.Latest -> if (latestFrom(context) == Source.Emby) Emby.fetchLatest(context, LIMIT) else Jellyfin.fetchLatest(context, LIMIT)
+        Source.Latest -> when (latestFrom(context)) {
+            Source.Emby -> Emby.fetchLatest(context, LIMIT)
+            Source.Ephyro -> Ephyro.fetchLatest(context, LIMIT)
+            else -> Jellyfin.fetchLatest(context, LIMIT)
+        }
+        Source.Ephyro -> Ephyro.fetchItems(context, LIMIT)
         Source.Emby -> Emby.fetchItems(context, LIMIT)
         Source.Plex -> Plex.fetchItems(context, LIMIT)
         Source.Kodi -> Kodi.fetchItems(context, LIMIT)
@@ -366,7 +395,12 @@ object Shelves {
 
     fun open(context: Context, item: MediaItem): Boolean = when (item.source) {
         Source.Jellyfin -> Jellyfin.open(context, item)
-        Source.Latest -> if (item.server == Source.Emby) Emby.open(context, item) else Jellyfin.open(context, item)
+        Source.Latest -> when (item.server) {
+            Source.Emby -> Emby.open(context, item)
+            Source.Ephyro -> Ephyro.open(context, item)
+            else -> Jellyfin.open(context, item)
+        }
+        Source.Ephyro -> Ephyro.open(context, item)
         Source.Emby -> Emby.open(context, item)
         Source.Plex -> Plex.open(context, item)
         Source.Kodi -> Kodi.open(context, item)

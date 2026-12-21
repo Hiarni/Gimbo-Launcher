@@ -408,10 +408,7 @@ object TileStore {
             ambientWander = root.optBoolean("ambientWander", true),
             ambientScreenOff = root.optInt("ambientScreenOff", 30),
             rowOrder = root.optJSONArray("rowOrder")?.let { a ->
-                val known = (0 until a.length()).mapNotNull { runCatching { Source.valueOf(a.getString(it)) }.getOrNull() }.distinct()
-                val list = (known + Source.DefaultOrder.filter { it !in known && it != Source.Latest }).toMutableList()
-                if (Source.Latest !in list) list.add((list.indexOf(Source.Jellyfin) + 1).coerceIn(0, list.size), Source.Latest)
-                list
+                Source.completeOrder((0 until a.length()).mapNotNull { runCatching { Source.valueOf(a.getString(it)) }.getOrNull() })
             } ?: Source.DefaultOrder,
             rowOff = root.optJSONArray("rowOff")?.let { a ->
                 (0 until a.length()).mapNotNull { runCatching { Source.valueOf(a.getString(it)) }.getOrNull() }.toSet()

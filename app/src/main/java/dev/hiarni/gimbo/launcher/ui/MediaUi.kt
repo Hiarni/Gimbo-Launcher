@@ -698,6 +698,10 @@ fun SourceSheet(
 
 private fun sourceHint(source: Source): String = when (source) {
     Source.Jellyfin -> tr("Öffnet Titel direkt in der Jellyfin-App.", "Opens titles directly in the Jellyfin app.")
+    Source.Ephyro -> tr(
+        "Öffnet Titel direkt in Ephyro. Eigene Anmeldung am Jellyfin-Server, unabhängig von Jellyfin.",
+        "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.",
+    )
     Source.Latest -> tr(
         "Neue, noch nicht gesehene Filme und Folgen von deinem Jellyfin- oder Emby-Server.",
         "New, unwatched movies and episodes from your Jellyfin or Emby server.",
@@ -779,7 +783,7 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
             error = null
             val found = label ?: client.check(address)
             if (found == null) {
-                error = trf("Unter {0} antwortet kein {1}-Server.", "No {1} server responds at {0}.", address, name)
+                error = trf("Unter {0} antwortet kein {1}-Server.", "No {1} server responds at {0}.", address, client.serverTitle)
             } else {
                 server = address
                 serverName = found
@@ -805,7 +809,7 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
             server == null -> {
                 val list = servers
                 if (list == null) {
-                    BasicText(trf("Suche {0} im Heimnetz …", "Searching for {0} on your home network …", name), style = RowValue.copy(color = Palette.TextDim))
+                    BasicText(trf("Suche {0} im Heimnetz …", "Searching for {0} on your home network …", client.serverTitle), style = RowValue.copy(color = Palette.TextDim))
                 } else {
                     list.forEachIndexed { i, s ->
                         SheetRow(s.name, value = s.address.substringAfter("://"), autoFocus = i == 0 && !TextEditing.active) { select(s.address, s.name) }

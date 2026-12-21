@@ -456,7 +456,8 @@
   "Home bridge": "Mostek Home",
   "Paired · OK: forget": "Połączony · OK: zapomnij",
   "Settings restored from the backup": "Ustawienia przywrócone z kopii zapasowej",
-  "{0} app updates": "Aktualizacje aplikacji: {0}"
+  "{0} app updates": "Aktualizacje aplikacji: {0}",
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Otwiera tytuły bezpośrednio w Ephyro. Loguje się do serwera Jellyfin osobno, niezależnie od Jellyfin."
  },
  "wordclock": {
   "prefix": "jest ",

@@ -103,6 +103,7 @@ import dev.hiarni.gimbo.launcher.InstalledApps
 import dev.hiarni.gimbo.launcher.MediaItem
 import dev.hiarni.gimbo.launcher.MediaRow
 import dev.hiarni.gimbo.launcher.Source
+import dev.hiarni.gimbo.launcher.Ephyro
 import dev.hiarni.gimbo.launcher.Jellyfin
 import dev.hiarni.gimbo.launcher.Emby
 import dev.hiarni.gimbo.launcher.LauncherConfig
@@ -933,6 +934,7 @@ private fun SheetHost(
         )
         is Sheet.Connect -> when (sheet.source) {
             Source.Jellyfin, Source.Latest -> ServerSetupSheet(Jellyfin) { onSourceConnected(Source.Jellyfin) }
+            Source.Ephyro -> ServerSetupSheet(Ephyro) { onSourceConnected(Source.Ephyro) }
             Source.Emby -> ServerSetupSheet(Emby) { onSourceConnected(Source.Emby) }
             Source.Plex -> PlexSetupSheet { onSourceConnected(Source.Plex) }
             Source.Kodi -> KodiSetupSheet { onSourceConnected(Source.Kodi) }

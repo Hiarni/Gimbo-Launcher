@@ -23,6 +23,7 @@ object AmbientPhotos {
         val list = when (source) {
             PhotoSource.Jellyfin -> when {
                 Jellyfin.account(context) != null -> Jellyfin.fetchPhotos(context)
+                Ephyro.account(context) != null -> Ephyro.fetchPhotos(context)
                 Emby.account(context) != null -> Emby.fetchPhotos(context)
                 else -> emptyList()
             }

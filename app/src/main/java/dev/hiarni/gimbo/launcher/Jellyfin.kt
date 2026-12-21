@@ -38,6 +38,18 @@ object Jellyfin : MediaServerClient(
     quickConnect = true,
 )
 
+// Ephyro holt Weiterschauen mit eigener Anmeldung vom Jellyfin-Server (eigene Geräte-ID, unabhängig von Jellyfin)
+// und öffnet Titel in Ephyro; Activity und Extra heißen dort gleich wie in Jellyfin
+object Ephyro : MediaServerClient(
+    source = Source.Ephyro,
+    prefs = "ephyro",
+    discovery = "who is JellyfinServer?",
+    packages = BuiltIn.ephyro,
+    startActivity = "org.jellyfin.androidtv.ui.startup.StartupActivity",
+    quickConnect = true,
+    serverTitle = "Jellyfin",
+)
+
 object Emby : MediaServerClient(
     source = Source.Emby,
     prefs = "emby",
@@ -54,6 +66,8 @@ open class MediaServerClient(
     private val packages: List<String>,
     private val startActivity: String?,
     val quickConnect: Boolean,
+    // Art des Servers in Texten der Einrichtung („Suche Jellyfin im Heimnetz“), bei Ephyro nicht der App-Name
+    val serverTitle: String = source.title,
 ) {
     private val client = "Gimbo Launcher"
     private val ticksPerMinute = 600_000_000L
@@ -218,7 +232,7 @@ open class MediaServerClient(
         val account = account(context) ?: return@withContext null
         val auth = authHeader(context, account.token)
         val fields = "&Fields=PrimaryImageAspectRatio,UserData&EnableImageTypes=Primary,Backdrop,Thumb,Logo&ImageTypeLimit=1"
-        val newApi = if (source == Source.Jellyfin) {
+        val newApi = if (source != Source.Emby) {
             getItems("${account.server}/UserItems/Resume?userId=${account.userId}&Limit=$limit&MediaTypes=Video$fields", auth)
         } else {
             -1 to null

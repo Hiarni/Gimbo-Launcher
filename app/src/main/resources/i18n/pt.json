@@ -456,7 +456,8 @@
   "Home bridge": "Ponte Início",
   "Paired · OK: forget": "Emparelhado · OK: esquecer",
   "Settings restored from the backup": "Definições restauradas da cópia de segurança",
-  "{0} app updates": "{0} atualizações de apps"
+  "{0} app updates": "{0} atualizações de apps",
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Abre os títulos diretamente no Ephyro. Entra no servidor Jellyfin por conta própria, independente do Jellyfin."
  },
  "wordclock": {
   "prefix": "",

@@ -456,7 +456,8 @@
   "Home bridge": "Мост «Домой»",
   "Paired · OK: forget": "Связан · OK: забыть",
   "Settings restored from the backup": "Настройки восстановлены из резервной копии",
-  "{0} app updates": "Обновления приложений: {0}"
+  "{0} app updates": "Обновления приложений: {0}",
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Открывает фильмы и серии прямо в Ephyro. Входит на сервер Jellyfin отдельно, независимо от Jellyfin."
  },
  "wordclock": {
   "prefix": "сейчас ",
