@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,6 +38,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -574,7 +576,7 @@ private fun PosterCard(
 }
 
 @Composable
-fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
+fun MediaBackdrop(item: MediaItem?, blur: Int = 1, onCover: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val url = item?.takeIf { it.source != Source.Recent }?.let { it.backdropUrl ?: it.thumbUrl }
     // Titel, dessen Bild nicht lädt: ausblenden statt das Bild des vorigen Titels stehen zu lassen
@@ -600,6 +602,13 @@ fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
         }
     }
     val alpha by animateFloatAsState(if (url != null && image != null && missing != url) 1f else 0f, tween(700), label = "mediaBackdrop")
+    // Voll sichtbar deckt das Bild den Hintergrund ganz zu: dessen Animation darf dann ruhen
+    val covers = alpha >= 1f && image != null
+    val cover by rememberUpdatedState(onCover)
+    DisposableEffect(covers) {
+        cover(covers)
+        onDispose { cover(false) }
+    }
     val shown = image ?: return
     if (alpha <= 0f) return
     Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }) {

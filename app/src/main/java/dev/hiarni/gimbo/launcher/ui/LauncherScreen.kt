@@ -569,8 +569,9 @@ fun LauncherScreen(
             },
     ) {
         if (!ambientFull) {
-            BackdropLayer(config, focusedTile, weather)
-            if (config.jellyfinBackdrop) MediaBackdrop(focusedItem.takeIf { shelfHasFocus && sheets.isEmpty() }, config.mediaBlur)
+            var mediaCovers by remember { mutableStateOf(false) }
+            BackdropLayer(config, focusedTile, weather, covered = config.jellyfinBackdrop && mediaCovers)
+            if (config.jellyfinBackdrop) MediaBackdrop(focusedItem.takeIf { shelfHasFocus && sheets.isEmpty() }, config.mediaBlur) { mediaCovers = it }
             FocusGlow(glowTarget, glowVisible)
         }
 
@@ -1292,7 +1293,7 @@ internal object Motion {
 }
 
 @Composable
-internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?, flashes: Boolean = true) {
+internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?, flashes: Boolean = true, covered: Boolean = false) {
     // Eine einzige Szene für alle Arten: Wechsel (auch in der Vorschau der Auswahl) blenden weich über
     val backdrop = config.backdrop
     val art = focused?.let { BuiltIn.artKey(it.packageName) }
@@ -1326,8 +1327,8 @@ internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weat
         Backdrop.Bild -> Scenes.Neutral
         else -> Scenes.of(backdrop) ?: Scenes.Neutral
     }
-    // Ruhige Hintergründe (Schlicht, eigenes Bild) bewegen sich nicht
-    SceneBackground(scene, animate = backdrop != Backdrop.Schlicht && image == null, flashes = flashes)
+    // Ruhige Hintergründe (Schlicht, eigenes Bild) bewegen sich nicht, verdeckte (Titelbild darüber) auch nicht
+    SceneBackground(scene, animate = backdrop != Backdrop.Schlicht && image == null && !covered, flashes = flashes)
     if (image != null) {
         Image(image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(
