@@ -34,6 +34,14 @@ class EphyroTest {
         assertEquals(Source.Jellyfin, item(Source.Jellyfin).server)
     }
 
+    @Test fun updatesFromGitHub() {
+        val k = AppUpdates.known.single { it.pkg == "dev.hiarni.ephyro" }
+        assertEquals("Hiarni/Ephyro", k.repo)
+        val assets = listOf(AppUpdates.Asset("Ephyro-v0.4.0.apk", "a", 1), AppUpdates.Asset("Ephyro.apk", "b", 1))
+        assertEquals("Ephyro.apk", k.pick(assets)?.name)
+        assertEquals("0.4.0", k.version("v0.4.0"))
+    }
+
     @Test fun ownTileArt() {
         assertEquals("ephyro", BuiltIn.artKey("dev.hiarni.ephyro"))
         assertEquals("jellyfin", BuiltIn.artKey("org.jellyfin.androidtv"))

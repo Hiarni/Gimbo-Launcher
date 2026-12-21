@@ -77,9 +77,9 @@ object AppUpdates {
     private val AppUpdateState.running: Boolean
         get() = this is AppUpdateState.Downloading || this == AppUpdateState.Removing || this == AppUpdateState.Installing
 
-    private class Asset(val name: String, val url: String, val size: Long)
+    internal class Asset(val name: String, val url: String, val size: Long)
 
-    private class Known(
+    internal class Known(
         val pkg: String,
         val label: String,
         val repo: String,
@@ -90,7 +90,7 @@ object AppUpdates {
     )
 
     // Nur Pakete, deren APK auf GitHub liegt; ältere SmartTube-Pakete (com.liskovsoft…, com.teamsmart…) haben andere Namen
-    private val known = listOf(
+    internal val known = listOf(
         Known("org.smarttube.stable", "SmartTube", "yuliskov/SmartTube", false, { smartTubeAsset(it, "stable") }) {
             // Stabile Tags heißen „32.80s“, die Version in der App „32.80“
             it.trim().trimEnd('s', 'S')
@@ -100,6 +100,8 @@ object AppUpdates {
             // Neben der Release-APK liegen eine Debug-APK (anderes Paket) und ein AAB
             list.firstOrNull { it.name.endsWith("-release.apk") }
         }),
+        // Ephyro (Hiarni/Ephyro): gleicher Gimbo-Schlüssel, daneben liegt dieselbe APK mit Version im Namen
+        Known("dev.hiarni.ephyro", "Ephyro", "Hiarni/Ephyro", false, { list -> list.firstOrNull { it.name == "Ephyro.apk" } }),
     )
 
     // SmartTube_stable_32.80_arm64-v8a.apk: passend zur ABI des Geräts, sonst die Universal-Datei
