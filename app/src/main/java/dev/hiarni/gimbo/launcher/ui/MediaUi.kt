@@ -577,6 +577,8 @@ private fun PosterCard(
 fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
     val context = LocalContext.current
     val url = item?.takeIf { it.source != Source.Recent }?.let { it.backdropUrl ?: it.thumbUrl }
+    // Titel, dessen Bild nicht lädt: ausblenden statt das Bild des vorigen Titels stehen zu lassen
+    var missing by remember { mutableStateOf<String?>(null) }
     // Altes Bild bleibt, bis das neue da ist (sonst blitzt der Hintergrund auf); beim schnellen Durchscrollen lädt nur die Karte, auf der man stehen bleibt
     val image by produceState(url?.let { MediaImages.peekBackdrop(it, blur) }?.asImageBitmap(), url, blur, MediaImages.generation) {
         if (url == null) {
@@ -585,11 +587,19 @@ fun MediaBackdrop(item: MediaItem?, blur: Int = 1) {
             value = null
             return@produceState
         }
-        MediaImages.peekBackdrop(url, blur)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap(); return@produceState }
+        MediaImages.peekBackdrop(url, blur)?.let { missing = null; if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap(); return@produceState }
         kotlinx.coroutines.delay(200)
-        MediaImages.backdrop(context, url, blur)?.let { if (value?.asAndroidBitmap() !== it) value = it.asImageBitmap() }
+        val loaded = MediaImages.backdrop(context, url, blur)
+        if (loaded != null) {
+            missing = null
+            if (value?.asAndroidBitmap() !== loaded) value = loaded.asImageBitmap()
+        } else {
+            missing = url
+            kotlinx.coroutines.delay(800)
+            value = null
+        }
     }
-    val alpha by animateFloatAsState(if (url != null && image != null) 1f else 0f, tween(700), label = "mediaBackdrop")
+    val alpha by animateFloatAsState(if (url != null && image != null && missing != url) 1f else 0f, tween(700), label = "mediaBackdrop")
     val shown = image ?: return
     if (alpha <= 0f) return
     Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = alpha }) {
