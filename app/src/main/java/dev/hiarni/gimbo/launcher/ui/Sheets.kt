@@ -946,7 +946,6 @@ fun WeatherPlaceSheet(current: WeatherPlace, onPick: (WeatherPlace) -> Unit) {
 @Composable
 fun AllAppsSheet(
     order: List<String>,
-    canEdit: Boolean,
     onOrderChange: (List<String>) -> Unit,
     hidden: List<String> = emptyList(),
     onHiddenChange: (List<String>) -> Unit = {},
@@ -1085,8 +1084,7 @@ fun AllAppsSheet(
         subtitle = when {
             menu != null -> null
             moving != null -> tr("◀ ▶ ▲ ▼  verschieben   ·   OK  fertig", "◀ ▶ ▲ ▼  move   ·   OK  done")
-            canEdit -> tr("☰ oder OK lang halten: umbenennen, verschieben, ausblenden, zur Startseite oder deinstallieren", "☰ or hold OK: rename, move, hide, add to home screen or uninstall")
-            else -> null
+            else -> tr("☰ oder OK lang halten: umbenennen, verschieben, ausblenden, zur Startseite oder deinstallieren", "☰ or hold OK: rename, move, hide, add to home screen or uninstall")
         },
         width = 800.dp,
         scrollable = false,
@@ -1180,16 +1178,12 @@ fun AllAppsSheet(
                     onMoveDone = { moving = null; focusPkg = app.packageName; focusTick++ },
                     onClick = { onLaunch(app) },
                     onLongClick = {
-                        if (canEdit) {
-                            focusPkg = app.packageName
-                            menuFor = app
-                        } else {
-                            onAddTile(app)
-                        }
+                        focusPkg = app.packageName
+                        menuFor = app
                     },
                 )
             }
-            if (canEdit && hiddenApps.isNotEmpty() && moving == null) {
+            if (hiddenApps.isNotEmpty() && moving == null) {
                 item(key = "hidden-toggle") {
                     HiddenToggleCell(
                         count = hiddenApps.size,
@@ -1328,7 +1322,7 @@ fun StylePickerSheet(
     selected: Int,
     onPreview: (Int) -> Unit,
     onDone: () -> Unit,
-    onDiscard: (() -> Unit)? = null,
+    onDiscard: () -> Unit,
     leading: (@Composable (Int) -> Unit)? = null,
     extra: (@Composable () -> Unit)? = null,
 ) {
@@ -1340,7 +1334,7 @@ fun StylePickerSheet(
     val initialRow = remember { FocusRequester() }
     DisposableEffect(Unit) {
         val back: () -> Boolean = {
-            discard?.invoke() ?: preview(initial)
+            discard()
             false
         }
         BackDispatch.sheetBack = back

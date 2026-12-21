@@ -795,7 +795,6 @@ fun LauncherScreen(
                         SheetHost(
                             sheet = sheet,
                             config = config,
-                            editable = editable,
                             requestImageAccess = requestImageAccess,
                             onConfigChange = onConfigChange,
                             onUpdate = ::update,
@@ -869,7 +868,6 @@ fun LauncherScreen(
 private fun SheetHost(
     sheet: Sheet,
     config: LauncherConfig,
-    editable: Boolean,
     requestImageAccess: ((Boolean) -> Unit) -> Unit,
     onConfigChange: (LauncherConfig) -> Unit,
     onUpdate: (Tile) -> Unit,
@@ -1004,7 +1002,6 @@ private fun SheetHost(
         }
         Sheet.AllApps -> AllAppsSheet(
             order = config.appOrder,
-            canEdit = editable,
             onOrderChange = { onConfigChange(config.copy(appOrder = it)) },
             hidden = config.hiddenApps,
             onHiddenChange = { onConfigChange(config.copy(hiddenApps = it)) },
