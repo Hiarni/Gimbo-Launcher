@@ -450,7 +450,8 @@ internal object Daytime {
             set - 110f to Afternoon,
             set - 10f to Sunset,
             set + 35f to Dusk,
-            set + 85f to Night,
+            // Spätestens um Mitternacht Nacht, sonst springt der Himmel bei Untergang nach 22:35 um 0:00
+            (set + 85f).coerceAtMost(1440f) to Night,
             1440f to Night,
         )
     }

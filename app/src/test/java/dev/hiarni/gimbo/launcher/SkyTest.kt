@@ -34,6 +34,15 @@ class SkyTest {
         assertTrue("lit=$lit", lit <= 27)
     }
 
+    @Test fun noJumpAtMidnightAfterLateSunset() {
+        // Helsinki im Juni: Untergang 22:50, um 23:59 muss der Himmel schon (fast) Nacht sein wie um 0:00
+        val late = weather("03:55", "22:50", 0)
+        val before = Daytime.scene(late, utc(2026, Calendar.JUNE, 21, 23, 59))
+        val after = Daytime.scene(late, utc(2026, Calendar.JUNE, 22, 0, 0))
+        assertEquals(after.stars, before.stars, 0.05f)
+        assertEquals(after.top.red, before.top.red, 0.02f)
+    }
+
     @Test fun sunrisePerPlaceClock() {
         assertEquals(432, minutesOf("07:12"))
         assertNull(minutesOf(null))
