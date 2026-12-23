@@ -12,6 +12,11 @@
 
 </div>
 
+## 2.2.0
+
+- Round corners can be turned off, separately for tiles and covers (Continue watching, Recently added, Recently used)
+- The “App updates” row in the settings shows the status, the supported apps are listed on the page behind it
+
 ## 2.1.10
 
 - Ephyro updates show on the home screen like SmartTube and Jellyfin

@@ -12,6 +12,11 @@
 
 </div>
 
+## 2.2.0
+
+- Runde Ecken abschaltbar, getrennt für Kacheln und für Cover (Weiterschauen, Neu hinzugefügt, Zuletzt genutzt)
+- Die Zeile „App-Updates“ in den Einstellungen zeigt den Stand, die unterstützten Apps stehen auf der Seite dahinter
+
 ## 2.1.10
 
 - Ephyro-Updates erscheinen wie SmartTube und Jellyfin auf dem Startbildschirm

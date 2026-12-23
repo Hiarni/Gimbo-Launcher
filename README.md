@@ -92,7 +92,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 
 | | |
 |---|---|
-| **Kacheln** | Beliebige Apps mit Name, Farbe und Darstellung (Icon, Glas, eigenes Bild, Banner), frei verschiebbar |
+| **Kacheln** | Beliebige Apps mit Name, Farbe und Darstellung (Icon, Glas, eigenes Bild, Banner), frei verschiebbar; Kacheln und Cover rund oder eckig |
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, Stundenverlauf und bis zu 7 Tage |
 | **Hintergründe** | 23 zur Wahl, darunter Tageszeit nach dem echten Sonnenstand, auf Wunsch mit dem Wetter vor Ort, und ein eigenes Bild |
 | **Weiterschauen** | Reihen für Jellyfin (auch mit Ephyro), Plex, Emby und Kodi, „Neu hinzugefügt“ und „Zuletzt genutzt“ (Netflix, Disney+ …) |
