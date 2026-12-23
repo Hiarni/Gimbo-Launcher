@@ -43,7 +43,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -129,7 +128,7 @@ private val NavKeys = setOf(
 
 private val BaseTileWidth = 384.dp
 private val BaseTileHeight = 216.dp
-private val TileShape = RoundedCornerShape(18.dp)
+internal val TileRadius = 18.dp
 
 // Fokus-Rahmen (3 dp innen, wie border nach clip): liest die Animation erst beim Zeichnen, sonst baut sich die Kachel je Bild neu auf
 internal fun Modifier.focusFrame(shape: androidx.compose.ui.graphics.Shape, color: () -> Color) = drawWithContent {
@@ -587,6 +586,7 @@ fun LauncherScreen(
         CompositionLocalProvider(
             LocalDensity provides Density(base.density * UiScale, base.fontScale),
             LocalUiSounds provides config.sounds,
+            LocalRoundCorners provides config.roundTiles,
         ) {
             Box(
                 Modifier
@@ -678,6 +678,7 @@ fun LauncherScreen(
                             val shelfDensity = LocalDensity.current
                             CompositionLocalProvider(
                                 LocalDensity provides Density(shelfDensity.density * config.shelfScale, shelfDensity.fontScale),
+                                LocalRoundCorners provides config.roundCovers,
                             ) {
                             Box(Modifier.onFocusChanged { shelfHasFocus = it.hasFocus }) {
                             ShelfStack(
@@ -1173,6 +1174,7 @@ private fun HomeTile(
     val lift by animateFloatAsState(if (moving) 1f else 0f, tween(200), label = "tileLift")
     var pressed by remember { mutableStateOf(false) }
     val press by animateFloatAsState(if (pressed) 1f else 0f, tween(90), label = "tilePress")
+    val shape = coverShape(TileRadius)
     val glow = Color(BuiltIn.artKey(tile.packageName)?.let { BuiltIn.accent(it).first } ?: tile.color)
 
     fun reportGlow() {
@@ -1198,7 +1200,7 @@ private fun HomeTile(
                 scaleY = s
                 translationY = -10.dp.toPx() * lift
             }
-            .clip(TileShape)
+            .clip(shape)
             .drawWithContent {
                 drawContent()
                 val dim = if (installed) 0.32f else 0.55f
@@ -1211,7 +1213,7 @@ private fun HomeTile(
                     ),
                 )
             }
-            .focusFrame(TileShape) { lerp(Color.White, Color(0xFFB48CFF), lift).copy(alpha = 0.95f * max(p, lift)) }
+            .focusFrame(shape) { lerp(Color.White, Color(0xFFB48CFF), lift).copy(alpha = 0.95f * max(p, lift)) }
             .onFocusChanged {
                 val was = focused
                 focused = it.isFocused
@@ -1273,13 +1275,14 @@ private fun HomeTile(
 private fun AddTile(scale: Float, focusEnabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val p by animateFloatAsState(if (focused) 1f else 0f, tween(180), label = "add")
+    val shape = coverShape(TileRadius)
     Box(
         modifier
             .size(BaseTileWidth * scale, BaseTileHeight * scale)
             .graphicsLayer { val s = 1f + 0.06f * p; scaleX = s; scaleY = s }
-            .clip(TileShape)
+            .clip(shape)
             .background(lerp(Color.White.copy(alpha = 0.05f), Color.White, p))
-            .border(2.dp, Color.White.copy(alpha = 0.18f), TileShape)
+            .border(2.dp, Color.White.copy(alpha = 0.18f), shape)
             .onFocusChanged { focused = it.isFocused }
             .tvClickable(enabled = focusEnabled, onClick = onClick),
         contentAlignment = Alignment.Center,

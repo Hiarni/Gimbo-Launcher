@@ -422,7 +422,6 @@
   "Show": "Pokaż",
   "Show album and date": "Pokaż album i datę",
   "Side by side": "Obok siebie",
-  "SmartTube, Jellyfin": "SmartTube, Jellyfin",
   "Storage": "Pamięć",
   "Storage low": "Mało miejsca",
   "Switcher": "Przełącznik",
@@ -457,7 +456,10 @@
   "Paired · OK: forget": "Połączony · OK: zapomnij",
   "Settings restored from the backup": "Ustawienia przywrócone z kopii zapasowej",
   "{0} app updates": "Aktualizacje aplikacji: {0}",
-  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Otwiera tytuły bezpośrednio w Ephyro. Loguje się do serwera Jellyfin osobno, niezależnie od Jellyfin."
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Otwiera tytuły bezpośrednio w Ephyro. Loguje się do serwera Jellyfin osobno, niezależnie od Jellyfin.",
+  "Supported: {0}": "Obsługiwane: {0}",
+  "Tiles with round corners": "Kafelki z zaokrąglonymi rogami",
+  "Covers with round corners": "Okładki z zaokrąglonymi rogami"
  },
  "wordclock": {
   "prefix": "jest ",

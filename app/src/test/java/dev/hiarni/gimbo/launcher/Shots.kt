@@ -343,6 +343,12 @@ class Shots {
         shoot("vorschau-wetter-sonne", config = base.copy(backdrop = Backdrop.Wetter), weather = weather().copy(code = 0), readme = false)
     }
 
+    @Test fun vorschauEcken() = extraBoth {
+        for (tiles in listOf(true, false)) for (covers in listOf(true, false)) {
+            val n = "kacheln-${if (tiles) "rund" else "eckig"}-cover-${if (covers) "rund" else "eckig"}"
+            shoot("vorschau-ecken-$n", config = base.copy(backdrop = Backdrop.Nordlicht, roundTiles = tiles, roundCovers = covers), rowsShown = true, readme = false)
+        }
+    }
     @Test fun vorschauUmbenennen() = extraBoth {
         shoot("vorschau-umbenennen", sheets = listOf("apps"), readme = false, prepareMore = {
             Shot.apps = Shot.apps!!.map { if (it.packageName == "app.musik") it.copy(label = l("Meine Musik", "My music")) else it }

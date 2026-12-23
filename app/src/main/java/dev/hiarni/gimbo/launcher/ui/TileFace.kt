@@ -99,7 +99,7 @@ private fun IconFace(tile: Tile) {
                 if (glass) Brush.linearGradient(listOf(c.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f)))
                 else Brush.linearGradient(listOf(lerp(c, Color.Black, 0.10f), lerp(c, Color.Black, 0.62f))),
             )
-            .then(if (glass) Modifier.border(2.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(18.dp)) else Modifier)
+            .then(if (glass) Modifier.border(2.dp, Color.White.copy(alpha = 0.14f), coverShape(TileRadius)) else Modifier)
             .drawBehind {
                 drawRect(
                     Brush.radialGradient(

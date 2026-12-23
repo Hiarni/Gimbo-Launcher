@@ -36,6 +36,13 @@ object Palette {
     val TextFaint = Color(0x66F4F5F8)
 }
 
+val LocalRoundCorners = androidx.compose.runtime.compositionLocalOf { true }
+
+// Ecken je nach Einstellung: außen gilt die für Kacheln, in den Reihen darunter die für Cover
+@androidx.compose.runtime.Composable
+fun coverShape(radius: androidx.compose.ui.unit.Dp): androidx.compose.ui.graphics.Shape =
+    if (LocalRoundCorners.current) androidx.compose.foundation.shape.RoundedCornerShape(radius) else androidx.compose.ui.graphics.RectangleShape
+
 // Gimbo ist immer links nach rechts aufgebaut (Reihen, Pfeile und Randprüfungen der Steuerkreuz-Navigation)
 @androidx.compose.runtime.Composable
 fun LeftToRight(content: @androidx.compose.runtime.Composable () -> Unit) {

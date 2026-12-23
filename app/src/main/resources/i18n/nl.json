@@ -422,7 +422,6 @@
   "Show": "Tonen",
   "Show album and date": "Album en datum tonen",
   "Side by side": "Naast elkaar",
-  "SmartTube, Jellyfin": "SmartTube, Jellyfin",
   "Storage": "Opslag",
   "Storage low": "Weinig opslag",
   "Switcher": "Schakelaar",
@@ -457,7 +456,10 @@
   "Paired · OK: forget": "Gekoppeld · OK: vergeten",
   "Settings restored from the backup": "Instellingen hersteld uit de back-up",
   "{0} app updates": "{0} app-updates",
-  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Opent titels direct in Ephyro. Meldt zich zelf aan bij de Jellyfin-server, los van Jellyfin."
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Opent titels direct in Ephyro. Meldt zich zelf aan bij de Jellyfin-server, los van Jellyfin.",
+  "Supported: {0}": "Ondersteund: {0}",
+  "Tiles with round corners": "Tegels met ronde hoeken",
+  "Covers with round corners": "Covers met ronde hoeken"
  },
  "wordclock": {
   "prefix": "het is ",

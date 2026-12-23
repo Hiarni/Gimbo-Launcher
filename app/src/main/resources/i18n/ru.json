@@ -422,7 +422,6 @@
   "Show": "Показывать",
   "Show album and date": "Показывать альбом и дату",
   "Side by side": "Рядом",
-  "SmartTube, Jellyfin": "SmartTube, Jellyfin",
   "Storage": "Память",
   "Storage low": "Мало памяти",
   "Switcher": "Переключатель",
@@ -457,7 +456,10 @@
   "Paired · OK: forget": "Связан · OK: забыть",
   "Settings restored from the backup": "Настройки восстановлены из резервной копии",
   "{0} app updates": "Обновления приложений: {0}",
-  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Открывает фильмы и серии прямо в Ephyro. Входит на сервер Jellyfin отдельно, независимо от Jellyfin."
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Открывает фильмы и серии прямо в Ephyro. Входит на сервер Jellyfin отдельно, независимо от Jellyfin.",
+  "Supported: {0}": "Поддерживаются: {0}",
+  "Tiles with round corners": "Плитки со скруглёнными углами",
+  "Covers with round corners": "Обложки со скруглёнными углами"
  },
  "wordclock": {
   "prefix": "сейчас ",

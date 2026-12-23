@@ -139,6 +139,9 @@ data class LauncherConfig(
     val clockScale: Float = 1f,
     val weatherScale: Float = 1f,
     val shelfScale: Float = 1f,
+    // Runde oder gerade Ecken, getrennt für Kacheln und Cover (alle Reihen unter den Kacheln)
+    val roundTiles: Boolean = true,
+    val roundCovers: Boolean = true,
     val backdrop: Backdrop = Backdrop.Follow,
     val backdropImage: String? = null,
     val backdropBlur: Boolean = true,
@@ -302,6 +305,8 @@ object TileStore {
             .put("clockScale", config.clockScale.toDouble())
             .put("weatherScale", config.weatherScale.toDouble())
             .put("shelfScale", config.shelfScale.toDouble())
+            .put("roundTiles", config.roundTiles)
+            .put("roundCovers", config.roundCovers)
             .put("backdrop", config.backdrop.name)
             .put("backdropImage", config.backdropImage ?: "")
             .put("backdropBlur", config.backdropBlur)
@@ -394,6 +399,8 @@ object TileStore {
             clockScale = scale(root, "clockScale", HeaderScaleRange),
             weatherScale = scale(root, "weatherScale", HeaderScaleRange),
             shelfScale = scale(root, "shelfScale", ShelfScaleRange),
+            roundTiles = root.optBoolean("roundTiles", true),
+            roundCovers = root.optBoolean("roundCovers", true),
             backdrop = backdrop,
             backdropImage = root.optString("backdropImage").takeIf { it.isNotBlank() },
             backdropBlur = root.optBoolean("backdropBlur", true),

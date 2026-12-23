@@ -422,7 +422,6 @@
   "Show": "Mostrar",
   "Show album and date": "Mostrar álbum y fecha",
   "Side by side": "Lado a lado",
-  "SmartTube, Jellyfin": "SmartTube, Jellyfin",
   "Storage": "Almacenamiento",
   "Storage low": "Poco espacio",
   "Switcher": "Selector",
@@ -457,7 +456,10 @@
   "Paired · OK: forget": "Vinculado · OK: olvidar",
   "Settings restored from the backup": "Ajustes restaurados de la copia de seguridad",
   "{0} app updates": "{0} actualizaciones de apps",
-  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Abre los títulos directamente en Ephyro. Inicia sesión en el servidor Jellyfin por su cuenta, independiente de Jellyfin."
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Abre los títulos directamente en Ephyro. Inicia sesión en el servidor Jellyfin por su cuenta, independiente de Jellyfin.",
+  "Supported: {0}": "Compatibles: {0}",
+  "Tiles with round corners": "Mosaicos con esquinas redondeadas",
+  "Covers with round corners": "Carátulas con esquinas redondeadas"
  },
  "wordclock": {
   "prefix": "",

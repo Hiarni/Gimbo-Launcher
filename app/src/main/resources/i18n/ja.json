@@ -422,7 +422,6 @@
   "Show": "表示",
   "Show album and date": "アルバムと日付を表示",
   "Side by side": "横並び",
-  "SmartTube, Jellyfin": "SmartTube、Jellyfin",
   "Storage": "ストレージ",
   "Storage low": "空き容量不足",
   "Switcher": "切り替え",
@@ -457,7 +456,10 @@
   "Paired · OK: forget": "ペアリング済み · OK: 解除",
   "Settings restored from the backup": "バックアップから設定を復元しました",
   "{0} app updates": "アプリの更新 {0} 件",
-  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "タイトルを Ephyro で直接開きます。Jellyfin とは別に、Jellyfin サーバーへ独自にサインインします。"
+  "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "タイトルを Ephyro で直接開きます。Jellyfin とは別に、Jellyfin サーバーへ独自にサインインします。",
+  "Supported: {0}": "対応アプリ：{0}",
+  "Tiles with round corners": "タイルの角を丸くする",
+  "Covers with round corners": "カバーの角を丸くする"
  },
  "wordclock": {
   "prefix": "",

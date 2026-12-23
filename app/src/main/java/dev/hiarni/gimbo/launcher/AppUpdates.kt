@@ -104,6 +104,9 @@ object AppUpdates {
         Known("dev.hiarni.ephyro", "Ephyro", "Hiarni/Ephyro", false, { list -> list.firstOrNull { it.name == "Ephyro.apk" } }),
     )
 
+    // Für den Hinweis in den App-Updates, die Beta zählt nicht als eigene App
+    val supported: String get() = known.map { it.label.removeSuffix(" Beta") }.distinct().joinToString(", ")
+
     // SmartTube_stable_32.80_arm64-v8a.apk: passend zur ABI des Geräts, sonst die Universal-Datei
     private fun smartTubeAsset(assets: List<Asset>, flavour: String): Asset? {
         val byAbi = assets.filter { it.name.startsWith("SmartTube_${flavour}_") && it.name.endsWith(".apk") }

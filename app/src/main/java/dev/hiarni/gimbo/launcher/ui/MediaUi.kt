@@ -449,7 +449,7 @@ private fun ShelfCard(
     // Nur beim Zeichnen lesen (Rahmen, Abdunkeln, Größe): sonst baut sich die Karte in jedem Bild der Animation neu auf
     val anim = animateFloatAsState(if (focused) 1f else 0f, tween(200), label = "card")
     val p by anim
-    val shape = RoundedCornerShape(12.dp)
+    val shape = coverShape(12.dp)
     if (poster) {
         PosterCard(item, thumb, { anim.value }, focused, shape, modifier, focusEnabled, onClick) { focused = it; if (it) onFocused() }
         return

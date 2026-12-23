@@ -166,7 +166,7 @@ private fun TilePreview(tile: Tile) {
         Modifier
             .fillMaxWidth()
             .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(18.dp)),
+            .clip(coverShape(TileRadius)),
     ) {
         val scale = maxWidth / 384.dp
         val d = LocalDensity.current
@@ -584,6 +584,7 @@ fun SettingsSheet(
             value = trf("Kacheln {0} %", "Tiles {0}%", (config.tileScale * 100).roundToInt()),
             onClick = onPickSizes,
         )
+        ToggleRow(tr("Kacheln mit runden Ecken", "Tiles with round corners"), config.roundTiles) { onChange(config.copy(roundTiles = it)) }
 
         SheetSection(tr("Weiterschauen", "Continue watching"))
         dev.hiarni.gimbo.launcher.Shelves.revision
@@ -612,6 +613,7 @@ fun SettingsSheet(
                 onChange(config.copy(latestCount = it))
             }
         }
+        ToggleRow(tr("Cover mit runden Ecken", "Covers with round corners"), config.roundCovers) { onChange(config.copy(roundCovers = it)) }
         ToggleRow(tr("Hintergrund zeigt den Titel", "Background shows the title"), config.jellyfinBackdrop) { onChange(config.copy(jellyfinBackdrop = it)) }
         if (config.jellyfinBackdrop) {
             SheetSection(tr("Unschärfe", "Blur"))
@@ -681,7 +683,13 @@ fun SettingsSheet(
         SheetRow(
             tr("App-Updates", "App updates"),
             value = dev.hiarni.gimbo.launcher.AppUpdates.updates.size.let { n ->
-                if (n == 0) tr("SmartTube, Jellyfin", "SmartTube, Jellyfin") else trf("{0} verfügbar", "{0} available", n)
+                when {
+                    n > 0 -> trf("{0} verfügbar", "{0} available", n)
+                    dev.hiarni.gimbo.launcher.AppUpdates.checking -> tr("Suche …", "Checking …")
+                    dev.hiarni.gimbo.launcher.AppUpdates.lastError != null -> dev.hiarni.gimbo.launcher.AppUpdates.lastError
+                    dev.hiarni.gimbo.launcher.AppUpdates.lastChecked(context) > 0 -> tr("Alles aktuell", "All up to date")
+                    else -> null
+                }
             },
             onClick = onAppUpdates,
         )
@@ -1434,7 +1442,7 @@ private fun appUpdateValue(state: dev.hiarni.gimbo.launcher.AppUpdateState, u: d
     dev.hiarni.gimbo.launcher.AppUpdateState.Idle -> "${u.installedVersion} → ${u.latestVersion}"
 }
 
-// Updates anderer Apps (SmartTube, Jellyfin) aus ihren GitHub-Releases, per Klick installieren
+// Updates anderer Apps (AppUpdates.known) aus ihren GitHub-Releases, per Klick installieren
 @Composable
 fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) {
     val context = LocalContext.current
@@ -1480,6 +1488,7 @@ fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) 
             if (!checking) scope.launch { dev.hiarni.gimbo.launcher.AppUpdates.check(context) }
         }
         ToggleRow(tr("Täglich automatisch suchen", "Check daily"), config.appUpdatesAuto) { onChange(config.copy(appUpdatesAuto = it)) }
+        Hint(trf("Unterstützt: {0}", "Supported: {0}", dev.hiarni.gimbo.launcher.AppUpdates.supported))
         Hint(tr(
             "Installiert wird nur, wenn die Datei von denselben Entwicklern signiert ist wie die installierte App. Fire OS fragt vor dem Installieren nach.",
             "Only installed if the file is signed by the same developers as the installed app. Fire OS asks before installing.",
