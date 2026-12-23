@@ -30,7 +30,9 @@ data class AppUpdate(
     val repo: String,
     // Aus einem App-Store oder anders signiert: Wechsel (alte Version entfernen, dann installieren), da Android anders signierte Apps nicht überschreibt
     val switch: Boolean = false,
-)
+) {
+    val change: String get() = "${AppUpdates.shortVersion(installedVersion)} → $latestVersion"
+}
 
 sealed interface AppUpdateState {
     data object Idle : AppUpdateState
@@ -102,6 +104,12 @@ object AppUpdates {
         }),
         // Ephyro (Hiarni/Ephyro): gleicher Gimbo-Schlüssel, daneben liegt dieselbe APK mit Version im Namen
         Known("dev.hiarni.ephyro", "Ephyro", "Hiarni/Ephyro", false, { list -> list.firstOrNull { it.name == "Ephyro.apk" } }),
+        // Wholphin nennt sich in der App „1.1.2-0-gc530f5c5“, der Tag heißt „v1.1.2“; isNewer übergeht den Anhang
+        Known("com.github.damontecres.wholphin", "Wholphin", "damontecres/Wholphin", false, { wholphinAsset(it) }),
+        // Neben der normalen APK liegt eine für gerootete Geräte (anderes Paket)
+        Known("com.limelight", "Moonlight", "moonlight-stream/moonlight-android", false, { list ->
+            list.firstOrNull { it.name == "app-nonRoot-release.apk" }
+        }),
     )
 
     // Für den Hinweis in den App-Updates, die Beta zählt nicht als eigene App
@@ -113,6 +121,13 @@ object AppUpdates {
             .associateBy { it.name.removeSuffix(".apk").split('_', limit = 4).getOrNull(3).orEmpty() }
         return Build.SUPPORTED_ABIS.firstNotNullOfOrNull { byAbi[it] } ?: byAbi["universal"]
     }
+
+    // Wholphin-armeabi-v7a.apk; daneben liegen dieselben Dateien mit langem Namen
+    internal fun wholphinAsset(assets: List<Asset>, abis: List<String> = Build.SUPPORTED_ABIS.toList()): Asset? =
+        abis.firstNotNullOfOrNull { abi -> assets.firstOrNull { it.name == "Wholphin-$abi.apk" } }
+
+    // „1.1.2-0-gc530f5c5“ (git describe) für die Anzeige kürzen
+    fun shortVersion(v: String): String = v.replace(Regex("-\\d+-g[0-9a-f]+$"), "")
 
     private val PRE = Regex("(?i)(?:^|[^a-z])(alpha|beta|rc|dev|pre|preview|snapshot)")
     private val NUMBERS = Regex("^(\\d+(?:\\.\\d+)*)(.*)$")

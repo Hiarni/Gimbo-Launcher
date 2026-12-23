@@ -459,7 +459,18 @@
   "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Ouvre les titres directement dans Ephyro. Se connecte au serveur Jellyfin de son côté, indépendamment de Jellyfin.",
   "Supported: {0}": "Prises en charge : {0}",
   "Tiles with round corners": "Vignettes à coins arrondis",
-  "Covers with round corners": "Affiches à coins arrondis"
+  "Covers with round corners": "Affiches à coins arrondis",
+  "Gimbo on GitHub": "Gimbo sur GitHub",
+  "News, report a problem": "Nouveautés, signaler",
+  "Scan with your phone, or press OK to open it in the browser": "Scannez avec votre téléphone, ou OK pour ouvrir dans le navigateur",
+  "Project page by Hiarni": "Page du projet de Hiarni",
+  "Versions and news": "Versions et nouveautés",
+  "Report a problem": "Signaler un problème",
+  "License": "Licence",
+  "Description, pictures and all of the source code": "Description, images et tout le code source",
+  "What has changed, and the APK to download": "Ce qui a changé, et l'APK à télécharger",
+  "Or tell us what you would like": "Ou proposer une idée",
+  "No browser here: please scan with your phone": "Aucun navigateur : scannez avec votre téléphone"
  },
  "wordclock": {
   "prefix": "il est ",

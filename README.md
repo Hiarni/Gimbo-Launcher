@@ -101,7 +101,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern direkt wählen, umbenennen oder als Kachel ablegen |
 | **Home-Brücke** | Hängt der Stick an einem Android-TV-Fernseher, schickt die Brücke dort Home an Gimbo; zweimal Home öffnet die Startseite des Fernsehers |
 | **Sicherung** | Alle Einstellungen samt Bildern als Datei; nach einer Neuinstallation kommt sie von selbst zurück |
-| **Updates** | Für Gimbo, SmartTube, Jellyfin und Ephyro direkt aus der App |
+| **Updates** | Für Gimbo, SmartTube, Jellyfin, Ephyro, Wholphin und Moonlight direkt aus der App |
 | **10 Sprachen** | Deutsch, English, Français, Español, Italiano, Português, Nederlands, Polski, Русский, 日本語 ([Übersetzungen](app/src/main/resources/i18n)) |
 
 Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel, das Zahnrad die Einstellungen, das Raster Alle Apps.
@@ -184,7 +184,7 @@ Kein Konto, keine Werbung, kein Tracking. Gimbo spricht nur mit:
 
 - **Open-Meteo** (`open-meteo.com`): Koordinaten des Wetter-Orts, bei der Ortssuche der Name.
 - **Deinen Servern** (Jellyfin, Emby, Kodi, Plex) im Heimnetz; bei Plex zusätzlich **plex.tv** für Anmeldung, Serverliste und, falls nötig, die Plex-Weiterleitung.
-- **GitHub** (`api.github.com`, `github.com`): Updates für Gimbo, SmartTube, Jellyfin und Ephyro (abschaltbar).
+- **GitHub** (`api.github.com`, `github.com`): Updates für Gimbo, SmartTube, Jellyfin, Ephyro, Wholphin und Moonlight (abschaltbar).
 - **Im Heimnetz:** Home-Brücke und Stick untereinander.
 
 Das Systemprotokoll wird nur gelesen, um Home zu erkennen, und weder gespeichert noch übertragen. Zugangsschlüssel und

@@ -46,6 +46,8 @@
         <package android:name="tv.emby.embyatv" />
         <package android:name="com.mb.android" />
         <package android:name="org.xbmc.kodi" />
+        <package android:name="com.github.damontecres.wholphin" />
+        <package android:name="com.limelight" />
         <package android:name="org.smarttube.stable" />
         <package android:name="org.smarttube.beta" />
         <package android:name="com.teamsmart.videomanager.tv" />

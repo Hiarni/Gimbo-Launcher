@@ -459,7 +459,18 @@
   "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Apre i titoli direttamente in Ephyro. Accede al server Jellyfin per conto suo, indipendentemente da Jellyfin.",
   "Supported: {0}": "Supportate: {0}",
   "Tiles with round corners": "Riquadri con angoli arrotondati",
-  "Covers with round corners": "Copertine con angoli arrotondati"
+  "Covers with round corners": "Copertine con angoli arrotondati",
+  "Gimbo on GitHub": "Gimbo su GitHub",
+  "News, report a problem": "Novità, segnala",
+  "Scan with your phone, or press OK to open it in the browser": "Scansiona con il telefono o premi OK per aprire nel browser",
+  "Project page by Hiarni": "Pagina del progetto di Hiarni",
+  "Versions and news": "Versioni e novità",
+  "Report a problem": "Segnala un problema",
+  "License": "Licenza",
+  "Description, pictures and all of the source code": "Descrizione, immagini e tutto il codice sorgente",
+  "What has changed, and the APK to download": "Cosa è cambiato e l’APK da scaricare",
+  "Or tell us what you would like": "Oppure proponi un’idea",
+  "No browser here: please scan with your phone": "Nessun browser: scansiona con il telefono"
  },
  "wordclock": {
   "prefix": "",

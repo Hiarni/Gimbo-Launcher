@@ -105,14 +105,14 @@ fun TileMenuSheet(
     val update = dev.hiarni.gimbo.launcher.AppUpdates.updates.firstOrNull { it.pkg == tile.packageName }
     SideSheet(title = tile.label, width = 460.dp) {
         if (update != null) {
-            SheetRow(tr("Update installieren", "Install update"), value = "${update.installedVersion} → ${update.latestVersion}", autoFocus = true, onClick = onAppUpdates)
+            SheetRow(tr("Update installieren", "Install update"), value = update.change, autoFocus = true, onClick = onAppUpdates)
         }
         SheetRow(tr("Bearbeiten", "Edit"), autoFocus = update == null, onClick = onEdit)
         SheetRow(tr("Verschieben", "Move"), onClick = onMove)
         SheetRow(tr("App hinzufügen", "Add app"), onClick = onAdd)
         // Aus dem Appstore: kein Update, aber der Wechsel auf die GitHub-Version (erklärt in den App-Updates)
         dev.hiarni.gimbo.launcher.AppUpdates.switches.firstOrNull { it.pkg == tile.packageName }?.let { s ->
-            SheetRow(tr("Zu GitHub wechseln", "Switch to GitHub"), value = "${s.installedVersion} → ${s.latestVersion}", onClick = onAppUpdates)
+            SheetRow(tr("Zu GitHub wechseln", "Switch to GitHub"), value = s.change, onClick = onAppUpdates)
         }
         Box(Modifier.padding(top = 12.dp)) { SheetRow(tr("Entfernen", "Remove"), danger = true, onClick = onRemove) }
     }
@@ -564,6 +564,7 @@ fun SettingsSheet(
     onImport: () -> Unit,
     onSource: (dev.hiarni.gimbo.launcher.Source) -> Unit,
     onLicenses: () -> Unit,
+    onGitHub: () -> Unit,
     onSetup: () -> Unit = {},
     onAmbient: () -> Unit = {},
     onPickLanguage: () -> Unit,
@@ -715,6 +716,7 @@ fun SettingsSheet(
 
         SheetSection(tr("Info", "Info"))
         SheetRow(tr("Version", "Version"), value = version) {}
+        SheetRow(tr("Gimbo auf GitHub", "Gimbo on GitHub"), value = tr("Neues, Fehler melden", "News, report a problem"), onClick = onGitHub)
         SheetRow(tr("Wetterdaten", "Weather data"), value = "Open-Meteo.com · CC BY 4.0") {}
         SheetRow(tr("Lizenzen", "Licenses"), value = "MIT", onClick = onLicenses)
     }
@@ -1439,7 +1441,7 @@ private fun appUpdateValue(state: dev.hiarni.gimbo.launcher.AppUpdateState, u: d
     dev.hiarni.gimbo.launcher.AppUpdateState.Installing -> tr("Wird installiert …", "Installing …")
     dev.hiarni.gimbo.launcher.AppUpdateState.Done -> tr("Installiert", "Installed")
     is dev.hiarni.gimbo.launcher.AppUpdateState.Failed -> state.message
-    dev.hiarni.gimbo.launcher.AppUpdateState.Idle -> "${u.installedVersion} → ${u.latestVersion}"
+    dev.hiarni.gimbo.launcher.AppUpdateState.Idle -> u.change
 }
 
 // Updates anderer Apps (AppUpdates.known) aus ihren GitHub-Releases, per Klick installieren

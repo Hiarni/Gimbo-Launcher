@@ -459,7 +459,18 @@
   "Opens titles directly in Ephyro. Signs in to the Jellyfin server on its own, independent of Jellyfin.": "Открывает фильмы и серии прямо в Ephyro. Входит на сервер Jellyfin отдельно, независимо от Jellyfin.",
   "Supported: {0}": "Поддерживаются: {0}",
   "Tiles with round corners": "Плитки со скруглёнными углами",
-  "Covers with round corners": "Обложки со скруглёнными углами"
+  "Covers with round corners": "Обложки со скруглёнными углами",
+  "Gimbo on GitHub": "Gimbo на GitHub",
+  "News, report a problem": "Новости, ошибки",
+  "Scan with your phone, or press OK to open it in the browser": "Отсканируйте телефоном или нажмите OK, чтобы открыть в браузере",
+  "Project page by Hiarni": "Страница проекта Hiarni",
+  "Versions and news": "Версии и новости",
+  "Report a problem": "Сообщить об ошибке",
+  "License": "Лицензия",
+  "Description, pictures and all of the source code": "Описание, изображения и весь исходный код",
+  "What has changed, and the APK to download": "Что изменилось и APK для загрузки",
+  "Or tell us what you would like": "Или предложить идею",
+  "No browser here: please scan with your phone": "Нет браузера: отсканируйте телефоном"
  },
  "wordclock": {
   "prefix": "сейчас ",

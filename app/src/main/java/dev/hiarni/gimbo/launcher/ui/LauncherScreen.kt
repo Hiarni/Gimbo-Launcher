@@ -159,6 +159,7 @@ private sealed interface Sheet {
     data class SourceInfo(val source: Source) : Sheet
     data class Connect(val source: Source) : Sheet
     data object Licenses : Sheet
+    data object GitHub : Sheet
     data object Languages : Sheet
     data object Update : Sheet
     data object AppUpdates : Sheet
@@ -170,6 +171,7 @@ private sealed interface Sheet {
 // Screenshot-Test: Namen aus Shot.sheets in Seiten übersetzen (im Release ist die Liste immer leer)
 private fun shotSheet(s: String): Sheet = when {
     s == "settings" -> Sheet.Settings
+    s == "github" -> Sheet.GitHub
     s == "apps" -> Sheet.AllApps
     s == "clock" -> Sheet.ClockStyles
     s == "backdrops" -> Sheet.Backdrops
@@ -917,6 +919,7 @@ private fun SheetHost(
             onImport = onImport,
             onSource = { onPush(Sheet.SourceInfo(it)) },
             onLicenses = { onPush(Sheet.Licenses) },
+            onGitHub = { onPush(Sheet.GitHub) },
             onSetup = { onPush(Sheet.Setup) },
             onAmbient = { onPush(Sheet.Ambient) },
             onPickLanguage = { onPush(Sheet.Languages) },
@@ -949,6 +952,7 @@ private fun SheetHost(
             Source.Recent -> LaunchedEffect(Unit) { onPop() }
         }
         Sheet.Licenses -> LicensesSheet()
+        Sheet.GitHub -> GitHubSheet()
         Sheet.Setup -> SetupSheet()
         Sheet.Ambient -> AmbientSheet(config, onConfigChange, onTryNow = onAmbientNow, onRequestImages = requestImageAccess)
         Sheet.Inputs -> InputsSheet(

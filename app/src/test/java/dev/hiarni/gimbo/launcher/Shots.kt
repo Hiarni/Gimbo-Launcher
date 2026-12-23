@@ -349,6 +349,7 @@ class Shots {
             shoot("vorschau-ecken-$n", config = base.copy(backdrop = Backdrop.Nordlicht, roundTiles = tiles, roundCovers = covers), rowsShown = true, readme = false)
         }
     }
+    @Test fun vorschauGitHub() = extraBoth { shoot("vorschau-github", config = base.copy(backdrop = Backdrop.Mitternacht), sheets = listOf("settings", "github"), readme = false) }
     @Test fun vorschauUmbenennen() = extraBoth {
         shoot("vorschau-umbenennen", sheets = listOf("apps"), readme = false, prepareMore = {
             Shot.apps = Shot.apps!!.map { if (it.packageName == "app.musik") it.copy(label = l("Meine Musik", "My music")) else it }
