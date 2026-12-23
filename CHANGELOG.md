@@ -12,6 +12,11 @@
 
 </div>
 
+## 2.3.0
+
+- Gimbo auf GitHub in den Einstellungen: Projektseite, Neuigkeiten, Fehler melden und Lizenz mit QR-Code fürs Handy
+- App-Updates auch für Moonlight und Wholphin
+
 ## 2.2.0
 
 - Runde Ecken abschaltbar, getrennt für Kacheln und für Cover (Weiterschauen, Neu hinzugefügt, Zuletzt genutzt)

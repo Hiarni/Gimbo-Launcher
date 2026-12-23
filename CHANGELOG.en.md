@@ -12,6 +12,11 @@
 
 </div>
 
+## 2.3.0
+
+- Gimbo on GitHub in the settings: project page, news, report a problem and license with a QR code for your phone
+- App updates for Moonlight and Wholphin too
+
 ## 2.2.0
 
 - Round corners can be turned off, separately for tiles and covers (Continue watching, Recently added, Recently used)
