@@ -186,6 +186,11 @@ private fun shotSheet(s: String): Sheet = when {
     else -> Sheet.SourceInfo(Source.valueOf(s.removePrefix("source:")))
 }
 
+// Eine Reihe, die gerade nicht gezeigt wird, ist nicht ausgelegt: scrollToItem würde dort ewig warten
+private suspend fun LazyListState.jumpTo(index: Int) {
+    if (layoutInfo.totalItemsCount > 0) runCatching { scrollToItem(index) }
+}
+
 @Composable
 fun LauncherScreen(
     config: LauncherConfig,
@@ -463,7 +468,7 @@ fun LauncherScreen(
                 withFrameNanos { }
                 val state = rowState(row.source)
                 if (state.layoutInfo.visibleItemsInfo.none { it.index == index }) {
-                    runCatching { state.scrollToItem(index) }
+                    state.jumpTo(index)
                     withFrameNanos { }
                 }
                 runCatching { shelfRequesters[itemKey]?.requestFocus() }
@@ -643,7 +648,7 @@ fun LauncherScreen(
                                 if (e.type == KeyEventType.KeyDown) {
                                     val first = shelfRows.firstOrNull()?.source
                                     if (first != null) scope.launch {
-                                        runCatching { rowState(first).scrollToItem(0) }
+                                        rowState(first).jumpTo(0)
                                         withFrameNanos { }
                                         runCatching { firstRequester(first).requestFocus() }
                                     }
@@ -862,7 +867,13 @@ fun LauncherScreen(
                             onLaunchPackage = { pkg -> closeAll(); onLaunchPackage(pkg) },
                             onExport = onExport,
                             onImport = { closeAll(); onImport(); focusTick++ },
-                            onSourceConnected = { source -> closeAll(); onSourceConnected(source); focusTick++ },
+                            onSourceConnected = { source ->
+                                // Mit Zurück verlassen und erst danach fertig geworden: ein inzwischen offenes anderes Menü stehen lassen
+                                val open = sheets.lastOrNull() is Sheet.Connect
+                                if (open) closeAll()
+                                onSourceConnected(source)
+                                if (open) focusTick++
+                            },
                             onSourceSignOut = onSourceSignOut,
                         )
                         }

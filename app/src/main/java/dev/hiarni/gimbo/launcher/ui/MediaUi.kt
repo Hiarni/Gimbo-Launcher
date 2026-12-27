@@ -172,7 +172,8 @@ fun ShelfStack(
                     }
                 } else if (index == 0 && companion != null) {
                     // Umschalter: eine Reihe, oben zwischen beiden wechseln; die Überschriften bleiben bestehen, sonst ginge ihr Fokus verloren
-                    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(0) }
+                    // Nach einem Neustart wieder die erste Reihe: nur die gezeigte ist ausgelegt, und der Weg nach unten beginnt bei der ersten
+                    var tab by remember { mutableStateOf(0) }
                     val shown = if (tab == 0) row else companion
                     val tabRequesters = remember { listOf(FocusRequester(), FocusRequester()) }
                     Column(sized) {
@@ -435,7 +436,9 @@ private fun ShelfCard(
     val imageUrl = if (poster) item.posterUrl ?: item.thumbUrl else item.thumbUrl
     // Fehlt das Bild (z. B. Server kurz weg), lädt die Karte es neu, sobald Netz oder Server wieder da sind
     val loadedFor = remember { arrayOfNulls<String>(1) }
-    val thumb by produceState(imageUrl?.let(MediaImages::peek)?.asImageBitmap(), imageUrl, MediaImages.generation) {
+    // Zuletzt genutzt zeigt App-Banner: nach einem Update der App das neue holen, wie die Kacheln
+    val appImages = if (item.source == Source.Recent) dev.hiarni.gimbo.launcher.ImageCache.generation.intValue else 0
+    val thumb by produceState(imageUrl?.let(MediaImages::peek)?.asImageBitmap(), imageUrl, MediaImages.generation, appImages) {
         val url = imageUrl
         val bmp = url?.let { MediaImages.peek(it) ?: MediaImages.image(context, it, maxWidth = if (poster) 320 else 520) }
         if (bmp != null) {
@@ -791,7 +794,14 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
             error = null
             expired = false
             code = client.quickConnectStart(context, address)
-            if (code == null) usePassword = true
+            // Kein Code: ausgeschaltet (dann mit Passwort) oder Server gerade nicht erreichbar (dann später noch einmal)
+            if (code == null) {
+                if (client.check(address) != null) usePassword = true
+                else {
+                    error = trf("{0} ist gerade nicht erreichbar.", "{0} can't be reached right now.", serverName)
+                    expired = true
+                }
+            }
             busy = false
         }
     }
@@ -804,10 +814,15 @@ fun ServerSetupSheet(client: MediaServerClient, onConnected: () -> Unit) {
             if (found == null) {
                 error = trf("Unter {0} antwortet kein {1}-Server.", "No {1} server responds at {0}.", address, client.serverTitle)
             } else {
-                server = address
-                serverName = found
-                code = client.quickConnectStart(context, address)
-                usePassword = code == null
+                val qc = client.quickConnectStart(context, address)
+                if (qc == null && client.check(address) == null) {
+                    error = trf("{0} ist gerade nicht erreichbar.", "{0} can't be reached right now.", found)
+                } else {
+                    server = address
+                    serverName = found
+                    code = qc
+                    usePassword = qc == null
+                }
             }
             busy = false
         }
