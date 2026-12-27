@@ -39,6 +39,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -65,7 +68,21 @@ private fun ws(
 
 @Composable
 private fun T(text: String, style: TextStyle, modifier: Modifier = Modifier) =
-    BasicText(text, style = style, modifier = modifier, maxLines = 2)
+    // Ein einzelnes Wort („Aujourd’hui“, „Luchtvochtigheid“) wird in schmalen Spalten kleiner statt mitten im Wort umgebrochen
+    if (text.none { it.isWhitespace() }) BasicText(text, style = style, modifier = modifier.shrinkToFit(), maxLines = 1, softWrap = false)
+    else BasicText(text, style = style, modifier = modifier, maxLines = 2)
+
+private fun Modifier.shrinkToFit() = layout { measurable, constraints ->
+    val p = measurable.measure(constraints.copy(maxWidth = Constraints.Infinity))
+    val w = p.width.coerceAtMost(constraints.maxWidth)
+    layout(w, p.height) {
+        if (p.width <= w) p.place(0, 0) else p.placeWithLayer(0, 0) {
+            transformOrigin = TransformOrigin(0f, 0.5f)
+            scaleX = w.toFloat() / p.width
+            scaleY = scaleX
+        }
+    }
+}
 
 @Composable
 private fun Icon(kind: WeatherKind, size: Dp, colored: Boolean, isDay: Boolean = true) =
