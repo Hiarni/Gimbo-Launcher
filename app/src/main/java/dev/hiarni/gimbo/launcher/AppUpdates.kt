@@ -412,6 +412,8 @@ object AppUpdates {
     // Alte Version ist weg: im Hintergrund installieren; bis die neue da ist, bleibt der Wechsel in der Liste (Abbruch: erneut wechseln)
     private fun removed(context: Context, pkg: String) {
         prefs(context).edit().putBoolean(REMOVED + pkg, true).apply()
+        // Kam die Meldung „App entfernt“ schon vorher an, fehlt der Eintrag in der Liste
+        restore(context)
         // Wurde Gimbo während der Rückfrage beendet, fehlt der Merker; die geprüfte Datei liegt dann noch im Cache
         val file = synchronized(pendingSwitch) { pendingSwitch.remove(pkg) }
             ?: dir(context).listFiles()?.firstOrNull { it.name.startsWith("$pkg-") && it.name.endsWith(".apk") }
@@ -512,7 +514,7 @@ object AppUpdates {
     private fun current(context: Context, list: List<AppUpdate>): List<AppUpdate> = list.mapNotNull { u ->
         val p = prefs(context)
         val version = installedVersion(context, u.pkg)
-            ?: return@mapNotNull u.takeIf { u.switch && p.getBoolean(REMOVED + u.pkg, false) }
+            ?: return@mapNotNull if (p.getBoolean(REMOVED + u.pkg, false)) u.copy(switch = true) else null
         if (p.contains(REMOVED + u.pkg)) p.edit().remove(REMOVED + u.pkg).apply()
         if (isNewer(version, u.latestVersion)) u.copy(installedVersion = version, switch = isForeign(context, u.pkg, version)) else null
     }
