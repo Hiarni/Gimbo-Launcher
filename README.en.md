@@ -100,7 +100,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **HDMI inputs** | On Fire TV televisions pick, rename or pin them as tiles |
 | **Home bridge** | If the stick sits in an Android TV television, the bridge there sends Home to Gimbo; Home twice opens the TV's home screen |
 | **Backup** | All settings including pictures as a file; after a reinstall it comes back by itself |
-| **Updates** | For Gimbo, SmartTube, Jellyfin, Ephyro, Wholphin and Moonlight right from the app |
+| **Updates** | For Gimbo, SmartTube, Jellyfin, Ephyro, Wholphin and Moonlight right from the app; Gimbo runs at full speed right afterwards |
 | **10 languages** | Deutsch, English, Français, Español, Italiano, Português, Nederlands, Polski, Русский, 日本語 ([translations](app/src/main/resources/i18n)) |
 
 Controls: **☰** or **long OK** opens a tile's menu, the gear the settings, the grid All apps.

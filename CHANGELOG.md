@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.4.0
+
+- Nach einem Update gleich mit vollem Tempo: Gimbo lässt sich auf Android 7 bis 11 (Fire OS 6 bis 8) einmal im Hintergrund vollständig vorübersetzen
+
 ## 2.3.0
 
 - Gimbo auf GitHub in den Einstellungen: Projektseite, Neuigkeiten, Fehler melden und Lizenz mit QR-Code fürs Handy

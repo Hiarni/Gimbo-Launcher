@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.4.0
+
+- Full speed right after an update: on Android 7 to 11 (Fire OS 6 to 8) Gimbo has itself fully compiled once in the background
+
 ## 2.3.0
 
 - Gimbo on GitHub in the settings: project page, news, report a problem and license with a QR code for your phone
