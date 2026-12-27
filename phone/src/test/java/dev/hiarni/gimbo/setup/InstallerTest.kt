@@ -53,6 +53,14 @@ class InstallerTest {
         assertEquals(listOf(StepState.Done, StepState.Failed, StepState.Waiting), failRunning(steps).map { it.state })
     }
 
+    // Eine alte, echt signierte APK darf nicht als neue Version durchgehen
+    @Test fun onlyTheReleasedVersion() {
+        assertTrue(Installer.rightVersion("2.4.1", "2.4.1"))
+        assertFalse(Installer.rightVersion("2.3.0", "2.4.1"))
+        assertFalse(Installer.rightVersion(null, "2.4.1"))
+        assertTrue(Installer.rightVersion("1.14", null))
+    }
+
     @Test fun gitHubLimit() {
         assertTrue(Installer.httpError(403) is Installer.RateLimited)
         assertTrue(Installer.httpError(429) is Installer.RateLimited)

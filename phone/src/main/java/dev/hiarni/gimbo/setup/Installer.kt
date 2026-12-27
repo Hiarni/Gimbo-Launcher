@@ -196,7 +196,7 @@ object Installer {
                         if (total > 0 && tmp.length() != total) { tmp.delete(); error("unvollständig") }
                         // Nur mit Gimbo-Signatur (entsteht nur am PC) und Gimbos APK-Schlüssel: ein Schlüsselwechsel deinstalliert die alte App
                         if (!signed(notes, file.name, sha256(tmp)) || !signedByGimbo(context, tmp)) { tmp.delete(); throw NotSigned() }
-                        if (version != null && context.packageManager.getPackageArchiveInfo(tmp.path, 0)?.versionName != version) { tmp.delete(); throw NotSigned() }
+                        if (!rightVersion(context.packageManager.getPackageArchiveInfo(tmp.path, 0)?.versionName, version)) { tmp.delete(); throw NotSigned() }
                         file.delete()
                         check(tmp.renameTo(file))
                         return file
@@ -209,6 +209,9 @@ object Installer {
         }
         error("zu viele Umleitungen")
     }
+
+    // Unlesbare Version zählt als falsch; ohne Vorgabe (Brücke, Stick-Kachel mit eigener Nummer) gibt es nichts zu vergleichen
+    internal fun rightVersion(found: String?, wanted: String?): Boolean = wanted == null || found == wanted
 
     fun installedVersion(tv: Tv, pkg: String): String? =
         Regex("""versionName=(\S+)""").find(runCatching { tv.adb.shell("dumpsys package $pkg | grep -m1 versionName").allOutput }.getOrDefault(""))
