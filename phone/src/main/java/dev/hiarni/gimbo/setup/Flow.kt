@@ -112,16 +112,18 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
         edit { s -> s.copy(devices = s.devices.map { if (it.ip == ip) change(it) else it }) }
 
     @Volatile private var accepting = false
+    // Nummer des Durchgangs: eine Verbindung aus einem abgebrochenen gehört nie zum neuen
+    @Volatile private var round = 0
 
     private suspend fun allowAndSetUp(ips: List<String>) {
         closeAll()
         allowed.set(0)
         edit { UiState(Phase.Allow, devices = ips.map { Device(it, status = Str.waitingAllow) }) }
         val skip = CompletableDeferred<Unit>().also { skipWaiting = it }
-        accepting = true
+        val mine = synchronized(tvs) { accepting = true; ++round }
         // Alle gleichzeitig verbinden: an jedem Fernseher erscheint die Frage, zwei Minuten Zeit zum Bestätigen
         val all = scope.async(Dispatchers.IO) {
-            ips.map { ip -> async { authorize(ip) } }.awaitAll()
+            ips.map { ip -> async { authorize(ip, mine) } }.awaitAll()
         }
         select<Unit> {
             all.onAwait { }
@@ -158,23 +160,25 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
         }
     }
 
-    private suspend fun authorize(ip: String) {
+    private suspend fun authorize(ip: String, mine: Int) {
+        fun current() = accepting && round == mine
+        // Erst nach der Übernahme in tvs aus pending: bis dahin findet „Abbrechen“ die Verbindung dort und schließt sie
+        var socket: java.net.Socket? = null
         val started = System.currentTimeMillis()
         val authMs = 120_000L
         try {
-            var socket: java.net.Socket? = null
-            val adb = try {
-                Adb.connect(context, ip, authMs) { socket = it; pending += it }
-            } finally {
-                socket?.let { pending -= it }
-            }
+            val adb = Adb.connect(context, ip, authMs) { socket = it; pending += it }
             allowed.incrementAndGet()
             val tv = Installer.identify(ip, adb)
             // Zu spät zugelassen („Weiter ohne die anderen“ schon gedrückt): nicht mehr einrichten
-            val taken = synchronized(tvs) { accepting && tv.kind != null && tvs.put(ip, tv) == null }
+            val taken = synchronized(tvs) {
+                val take = current() && tv.kind != null && ip !in tvs
+                if (take) { tvs[ip] = tv; socket?.let { pending -= it } }
+                take
+            }
             if (!taken) {
                 runCatching { adb.close() }
-                if (tv.kind == null) update(ip) { it.copy(name = tv.name, status = Str.notSupported) }
+                if (tv.kind == null && current()) update(ip) { it.copy(name = tv.name, status = Str.notSupported) }
                 return
             }
             update(ip) { it.copy(name = tv.name, status = Str.ready, ready = true, bridge = tv.kind == Installer.Kind.Bridge) }
@@ -182,7 +186,9 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             // Zeit abgelaufen oder beim Warten abgebrochen: nicht zugelassen; sofort abgewiesen: Verbindung belegt
             val timedOut = System.currentTimeMillis() - started >= authMs - 1_000
-            update(ip) { it.copy(status = if (timedOut || !accepting) Str.noAllow else Str.busy) }
+            if (round == mine) update(ip) { it.copy(status = if (timedOut || !accepting) Str.noAllow else Str.busy) }
+        } finally {
+            socket?.let { pending -= it }
         }
     }
 
