@@ -148,7 +148,7 @@ object Bridge {
     fun sendHome(context: Context, waitMs: Long = 600, pair: Boolean = false, done: ((Boolean) -> Unit)? = null) {
         val app = context.applicationContext
         val cfg = config(app)
-        val target = cfg.targetId ?: return done?.invoke(false) ?: Unit
+        var target: String = cfg.targetId ?: return done?.invoke(false) ?: Unit
         sender.execute {
             val key = key(app)
             // Uhrzeit vorne im Einmal-Wert: der Stick nimmt keine mitgeschnittenen alten Befehle mehr an
@@ -159,7 +159,9 @@ object Bridge {
                 replies.firstOrNull { it.first.optString("t") == "ok" && it.first.optString("id") == target }
             var ok = ok(exchange(home(), listOfNotNull(cfg.targetIp), waitMs = waitMs, stopOnFirst = true))
             if (ok == null) {
-                val stick = locate(app, cfg)
+                val stick = locate(app, cfg, adopt = pair)
+                // Neu installierter Stick gerade übernommen: gleich mit seiner neuen Kennung koppeln, nicht erst beim nächsten Druck
+                if (pair && stick != null) target = stick.id
                 if (stick?.id == target && (pair || target != keyed(app))) {
                     ok = ok(exchange(home().put("k", key), listOf(stick.ip), waitMs = waitMs, stopOnFirst = true, broadcast = false))
                 }
@@ -176,11 +178,12 @@ object Bridge {
     // Kennung, die den Schlüssel schon hat (bestätigt mit „ok“)
     private fun keyed(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("keyed", null)
 
-    // Gimbo neu installiert: neue Kennung, gleicher Name. Fehlt die alte Kennung, genau ein Gerät dieses Namens übernehmen.
-    private fun locate(context: Context, cfg: Config): Device? {
+    // Gimbo neu installiert: neue Kennung, gleicher Name. Übernommen wird es nur auf Knopfdruck („Home an den Stick schicken“),
+    // nie von selbst: sonst könnte sich ein anderes Gerät mit diesem Namen einklinken, solange der Stick schläft.
+    private fun locate(context: Context, cfg: Config, adopt: Boolean): Device? {
         val found = discover(waitMs = 800)
         found.firstOrNull { it.id == cfg.targetId }?.let { return it }
-        val name = cfg.targetName ?: return null
+        val name = cfg.targetName?.takeIf { adopt } ?: return null
         return found.singleOrNull { it.name == name }?.also { setTarget(context, it) }
     }
 
