@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
                 if (wasOffline) {
                     lastShelfRefresh = SystemClock.elapsedRealtime()
                     lifecycleScope.launch { refreshShelves() }
+                    lifecycleScope.launch { refreshWeather() }
                 }
             }
         }
@@ -270,8 +271,9 @@ class MainActivity : ComponentActivity() {
         val stale = current == null || current.id != id || current.allHours.isEmpty() ||
             System.currentTimeMillis() - current.fetchedAt > WeatherRepository.REFRESH_MS
         if (!stale) return
-        val fresh = WeatherRepository.fetch(this, config.weatherPlace, config.fahrenheit) ?: return
-        if (fresh.id == WeatherRepository.idOf(config.weatherPlace, config.fahrenheit)) weather = fresh
+        val wanted = { it: String -> it == WeatherRepository.idOf(config.weatherPlace, config.fahrenheit) }
+        val fresh = WeatherRepository.fetch(this, config.weatherPlace, config.fahrenheit, wanted) ?: return
+        if (wanted(fresh.id)) weather = fresh
     }
 
     private suspend fun refreshShelves() {

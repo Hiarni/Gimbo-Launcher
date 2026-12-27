@@ -422,12 +422,18 @@ private fun AnalogFace(c: ClockInfo, accent: Color, modifier: Modifier) {
 internal fun minutesOf(hhmm: String?): Int? =
     hhmm?.split(':')?.takeIf { it.size == 2 }?.let { (h, m) -> h.toIntOrNull()?.times(60)?.plus(m.toIntOrNull() ?: 0) }
 
+// Untergang erst nach Mitternacht (Sommer im hohen Norden): Untergang und jetzige Zeit auf den Tag des Aufgangs beziehen
+internal fun sunSpan(rise: Int, set: Int, now: Int): Pair<Int, Int> {
+    if (set >= rise) return set to now
+    val end = set + 24 * 60
+    return end to (if (now <= set) now + 24 * 60 else now)
+}
+
 @Composable
 private fun SunArc(c: ClockInfo, weather: Weather?, modifier: Modifier) {
     val known = minutesOf(weather?.sunrise) != null && minutesOf(weather?.sunset) != null
     val rise = minutesOf(weather?.sunrise) ?: 7 * 60
-    val set = minutesOf(weather?.sunset) ?: 17 * 60
-    val now = weather?.minuteOfDay(c.now) ?: (c.hour24 * 60 + c.minute)
+    val (set, now) = sunSpan(rise, minutesOf(weather?.sunset) ?: 17 * 60, weather?.minuteOfDay(c.now) ?: (c.hour24 * 60 + c.minute))
     val t = ((now - rise).toFloat() / (set - rise).coerceAtLeast(1)).coerceIn(0f, 1f)
     val day = now in rise..set
     val labelStyle = ts(13.sp, color = Palette.TextDim)
@@ -467,8 +473,7 @@ private fun SunArc(c: ClockInfo, weather: Weather?, modifier: Modifier) {
 
 private fun daylightText(c: ClockInfo, weather: Weather?): String {
     val rise = minutesOf(weather?.sunrise) ?: return c.dateLong
-    val set = minutesOf(weather?.sunset) ?: return c.dateLong
-    val now = weather?.minuteOfDay(c.now) ?: (c.hour24 * 60 + c.minute)
+    val (set, now) = sunSpan(rise, minutesOf(weather?.sunset) ?: return c.dateLong, weather?.minuteOfDay(c.now) ?: (c.hour24 * 60 + c.minute))
     return when {
         now < rise -> trf("{0} · Sonnenaufgang {1}", "{0} · Sunrise {1}", c.dateLong, weather?.sunrise)
         now <= set -> {

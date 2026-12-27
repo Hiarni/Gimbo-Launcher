@@ -48,10 +48,52 @@ class ParserTest {
              "daily":{"time":["2026-03-29"],"weather_code":[3],"temperature_2m_max":[9],"temperature_2m_min":[1]},
              "hourly":{"time":["2026-03-29T01:00","2026-03-29T03:00"],"temperature_2m":[4,3],"weather_code":[3,3]}}
         """.trimIndent()
-        val hours = WeatherRepository.parse(body, 0L, "test").allHours
+        val hours = WeatherRepository.parse(body, 1774742400000L + 2 * 3_600_000L, "test").allHours
         assertEquals(1774742400000L, hours[0].time)   // 2026-03-29 00:00 UTC = 01:00 Winterzeit
         assertEquals(1774742400000L + 3_600_000L, hours[1].time)   // 01:00 UTC = 03:00 Sommerzeit
         assertEquals("3", hours[1].label)
+    }
+
+    // Gerät kennt für den Ort eine veraltete Regel (hier: Wien im Sommer mit +1 statt +2 gemeldet): der gelieferte Versatz gilt
+    @Test
+    fun weatherHoursWithOutdatedZoneData() {
+        val body = """
+            {"timezone":"Europe/Vienna","utc_offset_seconds":3600,
+             "current":{"temperature_2m":5,"weather_code":3,"is_day":1},
+             "daily":{"time":["2026-07-01"],"weather_code":[3],"temperature_2m_max":[9],"temperature_2m_min":[1]},
+             "hourly":{"time":["2026-07-01T12:00"],"temperature_2m":[4],"weather_code":[3]}}
+        """.trimIndent()
+        val noonUtc = 1782907200000L   // 2026-07-01 12:00 UTC
+        assertEquals(noonUtc - 3_600_000L, WeatherRepository.parse(body, noonUtc, "test").allHours[0].time)
+    }
+
+    @Test fun kodiOnAnotherDevice() {
+        val own = setOf("127.0.0.1", "192.168.1.20")
+        assertEquals(true, Kodi.isOtherDevice("192.168.1.5", own))
+        assertEquals(false, Kodi.isOtherDevice("192.168.1.20", own))
+        assertEquals(false, Kodi.isOtherDevice("127.0.0.1", own))
+        assertEquals(false, Kodi.isOtherDevice("localhost", own))
+        assertEquals(false, Kodi.isOtherDevice("192.168.1.5", emptySet()))   // eigene Adresse unbekannt
+    }
+
+    @Test fun newestBackupFirst() {
+        val dir = java.nio.file.Files.createTempDirectory("gimbo").toFile()
+        fun file(name: String, age: Long) = java.io.File(dir, name).apply { writeText("{}"); setLastModified(1_700_000_000_000L - age) }
+        val old = file("Gimbo-Launcher-Sicherung.json", 60_000)
+        val new = file("Gimbo-Launcher-Sicherung (1).json", 0)
+        file("anderes.json", 0)
+        assertEquals(listOf(new, old), Backup.newestBackup(dir.listFiles()!!.toList() + old))
+        dir.deleteRecursively()
+    }
+
+    // Reykjavík im Juni: Aufgang 02:55, Untergang 00:03
+    @Test fun sunsetAfterMidnight() {
+        val rise = 2 * 60 + 55
+        fun day(now: Int) = dev.hiarni.gimbo.launcher.ui.sunSpan(rise, 3, now).let { (set, n) -> n in rise..set }
+        assertEquals(true, day(12 * 60))
+        assertEquals(true, day(2))
+        assertEquals(false, day(60))
+        assertEquals(720 to 600, dev.hiarni.gimbo.launcher.ui.sunSpan(420, 720, 600))
     }
 
     // Plex-Konto nur abmelden, wenn plex.tv sicher sagt, dass der Zugang weg ist

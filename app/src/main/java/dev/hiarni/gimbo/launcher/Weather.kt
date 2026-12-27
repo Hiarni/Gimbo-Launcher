@@ -186,13 +186,14 @@ object WeatherRepository {
         return runCatching { parse(json, time, id) }.getOrNull()
     }
 
-    suspend fun fetch(context: Context, place: WeatherPlace, fahrenheit: Boolean): Weather? = withContext(Dispatchers.IO) {
+    // wanted: Ort oder Einheit wurden während des Abrufs umgestellt, dann nicht über den neueren Stand speichern
+    suspend fun fetch(context: Context, place: WeatherPlace, fahrenheit: Boolean, wanted: (String) -> Boolean = { true }): Weather? = withContext(Dispatchers.IO) {
         runCatching {
             val body = get(url(place, fahrenheit)) ?: return@runCatching null
             val now = System.currentTimeMillis()
             val id = idOf(place, fahrenheit)
             val weather = parse(body, now, id)
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            if (wanted(id)) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY_JSON, body)
                 .putLong(KEY_TIME, now)
                 .putString(KEY_ID, id)
@@ -274,6 +275,8 @@ object WeatherRepository {
         // jede Stunde danach um eine Stunde falsch. Unbekannte Zone (Java liefert dann GMT): UTC minus Versatz.
         val placeZone = root.optString("timezone").takeIf { it.contains('/') }
             ?.let { java.util.TimeZone.getTimeZone(it) }?.takeIf { it.id != "GMT" }
+            // Veraltete Zeitzonen-Daten auf altem Fire OS: dem mitgelieferten Versatz glauben
+            ?.takeIf { !hasOffset || it.getOffset(time).toLong() == offsetMs }
         val hourFormat = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US)
             .apply { timeZone = placeZone ?: java.util.TimeZone.getTimeZone("UTC") }
         val hourShiftMs = if (placeZone != null) 0L else offsetMs
