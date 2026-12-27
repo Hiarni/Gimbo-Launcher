@@ -167,7 +167,7 @@ Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel, das Zahnrad 
 | Home öffnet weiter die Amazon-Startseite, auch nach einem Fire-OS-Update | Einrichtung erneut starten; was fehlt, zeigt *Zahnrad › System › Einrichtung prüfen*. |
 | Einrichtung oder Home-Brücke findet den Stick nicht | Im Router erlauben, dass WLAN-Geräte untereinander kommunizieren (FRITZ!Box: *WLAN › Sicherheit*). |
 | Update schlägt mit „anderer Schlüssel“ fehl (sehr alte Version) | In Gimbo *Zahnrad › System › Einstellungen sichern*, dann Einrichtung erneut starten; Gimbo holt die Sicherung zurück. |
-| Home-Brücke neu koppeln | *Einrichtung prüfen › Home-Brücke* (OK vergisst die Kopplung), dann in der Brücke *Home an den Stick schicken*. |
+| Home-Brücke neu koppeln, auch nach einer Neuinstallation von Gimbo | *Einrichtung prüfen › Home-Brücke* (OK vergisst die Kopplung), dann in der Brücke *Home an den Stick schicken*. |
 | Fire-TV-Fernbedienung schaltet den Android-TV-Fernseher nicht ein | Viele Fernseher schalten im Standby Bluetooth ab: Fernbedienung des Fernsehers oder HDMI-CEC nutzen. |
 
 </details>

@@ -15,8 +15,8 @@ android {
         applicationId = "dev.hiarni.gimbo.setup"
         minSdk = 24
         targetSdk = 35
-        versionCode = 11
-        versionName = "1.10"
+        versionCode = 12
+        versionName = "1.11"
     }
 
     // Signatur: Schlüssel liegt nicht im Repo (lokal ~/.gradle/gradle.properties, bei GitHub als Secret).

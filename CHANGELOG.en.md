@@ -12,6 +12,53 @@
 
 </div>
 
+## 2.4.1
+
+- “Go to the first tile after Home” only jumps after the Home button; going back from an app keeps the focus where it was
+- Home bridge: a reinstalled stick is only taken over via “Send Home to the stick”, never by itself
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-en-32.svg" alt="32 bug fixes – Show list"></picture></summary>
+
+<br>
+
+| Area | What is better now |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | The switch between Continue watching and Recently added can be reached again after a restart |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | Titles from Kodi on another device play there instead of opening the app here |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | A waiting Kodi title no longer starts after you pick something else |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | An expired sign-in is also reported when only Recently added is on |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | Recently added refills from the other server right after signing out |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | A sign-in that finishes late no longer closes another open menu |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | New Quick Connect code: a message instead of the password form when the server is down |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | Recently used shows the new banner right after an app update |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | Focus stays on its card when Recently added appears or goes away |
+| <picture><img src="https://img.shields.io/badge/Continue_watching-14B8A6?style=flat-square" alt="Continue watching"></picture> | After starting a title from the Home overlay, focus returns to it, also with the switch layout |
+| <picture><img src="https://img.shields.io/badge/Weather-3B82F6?style=flat-square" alt="Weather"></picture> | Snow is no longer announced as rain |
+| <picture><img src="https://img.shields.io/badge/Weather-3B82F6?style=flat-square" alt="Weather"></picture> | Weather loads as soon as the network is back, and quick changes no longer mix up the cache |
+| <picture><img src="https://img.shields.io/badge/Weather-3B82F6?style=flat-square" alt="Weather"></picture> | Hourly values are right on devices with outdated time zones |
+| <picture><img src="https://img.shields.io/badge/Weather-3B82F6?style=flat-square" alt="Weather"></picture> | Long words no longer break in the middle in narrow columns (e.g. French, Dutch) |
+| <picture><img src="https://img.shields.io/badge/Background-D946EF?style=flat-square" alt="Background"></picture> | The sky stays bright on Nordic summer evenings, is right after standby and shows no old weather |
+| <picture><img src="https://img.shields.io/badge/Background-D946EF?style=flat-square" alt="Background"></picture> | Short winter days in the far north: evenings are dark again |
+| <picture><img src="https://img.shields.io/badge/Clock-14B8A6?style=flat-square" alt="Clock"></picture> | The sun arc clock is right when the sun sets after midnight |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | App updates shows a failed check instead of “All up to date” |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | A cancelled switch to the GitHub version stays in the list and can be retried |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | The button for a known update stays during a check |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | The update page no longer pops up by itself after you go back during a check |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | “Install now” also works during a check |
+| <picture><img src="https://img.shields.io/badge/Settings-F59E0B?style=flat-square" alt="Settings"></picture> | Restore always uses the newest backup |
+| <picture><img src="https://img.shields.io/badge/Settings-F59E0B?style=flat-square" alt="Settings"></picture> | Setup names the missing restart instead of “All set up” |
+| <picture><img src="https://img.shields.io/badge/Settings-F59E0B?style=flat-square" alt="Settings"></picture> | Focus stays in place after “forget bridge” and “allow pictures” |
+| <picture><img src="https://img.shields.io/badge/Tiles-8B5CF6?style=flat-square" alt="Tiles"></picture> | A tile no longer stays shrunk when focus moves while OK is held |
+| <picture><img src="https://img.shields.io/badge/Home_bridge-8B5CF6?style=flat-square" alt="Home bridge"></picture> | The TV's home screen no longer appears late over an open app |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Press Back twice to cancel when the TV stops responding; broken steps turn red |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Own message for the GitHub limit, a damaged ADB key repairs itself |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Cancel disconnects the TV right away, even during detection |
+| <picture><img src="https://img.shields.io/badge/Phone_app-EC4899?style=flat-square" alt="Phone app"></picture> | Includes the certificates for GitHub that Android 7.0 lacks |
+| <picture><img src="https://img.shields.io/badge/Setup-F59E0B?style=flat-square" alt="Setup"></picture> | The old version is only removed after a confirmed backup; a newer installed version is no longer an error |
+
+</details>
+
 ## 2.4.0
 
 - Full speed right after an update: on Android 7 to 11 (Fire OS 6 to 8) Gimbo has itself fully compiled once in the background

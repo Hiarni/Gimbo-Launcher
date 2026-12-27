@@ -12,6 +12,53 @@
 
 </div>
 
+## 2.4.1
+
+- „Nach Home zur ersten Kachel“ springt nur noch nach der Home-Taste; beim Zurück aus einer App bleibt der Fokus, wo er war
+- Home-Brücke: Ein neu installierter Stick wird nur noch über „Home an den Stick schicken“ übernommen, nie von selbst
+
+<details>
+<summary><picture><img align="absmiddle" src="https://cdn.jsdelivr.net/gh/Hiarni/Gimbo-Launcher@main/docs/badges/fix-de-32.svg" alt="32 Fehlerbehebungen – Liste anzeigen"></picture></summary>
+
+<br>
+
+| Bereich | Was jetzt besser ist |
+|:--|:--|
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Umschalter zwischen Weiterschauen und Neu hinzugefügt ist nach einem Neustart wieder erreichbar |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Titel aus einem Kodi auf einem anderen Gerät laufen dort, statt hier die App zu starten |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Ein wartender Kodi-Titel startet nicht mehr hinter einer neuen Auswahl her |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Abgelaufene Anmeldung wird auch gemeldet, wenn nur Neu hinzugefügt eingeschaltet ist |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Neu hinzugefügt füllt sich nach dem Abmelden gleich vom anderen Server |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Eine spät fertige Anmeldung schließt kein anderes offenes Menü mehr |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Neuer Quick-Connect-Code: bei nicht erreichbarem Server eine Meldung statt der Passwort-Eingabe |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Zuletzt genutzt zeigt nach einem App-Update gleich das neue Banner |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Fokus bleibt auf seiner Karte, wenn Neu hinzugefügt dazukommt oder wegfällt |
+| <picture><img src="https://img.shields.io/badge/Weiterschauen-14B8A6?style=flat-square" alt="Weiterschauen"></picture> | Nach einem Start aus der Home-Einblendung steht der Fokus wieder auf dem Titel, auch beim Umschalter |
+| <picture><img src="https://img.shields.io/badge/Wetter-3B82F6?style=flat-square" alt="Wetter"></picture> | Schnee wird nicht mehr als Regen angekündigt |
+| <picture><img src="https://img.shields.io/badge/Wetter-3B82F6?style=flat-square" alt="Wetter"></picture> | Wetter lädt sofort, wenn das Netz zurück ist, und schnelles Umstellen bringt den Speicher nicht durcheinander |
+| <picture><img src="https://img.shields.io/badge/Wetter-3B82F6?style=flat-square" alt="Wetter"></picture> | Stundenwerte stimmen auch auf Geräten mit veralteten Zeitzonen |
+| <picture><img src="https://img.shields.io/badge/Wetter-3B82F6?style=flat-square" alt="Wetter"></picture> | Lange Wörter brechen in schmalen Spalten nicht mehr mittendrin um (z. B. Französisch, Niederländisch) |
+| <picture><img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"></picture> | Himmel bleibt im nordischen Sommer abends hell, passt nach dem Standby sofort und zeigt kein altes Wetter |
+| <picture><img src="https://img.shields.io/badge/Hintergrund-D946EF?style=flat-square" alt="Hintergrund"></picture> | Kurze Wintertage im hohen Norden: abends ist wieder Nacht |
+| <picture><img src="https://img.shields.io/badge/Uhr-14B8A6?style=flat-square" alt="Uhr"></picture> | Sonnenbogen-Uhr stimmt auch bei Untergang nach Mitternacht |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | App-Updates zeigt einen Fehler bei der Suche statt „Alles aktuell“ |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Abgebrochener Wechsel zur GitHub-Version bleibt in der Liste und lässt sich wiederholen |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Knopf für ein bekanntes Update bleibt während der Suche stehen |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | Update-Seite springt nicht mehr von selbst auf, wenn du während der Suche zurückgehst |
+| <picture><img src="https://img.shields.io/badge/Updates-3B82F6?style=flat-square" alt="Updates"></picture> | „Jetzt installieren“ wirkt auch während einer Suche |
+| <picture><img src="https://img.shields.io/badge/Einstellungen-F59E0B?style=flat-square" alt="Einstellungen"></picture> | Wiederherstellen nimmt immer die neueste Sicherung |
+| <picture><img src="https://img.shields.io/badge/Einstellungen-F59E0B?style=flat-square" alt="Einstellungen"></picture> | Einrichtung nennt den fehlenden Neustart statt „Alles eingerichtet“ |
+| <picture><img src="https://img.shields.io/badge/Einstellungen-F59E0B?style=flat-square" alt="Einstellungen"></picture> | Fokus bleibt nach „Brücke vergessen“ und „Bilder erlauben“ an seiner Stelle |
+| <picture><img src="https://img.shields.io/badge/Kacheln-8B5CF6?style=flat-square" alt="Kacheln"></picture> | Kachel bleibt nicht mehr verkleinert, wenn der Fokus bei gedrücktem OK weiterwandert |
+| <picture><img src="https://img.shields.io/badge/Home--Br%C3%BCcke-8B5CF6?style=flat-square" alt="Home-Brücke"></picture> | Startseite des Fernsehers kommt nicht mehr verspätet über eine geöffnete App |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Zweimal Zurück bricht ab, wenn der Fernseher nicht mehr antwortet; abgerissene Schritte sind rot |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Eigener Hinweis beim GitHub-Limit, beschädigter ADB-Schlüssel repariert sich selbst |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Abbrechen trennt den Fernseher auch während der Erkennung sofort |
+| <picture><img src="https://img.shields.io/badge/Handy--App-EC4899?style=flat-square" alt="Handy-App"></picture> | Bringt die auf Android 7.0 fehlenden Zertifikate für GitHub mit |
+| <picture><img src="https://img.shields.io/badge/Einrichtung-F59E0B?style=flat-square" alt="Einrichtung"></picture> | Alte Version wird nur nach klar bestätigter Sicherung entfernt; eine schon neuere Version ist kein Fehler mehr |
+
+</details>
+
 ## 2.4.0
 
 - Nach einem Update gleich mit vollem Tempo: Gimbo lässt sich auf Android 7 bis 11 (Fire OS 6 bis 8) einmal im Hintergrund vollständig vorübersetzen

@@ -166,7 +166,7 @@ Controls: **☰** or **long OK** opens a tile's menu, the gear the settings, the
 | Home still opens the Amazon home screen, also after a Fire OS update | Run the setup again; *Gear › System › Check setup* shows what is missing. |
 | Setup or Home bridge can't find the stick | Allow Wi-Fi devices to talk to each other in the router (FRITZ!Box: *Wi-Fi › Security*). |
 | Update fails with "different key" (very old version) | In Gimbo *Gear › System › Back up settings*, then run the setup again; Gimbo restores the backup. |
-| Pair the Home bridge again | *Check setup › Home bridge* (OK forgets the pairing), then *Send Home to the stick* in the bridge. |
+| Pair the Home bridge again, also after reinstalling Gimbo | *Check setup › Home bridge* (OK forgets the pairing), then *Send Home to the stick* in the bridge. |
 | The Fire TV remote can't turn on the Android TV television | Many TVs turn off Bluetooth in standby: use the TV's remote or HDMI-CEC. |
 
 </details>
