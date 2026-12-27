@@ -168,6 +168,10 @@ object AppUpdates {
 
     fun lastChecked(context: Context): Long = prefs(context).getLong(KEY_CHECKED, 0L)
 
+    // Ein Fehler der letzten Suche geht vor: „Alles aktuell“ stammt dann nur von früher
+    internal fun checkText(error: String?, last: Long, open: Int): String? =
+        error ?: if (open == 0 && last > 0) tr("Alles aktuell", "All up to date") else null
+
     // Einmal am Tag; nach einem Fehlschlag 20 Minuten Pause, nach einem GitHub-Limit bis zu dessen Ende
     fun dueForCheck(context: Context): Boolean {
         if (busy) return false

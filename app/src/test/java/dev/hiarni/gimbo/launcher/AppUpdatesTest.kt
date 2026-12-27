@@ -32,6 +32,14 @@ class AppUpdatesTest {
         assertTrue(AppUpdates.isNewer("12.1", k.version("v12.2")))
     }
 
+    // Nach einer geglückten Suche schlägt die nächste fehl: der Fehler muss zu sehen sein, nicht „Alles aktuell“
+    @Test fun checkErrorBeforeUpToDate() {
+        assertEquals("Fehler", AppUpdates.checkText("Fehler", last = 1L, open = 0))
+        assertEquals(tr("Alles aktuell", "All up to date"), AppUpdates.checkText(null, last = 1L, open = 0))
+        assertNull(AppUpdates.checkText(null, last = 0L, open = 0))
+        assertNull(AppUpdates.checkText(null, last = 1L, open = 2))
+    }
+
     @Test fun supportedNamesEachAppOnce() {
         assertEquals("SmartTube, Jellyfin, Ephyro, Wholphin, Moonlight", AppUpdates.supported)
     }

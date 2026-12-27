@@ -408,7 +408,8 @@ fun SetupSheet() {
     val ip = remember { dev.hiarni.gimbo.launcher.Setup.ipAddress() }
     SideSheet(
         title = tr("Einrichtung", "Setup"),
-        subtitle = if (done) tr("Alles eingerichtet ✓", "All set up ✓")
+        subtitle = if (done && dev.hiarni.gimbo.launcher.HomeWatchService.logBlind) tr("Gimbo einmal neu starten", "Restart Gimbo once")
+        else if (done) tr("Alles eingerichtet ✓", "All set up ✓")
         else tr("Einmalig nötig, damit die Home-Taste zu Gimbo führt", "Needed once so the Home button leads to Gimbo"),
         width = 620.dp,
     ) {
@@ -687,9 +688,7 @@ fun SettingsSheet(
                 when {
                     n > 0 -> trf("{0} verfügbar", "{0} available", n)
                     dev.hiarni.gimbo.launcher.AppUpdates.checking -> tr("Suche …", "Checking …")
-                    dev.hiarni.gimbo.launcher.AppUpdates.lastError != null -> dev.hiarni.gimbo.launcher.AppUpdates.lastError
-                    dev.hiarni.gimbo.launcher.AppUpdates.lastChecked(context) > 0 -> tr("Alles aktuell", "All up to date")
-                    else -> null
+                    else -> dev.hiarni.gimbo.launcher.AppUpdates.run { checkText(lastError, lastChecked(context), 0) }
                 }
             },
             onClick = onAppUpdates,
@@ -724,7 +723,7 @@ fun SettingsSheet(
 
 private fun updateStatus(state: UpdateState): String = when (state) {
     UpdateState.Idle -> tr("Jetzt suchen", "Check now")
-    UpdateState.Checking -> tr("Suche …", "Checking …")
+    is UpdateState.Checking -> tr("Suche …", "Checking …")
     UpdateState.UpToDate -> tr("Aktuell", "Up to date")
     is UpdateState.Available -> trf("{0} verfügbar", "{0} available", state.info.version)
     is UpdateState.Downloading -> trf("Lädt … {0} %", "Downloading … {0}%", (state.progress * 100).roundToInt())
@@ -755,7 +754,12 @@ fun UpdateSheet(onInstall: () -> Unit, onLater: () -> Unit) {
                 Hint(state.message)
                 SheetRow(tr("Erneut versuchen", "Try again"), autoFocus = true, onClick = onInstall)
             }
-            else -> if (info != null) SheetRow(tr("Jetzt installieren", "Install now"), autoFocus = true, onClick = onInstall)
+            else -> if (info != null) SheetRow(
+                tr("Jetzt installieren", "Install now"),
+                value = if (state is UpdateState.Checking) updateStatus(state) else null,
+                autoFocus = true,
+                onClick = onInstall,
+            )
         }
         SheetRow(tr("Später", "Later"), onClick = onLater)
         Spacer(Modifier.height(12.dp))
@@ -1484,7 +1488,7 @@ fun AppUpdatesSheet(config: LauncherConfig, onChange: (LauncherConfig) -> Unit) 
         SheetSection(tr("Suche", "Check"))
         SheetRow(
             if (checking) tr("Suche …", "Checking …") else tr("Jetzt suchen", "Check now"),
-            value = if (updates.isEmpty() && !checking && last > 0) tr("Alles aktuell", "All up to date") else dev.hiarni.gimbo.launcher.AppUpdates.lastError,
+            value = if (checking) null else dev.hiarni.gimbo.launcher.AppUpdates.run { checkText(lastError, last, updates.size) },
             autoFocus = updates.isEmpty() && switches.isEmpty(),
         ) {
             if (!checking) scope.launch { dev.hiarni.gimbo.launcher.AppUpdates.check(context) }

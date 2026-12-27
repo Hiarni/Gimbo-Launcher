@@ -24,7 +24,8 @@ data class UpdateInfo(val version: String, val url: String, val size: Long, val 
 
 sealed interface UpdateState {
     data object Idle : UpdateState
-    data object Checking : UpdateState
+    // info: schon bekanntes Update, damit sein Knopf während der Suche stehen bleibt
+    data class Checking(val info: UpdateInfo?) : UpdateState
     data object UpToDate : UpdateState
     data class Available(val info: UpdateInfo) : UpdateState
     data class Downloading(val info: UpdateInfo, val progress: Float) : UpdateState
@@ -54,6 +55,7 @@ object Updater {
 
     val available: UpdateInfo?
         get() = when (val s = state) {
+            is UpdateState.Checking -> s.info
             is UpdateState.Available -> s.info
             is UpdateState.Downloading -> s.info
             is UpdateState.Installing -> s.info
@@ -110,7 +112,7 @@ object Updater {
                 ?: UpdateState.Failed(tr("GitHub-Limit erreicht, später erneut versuchen", "GitHub limit reached, try again later"), null)
             return previous
         }
-        state = UpdateState.Checking
+        state = UpdateState.Checking(previous)
         val result = withContext(Dispatchers.IO) { runCatching { fetchLatest() } }
         val info = result.getOrNull()
         if (result.isFailure) {
@@ -151,7 +153,7 @@ object Updater {
 
     private suspend fun installNow(context: Context) {
         val info = available ?: return
-        if (state is UpdateState.Downloading || state is UpdateState.Installing) return
+        if (busy) return
         state = UpdateState.Downloading(info, 0f)
         val app = context.applicationContext
         val file = withContext(Dispatchers.IO) { runCatching { download(app, info) }.getOrNull() }
