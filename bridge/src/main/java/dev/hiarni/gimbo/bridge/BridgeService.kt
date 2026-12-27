@@ -95,7 +95,8 @@ class BridgeService : AccessibilityService() {
             } else {
                 lastHome = now
                 // Antwortet der Stick nicht (aus, WLAN weg, Gimbo ohne Home-Taste): doch die Startseite des Fernsehers
-                Bridge.sendHome(this) { ok -> if (!ok) main.post { performGlobalAction(GLOBAL_ACTION_HOME) } }
+                // (nur, wenn er noch zu sehen ist: inzwischen kann eine App offen sein)
+                Bridge.sendHome(this) { ok -> if (!ok) main.post { if (forwarding()) performGlobalAction(GLOBAL_ACTION_HOME) } }
             }
         }
         return true
