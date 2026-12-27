@@ -38,6 +38,7 @@ jobs:
           cache-provider: basic # MIT-Cache, ohne den proprietären Teil von v6
 
       - name: Screenshots prüfen
+        id: vergleich
         run: ./gradlew :app:verifyPaparazziDebug --no-daemon
 
       - name: Zusammenfassung
@@ -51,6 +52,8 @@ jobs:
               sed 's/^/- /' "$f"; echo
               echo "Bilder und Differenzbilder (rot = gezählt) im Artefakt **screenshots**."
               echo "Gewollte Änderung: \`./gradlew :app:recordPaparazziDebug\` und die geänderten Bilder in docs/ committen."
+            elif [ "${{ steps.vergleich.outcome }}" != success ]; then
+              echo "Vergleich nicht gelaufen, siehe Protokoll."
             else
               echo "Alle README-Screenshots stimmen mit docs/ überein."
             fi
