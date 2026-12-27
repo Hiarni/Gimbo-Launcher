@@ -73,16 +73,21 @@ class ParserTest {
         assertEquals(false, Kodi.isOtherDevice("192.168.1.20", own))
         assertEquals(false, Kodi.isOtherDevice("127.0.0.1", own))
         assertEquals(false, Kodi.isOtherDevice("localhost", own))
-        assertEquals(false, Kodi.isOtherDevice("192.168.1.5", emptySet()))   // eigene Adresse unbekannt
+        // Nach dem Standby noch kein WLAN: nur die eigene Schleife ist da, Kodi liegt vielleicht hier
+        assertEquals(false, Kodi.isOtherDevice("192.168.1.20", setOf("127.0.0.1", "::1", "fe80::1%wlan0")))
+        assertEquals(false, Kodi.isOtherDevice("192.168.1.5", emptySet()))
     }
 
     @Test fun newestBackupFirst() {
         val dir = java.nio.file.Files.createTempDirectory("gimbo").toFile()
-        fun file(name: String, age: Long) = java.io.File(dir, name).apply { writeText("{}"); setLastModified(1_700_000_000_000L - age) }
+        fun file(name: String, age: Long) = java.io.File(dir, name).apply { writeText(name); setLastModified(1_700_000_000_000L - age) }
         val old = file("Gimbo-Launcher-Sicherung.json", 60_000)
         val new = file("Gimbo-Launcher-Sicherung (1).json", 0)
         file("anderes.json", 0)
         assertEquals(listOf(new, old), Backup.newestBackup(dir.listFiles()!!.toList() + old))
+        assertEquals(new.name, Backup.readNewest(old))
+        new.delete()
+        assertEquals(old.name, Backup.readNewest(old))
         dir.deleteRecursively()
     }
 

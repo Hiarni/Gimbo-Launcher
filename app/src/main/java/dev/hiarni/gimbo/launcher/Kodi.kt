@@ -213,14 +213,16 @@ object Kodi {
 
     private fun ownAddresses(): Set<String> = runCatching {
         java.net.NetworkInterface.getNetworkInterfaces().toList()
-            .flatMap { it.inetAddresses.toList() }.mapNotNull { it.hostAddress }.toSet()
+            .flatMap { it.inetAddresses.toList() }.mapNotNull { it.hostAddress }.toSet()   // auch 127.0.0.1
     }.getOrDefault(emptySet())
 
     private val IPV4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
 
-    // Nur bei einer IP-Adresse sicher zu sagen; Namen gelten wie bisher als dieses Gerät
-    internal fun isOtherDevice(host: String, own: Set<String>): Boolean =
-        IPV4.matches(host) && !host.startsWith("127.") && own.isNotEmpty() && host !in own
+    // Nur bei einer IP-Adresse sicher zu sagen; Namen gelten wie bisher als dieses Gerät, ebenso alles, solange das Netz noch fehlt
+    internal fun isOtherDevice(host: String, own: Set<String>): Boolean {
+        val lan = own.filter { IPV4.matches(it) && !it.startsWith("127.") }
+        return IPV4.matches(host) && !host.startsWith("127.") && lan.isNotEmpty() && host !in lan
+    }
 
     private fun rpc(account: KodiAccount, method: String, params: JSONObject): Pair<Int, JSONObject?> = runCatching {
         val c = (URL("${account.base}/jsonrpc").openConnection() as HttpURLConnection).apply {
