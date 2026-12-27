@@ -220,6 +220,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        SpeedCompile.runIfDue(this)
+        SpeedCompile.restartWhenUnseen(this)
+    }
+
     override fun onDestroy() {
         runCatching { unregisterReceiver(packageReceiver) }
         runCatching { connectivity().unregisterNetworkCallback(networkCallback) }

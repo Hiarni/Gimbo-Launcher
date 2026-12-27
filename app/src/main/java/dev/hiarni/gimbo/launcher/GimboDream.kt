@@ -62,6 +62,7 @@ class GimboDream : DreamService() {
 
     override fun onDreamingStarted() {
         super.onDreamingStarted()
+        active = true
         owner.set(Lifecycle.State.RESUMED)
     }
 
@@ -71,6 +72,7 @@ class GimboDream : DreamService() {
     }
 
     override fun onDetachedFromWindow() {
+        active = false
         owner.set(Lifecycle.State.DESTROYED)
         super.onDetachedFromWindow()
     }
@@ -95,5 +97,8 @@ class GimboDream : DreamService() {
     companion object {
         const val COMPONENT = "dev.hiarni.gimbo.launcher/.GimboDream"
         private val ACCENT = Color(0xFF3D6FE8)
+
+        @Volatile var active = false
+            private set
     }
 }

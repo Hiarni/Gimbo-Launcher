@@ -63,7 +63,7 @@ class HomeWatchService : Service() {
             // Einrichtungshinweis zeigen lassen, statt die sichtbare Startseite zu beenden
             val wouldVanish = Build.VERSION.SDK_INT >= 29 && MainActivity.visible && !HomeOverlay.canShow(this)
             if (!wouldVanish && restartAllowed()) {
-                restartProcess()
+                restart(this, "Prozess ohne Log-Gruppe")
                 return START_NOT_STICKY
             }
             logBlind = true
@@ -114,20 +114,6 @@ class HomeWatchService : Service() {
         if (count >= 2) return false
         prefs.edit().putLong("watch_restart_boot", boot).putInt("watch_restart_count", count + 1).commit()
         return true
-    }
-
-    private fun restartProcess() {
-        val flags = if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
-        val reopen = MainActivity.visible
-        val pending = PendingIntent.getBroadcast(
-            this, 0,
-            Intent(this, RestartReceiver::class.java).setAction(ACTION_RESTART).putExtra(EXTRA_REOPEN, reopen),
-            flags or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val alarm = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        alarm.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 1_500, pending)
-        Log.i(TAG, "Prozess ohne Log-Gruppe – Neustart")
-        android.os.Process.killProcess(android.os.Process.myPid())
     }
 
     private fun watchLoop() {
@@ -306,6 +292,22 @@ class HomeWatchService : Service() {
             }
         }
 
+        fun restart(context: Context, reason: String) {
+            val flags = if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0
+            val pending = PendingIntent.getBroadcast(
+                context, 0,
+                Intent(context, RestartReceiver::class.java).setAction(ACTION_RESTART).putExtra(EXTRA_REOPEN, MainActivity.visible),
+                flags or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            alarm.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 1_500, pending)
+            Log.i(TAG, "$reason – Neustart")
+            android.os.Process.killProcess(android.os.Process.myPid())
+        }
+
+        fun otherAppInFront(context: Context): Boolean =
+            topPackage(context).let { it != null && it != AMAZON_LAUNCHER && it != context.packageName }
+
         private val mainHandler = Handler(Looper.getMainLooper())
         private var deferredContext: Context? = null
         // Ist Gimbo schon vorne (z. B. von Hand geöffnet), kein zweiter Start: der würde offene Menüs schließen
@@ -429,6 +431,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         HomeWatchService.start(context)
+        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) SpeedCompile.runIfDue(context)
         val prefs = context.getSharedPreferences("gimbo", Context.MODE_PRIVATE)
         // Nur direkt nach einem Update aus dem Launcher (sonst holte ein späteres ADB-Update ihn über eine laufende App)
         val fresh = System.currentTimeMillis() - prefs.getLong(Updater.KEY_REOPEN_AT, 0L) < 10 * 60_000L
@@ -445,11 +448,13 @@ class BootReceiver : BroadcastReceiver() {
     }
 }
 
-// Neustart nach fehlender Log-Berechtigung
+// Neustart nach fehlender Log-Berechtigung oder nach dem Vorübersetzen
 class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != HomeWatchService.ACTION_RESTART) return
         HomeWatchService.start(context)
         if (intent.getBooleanExtra(HomeWatchService.EXTRA_REOPEN, false)) HomeWatchService.openLauncher(context)
+        // Home-Taste während des Neustarts gedrückt: niemand hat sie gesehen
+        else HomeWatchService.ensureFront(context, longArrayOf(500L, 3_000L))
     }
 }
