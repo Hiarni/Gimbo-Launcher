@@ -326,7 +326,14 @@ fun AmbientSheet(
                     dev.hiarni.gimbo.launcher.PhotoSource.Geraet -> if (imagesOk) {
                         Hint(tr("Bilder vom Fire TV (z. B. per USB oder „Send Files to TV“ kopiert)", "Pictures on the Fire TV (e.g. copied via USB or Send Files to TV)"))
                     } else {
-                        SheetRow(tr("Zugriff auf Bilder erlauben", "Allow access to pictures")) { onRequestImages { imagesOk = it } }
+                        val focus = androidx.compose.ui.platform.LocalFocusManager.current
+                        SheetRow(tr("Zugriff auf Bilder erlauben", "Allow access to pictures")) {
+                            onRequestImages {
+                                // Erlaubt: die Zeile wird zum Hinweis, der Fokus geht vorher auf die nächste
+                                if (it) focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)
+                                imagesOk = it
+                            }
+                        }
                     }
                 }
                 SheetSection(tr("Wechsel", "Change every"))
@@ -444,8 +451,11 @@ fun SetupSheet() {
         }
         // Gekoppelte Home-Brücke (Fernseher, siehe README): vergessen, damit sich eine neu installierte Brücke koppeln kann
         var paired by remember { mutableStateOf(dev.hiarni.gimbo.launcher.RemoteHome.paired(context)) }
+        val focus = androidx.compose.ui.platform.LocalFocusManager.current
         if (paired) SheetRow(tr("Home-Brücke", "Home bridge"), value = tr("Gekoppelt · OK: vergessen", "Paired · OK: forget"), focusKey = "setup-bridge") {
             dev.hiarni.gimbo.launcher.RemoteHome.forget(context)
+            // Die Zeile verschwindet: vorher auf die Nachbarzeile, sonst springt der Fokus an den Seitenanfang
+            focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Up)
             paired = false
         }
         // Dieselbe Brücke schickt ihren Schlüssel nur noch auf Wunsch (sonst könnte ihn sich ein Gerät mit der Kennung des Sticks holen)
@@ -1443,7 +1453,6 @@ private fun appUpdateValue(state: dev.hiarni.gimbo.launcher.AppUpdateState, u: d
     is dev.hiarni.gimbo.launcher.AppUpdateState.Downloading -> trf("Lädt … {0} %", "Downloading … {0}%", (state.progress * 100).roundToInt())
     dev.hiarni.gimbo.launcher.AppUpdateState.Removing -> tr("Alte Version wird entfernt …", "Removing the old version …")
     dev.hiarni.gimbo.launcher.AppUpdateState.Installing -> tr("Wird installiert …", "Installing …")
-    dev.hiarni.gimbo.launcher.AppUpdateState.Done -> tr("Installiert", "Installed")
     is dev.hiarni.gimbo.launcher.AppUpdateState.Failed -> state.message
     dev.hiarni.gimbo.launcher.AppUpdateState.Idle -> u.change
 }

@@ -115,9 +115,32 @@ fun ShelfStack(
     layout: dev.hiarni.gimbo.launcher.LatestLayout = dev.hiarni.gimbo.launcher.LatestLayout.Daneben,
     posters: Boolean = true,
     panel: Int = 0,
+    // Umschalter: gezeigte Reihe (0 die erste, 1 „Neu hinzugefügt“)
+    tab: Int = 0,
+    onTab: (Int) -> Unit = {},
 ) {
     val scroll = rememberScrollState()
     var hasFocus by remember { mutableStateOf(false) }
+    val lastKey = remember { arrayOfNulls<String>(1) }
+    val shape = if (companion == null) null else layout
+    // Zählt die Umbauten; [1]: bei welchem der Fokus die Reihen zuletzt verlassen hat
+    val builds = remember { intArrayOf(0, 0) }
+    remember(shape) { builds[0]++ }
+    // „Neu hinzugefügt“ kommt dazu oder fällt weg: die erste Reihe wird dabei neu aufgebaut, der Fokus soll auf seiner Karte bleiben
+    LaunchedEffect(shape) {
+        val key = lastKey[0] ?: return@LaunchedEffect
+        // Schon vor dem Umbau verlassen (Hoch, Home): der Fokus steht gewollt auf einer Kachel
+        if (!hasFocus && builds[1] != builds[0]) return@LaunchedEffect
+        val row = (rows + listOfNotNull(companion)).firstOrNull { r -> r.items.any { it.key == key } }
+        androidx.compose.runtime.withFrameNanos { }
+        if (row != null) {
+            runCatching { stateFor(row.source).alignTo(row.items.indexOfFirst { it.key == key }) }
+            androidx.compose.runtime.withFrameNanos { }
+            if (runCatching { requesterFor(key).requestFocus() }.isSuccess) return@LaunchedEffect
+        }
+        rows.firstOrNull()?.let { runCatching { firstRequesterFor(it.source).requestFocus() } }
+    }
+    val cardFocused: (MediaItem) -> Unit = { lastKey[0] = it.key; onFocused(it) }
     LaunchedEffect(hasFocus, scrollable) {
         if (!hasFocus && scroll.value != 0) scroll.animateScrollTo(0)
     }
@@ -131,7 +154,10 @@ fun ShelfStack(
                     Brush.verticalGradient(0f to Color.Transparent, 0.12f to Palette.Base.copy(alpha = panelAlpha), 1f to Palette.Base.copy(alpha = panelAlpha)),
                 ) else Modifier,
             )
-            .onFocusChanged { hasFocus = it.hasFocus }
+            .onFocusChanged {
+                if (!it.hasFocus && hasFocus) builds[1] = builds[0]
+                hasFocus = it.hasFocus
+            }
             .then(if (scrollable) Modifier.fillMaxHeight().verticalScroll(scroll) else Modifier),
         verticalArrangement = Arrangement.spacedBy(if (scrollable) 6.dp else 0.dp),
     ) {
@@ -152,7 +178,7 @@ fun ShelfStack(
                             MediaShelf(
                                 row = row, first = true, focusEnabled = focusEnabled, listState = stateFor(row.source),
                                 firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
-                                onFocused = onFocused, onClick = onClick, modifier = Modifier.width(leftWidth),
+                                onFocused = cardFocused, onClick = onClick, modifier = Modifier.width(leftWidth),
                                 // Die gewählte Karte wächst um 10 % (~11 dp je Seite); der Abstand zur Linie bleibt trotzdem wie rechts
                                 startPad = leftPad, endPad = rightPad, passRight = true, groupFocus = pairFocus,
                             )
@@ -165,26 +191,22 @@ fun ShelfStack(
                             MediaShelf(
                                 row = companion, first = true, focusEnabled = focusEnabled, listState = stateFor(companion.source),
                                 firstRequester = firstRequesterFor(companion.source), requesterFor = requesterFor, onUp = onUp,
-                                onFocused = onFocused, onClick = onClick, modifier = Modifier.weight(1f),
+                                onFocused = cardFocused, onClick = onClick, modifier = Modifier.weight(1f),
                                 startPad = 30.dp, endPad = 64.dp, passLeft = true, poster = posters, groupFocus = pairFocus,
                             )
                         }
                     }
                 } else if (index == 0 && companion != null) {
                     // Umschalter: eine Reihe, oben zwischen beiden wechseln; die Überschriften bleiben bestehen, sonst ginge ihr Fokus verloren
-                    // Nach einem Neustart wieder die erste Reihe; baut sich nur die Oberfläche neu auf, die mit der gemerkten Karte
-                    var tab by remember {
-                        mutableStateOf(if (companion.items.any { it.key == dev.hiarni.gimbo.launcher.AppLauncher.lastFocusedItemId }) 1 else 0)
-                    }
                     val shown = if (tab == 0) row else companion
                     val tabRequesters = remember { listOf(FocusRequester(), FocusRequester()) }
                     Column(sized) {
-                        ShelfTabs(listOf(row.source.heading, companion.source.heading), tab, focusEnabled, onUp, tabRequesters) { tab = it }
+                        ShelfTabs(listOf(row.source.heading, companion.source.heading), tab, focusEnabled, onUp, tabRequesters, onTab)
                         key(shown.source) {
                             MediaShelf(
                                 row = shown, first = true, focusEnabled = focusEnabled, listState = stateFor(shown.source),
                                 firstRequester = firstRequesterFor(row.source), requesterFor = requesterFor, onUp = onUp,
-                                onFocused = onFocused, onClick = onClick,
+                                onFocused = cardFocused, onClick = onClick,
                                 poster = tab == 1 && posters,
                                 header = {},
                                 // Nach oben von jeder Karte aus zur gerade gezeigten Überschrift
@@ -201,7 +223,7 @@ fun ShelfStack(
                         firstRequester = firstRequesterFor(row.source),
                         requesterFor = requesterFor,
                         onUp = onUp,
-                        onFocused = onFocused,
+                        onFocused = cardFocused,
                         onClick = onClick,
                         modifier = sized,
                         poster = row.source == Source.Latest && posters,

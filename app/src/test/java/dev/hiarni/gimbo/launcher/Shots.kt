@@ -209,7 +209,6 @@ class Shots {
                 onConfigChange = {},
                 onLaunch = {},
                 onOpenFireTvSettings = {},
-                onOpenHomeSetup = {},
                 animateIntro = false,
                 rows = if (shelf || rowsShown) rowsList else emptyList(),
             )

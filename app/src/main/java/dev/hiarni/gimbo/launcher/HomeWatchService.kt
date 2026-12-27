@@ -219,7 +219,7 @@ class HomeWatchService : Service() {
         // Nach der Home-Taste übernimmt der Home-Ablauf (Einblendung, Start nach der 5-s-Sperre)
         if (now - lastHomeKey < 6_000L) return@Runnable
         lastTrigger = now
-        openLauncher(this)
+        openLauncher(this, home = false)
     }
     @Volatile private var lastStartLine = 0L
     @Volatile private var lastHomeKey = 0L
@@ -273,6 +273,7 @@ class HomeWatchService : Service() {
         private const val AID_LOG = 1007
         const val ACTION_RESTART = "dev.hiarni.gimbo.launcher.RESTART_WATCH"
         const val EXTRA_REOPEN = "reopen"
+        const val EXTRA_NOT_HOME = "not_home"
 
         @Volatile var allowAmazonUntil = 0L
 
@@ -311,7 +312,7 @@ class HomeWatchService : Service() {
         private val mainHandler = Handler(Looper.getMainLooper())
         private var deferredContext: Context? = null
         // Ist Gimbo schon vorne (z. B. von Hand geöffnet), kein zweiter Start: der würde offene Menüs schließen
-        private val deferredStart = Runnable { if (!MainActivity.visible) deferredContext?.let(::openLauncher) }
+        private val deferredStart = Runnable { if (!MainActivity.visible) deferredContext?.let { openLauncher(it) } }
 
         // Nach Home hält Fire OS jeden App-Wechsel aus dem Hintergrund 5 s zurück (auch per ADB oder Wecker nicht zu umgehen).
         // Start erst nach der Sperre anmelden: eine Wahl in der Einblendung wird sonst vom wartenden Launcher-Start überholt.
@@ -375,7 +376,7 @@ class HomeWatchService : Service() {
                     // Meldet das System Gimbo als vorne, obwohl es nicht sichtbar ist, ist das veraltet: wie unbekannt
                     val top = topPackage(app)?.takeIf { it != app.packageName }
                     when {
-                        top == AMAZON_LAUNCHER || (top == null && unknownOpens) -> openLauncher(app)
+                        top == AMAZON_LAUNCHER || (top == null && unknownOpens) -> openLauncher(app, home = false)
                         top != null -> frontGen++   // eine App läuft: in Ruhe lassen
                     }
                 }, d)
@@ -394,14 +395,15 @@ class HomeWatchService : Service() {
         fun confirmLaunch(context: Context, since: Long, delayMs: Long) {
             val app = context.applicationContext
             mainHandler.postDelayed({
-                if (lastForeignStart < since && !MainActivity.visible) openLauncher(app)
+                if (lastForeignStart < since && !MainActivity.visible) openLauncher(app, home = false)
             }, delayMs)
         }
 
-        fun openLauncher(context: Context) {
+        // home = false: nicht wegen der Home-Taste (Zurück aus einer App, Aufwachen, Neustart); dann bleibt der Fokus, wo er war
+        fun openLauncher(context: Context, home: Boolean = true) {
             val intent = Intent(context, MainActivity::class.java).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED,
-            )
+            ).putExtra(EXTRA_NOT_HOME, !home)
             runCatching { context.startActivity(intent) }
         }
     }
@@ -437,7 +439,7 @@ class BootReceiver : BroadcastReceiver() {
         val fresh = System.currentTimeMillis() - prefs.getLong(Updater.KEY_REOPEN_AT, 0L) < 10 * 60_000L
         val updated = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED && prefs.getBoolean(Updater.KEY_REOPEN, false) && fresh
         if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) prefs.edit().remove(Updater.KEY_REOPEN).remove(Updater.KEY_REOPEN_AT).apply()
-        if (updated && !MainActivity.visible) HomeWatchService.openLauncher(context)
+        if (updated && !MainActivity.visible) HomeWatchService.openLauncher(context, home = false)
         // Update von außen (ADB, Einrichtung): nur zurück, wenn danach die Amazon-Startseite vorne ist
         else if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) HomeWatchService.ensureFront(context, longArrayOf(1_500L, 5_000L))
         // Nach dem Hochfahren: nur wenn die Amazon-Startseite vorne ist (eine gestartete App bleibt), und mehrmals,
@@ -453,7 +455,7 @@ class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != HomeWatchService.ACTION_RESTART) return
         HomeWatchService.start(context)
-        if (intent.getBooleanExtra(HomeWatchService.EXTRA_REOPEN, false)) HomeWatchService.openLauncher(context)
+        if (intent.getBooleanExtra(HomeWatchService.EXTRA_REOPEN, false)) HomeWatchService.openLauncher(context, home = false)
         // Home-Taste während des Neustarts gedrückt: niemand hat sie gesehen
         else HomeWatchService.ensureFront(context, longArrayOf(500L, 3_000L))
     }

@@ -39,7 +39,6 @@ sealed interface AppUpdateState {
     data class Downloading(val progress: Float) : AppUpdateState
     data object Removing : AppUpdateState
     data object Installing : AppUpdateState
-    data object Done : AppUpdateState
     data class Failed(val message: String) : AppUpdateState
 }
 
@@ -436,7 +435,7 @@ object AppUpdates {
     }
 
     private fun finished(context: Context, pkg: String) {
-        setState(pkg, AppUpdateState.Done)
+        setState(pkg, AppUpdateState.Idle)
         all = all.filter { it.pkg != pkg }
         prefs(context).edit().putString(KEY_LIST, serialize(cached(context).filter { it.pkg != pkg })).remove(FOREIGN + pkg).remove(REMOVED + pkg).apply()
         dir(context).listFiles()?.filter { it.name.startsWith("$pkg-") }?.forEach { it.delete() }

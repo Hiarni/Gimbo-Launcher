@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
 
     private var permissionCallback: ((Boolean) -> Unit)? = null
     private var homePresses by mutableIntStateOf(0)
+    private var homeJump by mutableStateOf(true)
     private var lastShelfRefresh = -60_000L
 
     private val permissionRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        homeJump = !intent.getBooleanExtra(HomeWatchService.EXTRA_NOT_HOME, false)
         homePresses++
         if (visible) HomeOverlay.hideSoon()
     }
@@ -173,6 +175,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         val lastId = AppLauncher.lastTileId(this)
+        // Ganz neu gestartet (nicht aus dem gemerkten Zustand wiederhergestellt): wie ein Druck auf die Home-Taste
+        if (savedInstanceState == null && !intent.getBooleanExtra(HomeWatchService.EXTRA_NOT_HOME, false)) homePresses++
 
         setContent {
             dev.hiarni.gimbo.launcher.ui.LeftToRight {
@@ -187,10 +191,10 @@ class MainActivity : ComponentActivity() {
                 onConfigChange = ::applyConfig,
                 onLaunch = { AppLauncher.launch(this, it) },
                 onOpenFireTvSettings = { AppLauncher.openSettings(this) },
-                onOpenHomeSetup = ::showHomeSetupHint,
                 requestImageAccess = ::requestImageAccess,
                 refreshKey = resumeCount,
                 homeKey = homePresses,
+                homeJump = homeJump,
                 online = online,
                 onLaunchPackage = { AppLauncher.launchPackage(this, it) },
                 onExport = ::exportBackup,
@@ -342,15 +346,6 @@ class MainActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     private fun isOnline(): Boolean = runCatching { connectivity().activeNetworkInfo?.isConnected == true }.getOrDefault(true)
-
-    private fun showHomeSetupHint() {
-        val text = if (HomeWatchService.canReadLogs(this)) {
-            trf("Einmalig per ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow", "Once via ADB: adb shell appops set {0} SYSTEM_ALERT_WINDOW allow", packageName)
-        } else {
-            trf("Einmalig per ADB: adb shell pm grant {0} android.permission.READ_LOGS", "Once via ADB: adb shell pm grant {0} android.permission.READ_LOGS", packageName)
-        }
-        Toast.makeText(this, text, Toast.LENGTH_LONG).show()
-    }
 
     companion object {
         @Volatile var visible = false

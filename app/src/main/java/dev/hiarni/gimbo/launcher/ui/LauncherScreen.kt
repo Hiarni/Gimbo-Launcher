@@ -201,11 +201,12 @@ fun LauncherScreen(
     onConfigChange: (LauncherConfig) -> Unit,
     onLaunch: (Tile) -> Unit,
     onOpenFireTvSettings: () -> Unit,
-    onOpenHomeSetup: () -> Unit,
     editable: Boolean = true,
     requestImageAccess: ((Boolean) -> Unit) -> Unit = { it(false) },
     refreshKey: Int = 0,
     homeKey: Int = 0,
+    // homeKey kam von der Home-Taste (nicht vom Zurück aus einer App oder vom Aufwachen)
+    homeJump: Boolean = true,
     animateIntro: Boolean = true,
     online: Boolean = true,
     onLaunchPackage: (String) -> Unit = {},
@@ -258,6 +259,10 @@ fun LauncherScreen(
     // „Neu hinzugefügt“ neben oder umschaltbar mit der ersten Reihe: dann zählt sie nicht als eigene Reihe
     val companionRow = rows.firstOrNull { it.source == Source.Latest }?.takeIf {
         config.latestLayout != dev.hiarni.gimbo.launcher.LatestLayout.Darunter && rows.size > 1 && rows.first().source != Source.Latest
+    }
+    // Umschalter: 0 die erste Reihe, 1 „Neu hinzugefügt“. Nach einem Neustart die erste; baut sich nur die Oberfläche neu auf, die mit der gemerkten Karte
+    var shelfTab by remember(companionRow == null) {
+        mutableIntStateOf(if (companionRow?.items?.any { it.key == AppLauncher.lastFocusedItemId } == true) 1 else 0)
     }
     // Gemerkt: eine neue Liste je Neuaufbau (jeder Pfeiltastendruck) baut sonst alle Kacheln und Karten neu
     val shelfRows = remember(rows, companionRow) { if (companionRow != null) rows - companionRow else rows }
@@ -424,7 +429,7 @@ fun LauncherScreen(
     LaunchedEffect(homeKey) {
         if (homeKey <= 0) return@LaunchedEffect
         resetForHome()
-        if (editable && config.homeToFirst && sheets.isEmpty()) {
+        if (editable && config.homeToFirst && homeJump && sheets.isEmpty()) {
             focusFirstTile()
             runCatching { tileListState.scrollToItem(0) }
             focusTick++
@@ -455,7 +460,8 @@ fun LauncherScreen(
         if (refreshKey > 0 && !editable) {
             resetForHome()
         }
-        if (refreshKey > 0 && movingId == null && sheets.isEmpty() && config.homeToFirst) {
+        // Die Einblendung kommt immer von der Home-Taste; im Launcher zählt nur homeKey, nicht das Zurück aus einer App
+        if (refreshKey > 0 && movingId == null && sheets.isEmpty() && config.homeToFirst && !editable) {
             focusFirstTile()
             runCatching { tileListState.scrollToItem(0) }
             focusTick++
@@ -466,13 +472,18 @@ fun LauncherScreen(
             val index = row?.items?.indexOfFirst { it.key == itemKey } ?: -1
             if (row != null && index >= 0) {
                 focusedItem = row.items[index]
-                withFrameNanos { }
+                if (companionRow != null) shelfTab = if (row.source == companionRow.source) 1 else 0
+                // Zwei Bilder: erst dann ist eine gerade umgeschaltete Reihe ausgelegt
+                repeat(2) { withFrameNanos { } }
                 val state = rowState(row.source)
                 if (state.layoutInfo.visibleItemsInfo.none { it.index == index }) {
                     state.jumpTo(index)
                     withFrameNanos { }
                 }
-                runCatching { shelfRequesters[itemKey]?.requestFocus() }
+                if (runCatching { shelfRequesters.getValue(itemKey!!).requestFocus() }.isFailure) {
+                    focusedItem = null
+                    focusTick++
+                }
             } else {
                 focusedItem = null
                 focusTick++
@@ -692,6 +703,12 @@ fun LauncherScreen(
                             ShelfStack(
                                 companion = companionRow,
                                 layout = config.latestLayout,
+                                tab = shelfTab,
+                                onTab = {
+                                    shelfTab = it
+                                    // Nach dem Standby soll die gewählte Reihe stehen bleiben, nicht die der zuletzt gewählten Karte
+                                    AppLauncher.lastFocusedItemId = (if (it == 0) shelfRows.firstOrNull() else companionRow)?.items?.firstOrNull()?.key
+                                },
                                 posters = config.latestPosters,
                                 panel = config.shelfPanel,
                                 rows = shelfRows,
@@ -767,7 +784,7 @@ fun LauncherScreen(
                     if (showHomeSetup) {
                         Box(Modifier.headerButton("setup")) {
                             Pill(tr("Home-Taste einrichten", "Set up Home button"), homeFocusable) {
-                                if (editable) pushFromButton("setup", Sheet.Setup) else onOpenHomeSetup()
+                                pushFromButton("setup", Sheet.Setup)
                             }
                         }
                         Spacer(Modifier.width(10.dp))
