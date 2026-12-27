@@ -40,6 +40,15 @@ class AppUpdatesTest {
         assertNull(AppUpdates.checkText(null, last = 1L, open = 2))
     }
 
+    // Wechsel zur GitHub-Version: alte App entfernt, neue noch nicht installiert – der Eintrag muss zum Wiederholen stehen bleiben
+    @Test fun removedAppStaysInList() {
+        val u = AppUpdate("org.jellyfin.androidtv", "Jellyfin", "0.19.0", "0.20.2", "https://example.org/a.apk", 1, "jellyfin/jellyfin-androidtv")
+        assertEquals(true, AppUpdates.stillOpen(u, installed = null, removed = true, foreign = false)?.switch)
+        assertNull("vom Nutzer selbst entfernt", AppUpdates.stillOpen(u, installed = null, removed = false, foreign = false))
+        assertEquals("0.20.1", AppUpdates.stillOpen(u, installed = "0.20.1", removed = false, foreign = false)?.installedVersion)
+        assertNull("schon aktuell", AppUpdates.stillOpen(u, installed = "0.20.2", removed = false, foreign = true))
+    }
+
     @Test fun supportedNamesEachAppOnce() {
         assertEquals("SmartTube, Jellyfin, Ephyro, Wholphin, Moonlight", AppUpdates.supported)
     }

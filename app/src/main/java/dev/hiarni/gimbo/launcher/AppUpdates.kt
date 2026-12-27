@@ -518,9 +518,15 @@ object AppUpdates {
     private fun current(context: Context, list: List<AppUpdate>): List<AppUpdate> = list.mapNotNull { u ->
         val p = prefs(context)
         val version = installedVersion(context, u.pkg)
-            ?: return@mapNotNull if (p.getBoolean(REMOVED + u.pkg, false)) u.copy(switch = true) else null
-        if (p.contains(REMOVED + u.pkg)) p.edit().remove(REMOVED + u.pkg).apply()
-        if (isNewer(version, u.latestVersion)) u.copy(installedVersion = version, switch = isForeign(context, u.pkg, version)) else null
+        if (version != null && p.contains(REMOVED + u.pkg)) p.edit().remove(REMOVED + u.pkg).apply()
+        stillOpen(u, version, removed = p.getBoolean(REMOVED + u.pkg, false), foreign = version != null && isForeign(context, u.pkg, version))
+    }
+
+    // Für den Wechsel entfernt und noch nicht neu installiert: bleibt stehen, sonst wäre die App einfach weg
+    internal fun stillOpen(u: AppUpdate, installed: String?, removed: Boolean, foreign: Boolean): AppUpdate? = when {
+        installed == null -> if (removed) u.copy(switch = true) else null
+        isNewer(installed, u.latestVersion) -> u.copy(installedVersion = installed, switch = foreign)
+        else -> null
     }
 
     // App-Stores signieren mit eigenem Schlüssel (Amazon Appstore: „CN=Jellyfin“ statt des Schlüssels der GitHub-Releases)
