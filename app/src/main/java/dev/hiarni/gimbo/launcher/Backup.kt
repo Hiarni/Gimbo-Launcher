@@ -97,9 +97,17 @@ object Backup {
         return true
     }
 
+    // Neueste zuerst: ohne Freigabe geschriebene heißen „… (1).json“ und sind dann jünger als die mit dem festen Namen
+    internal fun newestBackup(files: List<File>): List<File> =
+        files.filter { it.name.startsWith(FILE_NAME.removeSuffix(".json")) && it.name.endsWith(".json") }
+            .distinct().sortedByDescending { it.lastModified() }
+
     private fun read(context: Context): String? {
         // Direkt lesen klappt auch ohne Freigabe, wenn die Datei dieser Installation gehört oder Fire OS es erlaubt
-        runCatching { downloadFile().takeIf { it.exists() }?.readText() }.getOrNull()?.let { return it }
+        val own = downloadFile()
+        newestBackup(own.parentFile?.listFiles().orEmpty().toList() + own).forEach { file ->
+            runCatching { file.takeIf { it.exists() }?.readText() }.getOrNull()?.let { return it }
+        }
         if (Build.VERSION.SDK_INT < 29) return null
         val resolver = context.contentResolver
         val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
