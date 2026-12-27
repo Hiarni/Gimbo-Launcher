@@ -584,7 +584,7 @@ fun LauncherScreen(
     ) {
         if (!ambientFull) {
             var mediaCovers by remember { mutableStateOf(false) }
-            BackdropLayer(config, focusedTile, weather, covered = config.jellyfinBackdrop && mediaCovers)
+            BackdropLayer(config, focusedTile, freshWeather(weather, hourTick), covered = config.jellyfinBackdrop && mediaCovers, refreshKey = refreshKey)
             if (config.jellyfinBackdrop) MediaBackdrop(focusedItem.takeIf { shelfHasFocus && sheets.isEmpty() }, config.mediaBlur) { mediaCovers = it }
             FocusGlow(glowTarget, glowVisible)
         }
@@ -1316,7 +1316,7 @@ internal object Motion {
 }
 
 @Composable
-internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?, flashes: Boolean = true, covered: Boolean = false) {
+internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weather?, flashes: Boolean = true, covered: Boolean = false, refreshKey: Int = 0) {
     // Eine einzige Szene für alle Arten: Wechsel (auch in der Vorschau der Auswahl) blenden weich über
     val backdrop = config.backdrop
     val art = focused?.let { BuiltIn.artKey(it.packageName) }
@@ -1334,7 +1334,8 @@ internal fun BackdropLayer(config: LauncherConfig, focused: Tile?, weather: Weat
     }
     // Immer das neueste Wetter: ändert sich nur die Zeitverschiebung (Zeitumstellung), startet die Schleife nicht neu
     val skyNow by rememberUpdatedState(sky)
-    val daytime by produceState(remember(backdrop) { sky() }, weather?.sunrise, weather?.sunset, weather?.code, backdrop) {
+    val daytime by produceState(remember(backdrop) { sky() }, weather?.sunrise, weather?.sunset, weather?.code, backdrop, refreshKey) {
+        // refreshKey: nach dem Standby gleich passend zur Uhr, die Wartezeit unten steht im Schlaf still
         // Alle 2 Minuten neu, die Übergänge mischt SceneBackground weich
         while (backdrop == Backdrop.Tageszeit || backdrop == Backdrop.Wetter) {
             value = skyNow()

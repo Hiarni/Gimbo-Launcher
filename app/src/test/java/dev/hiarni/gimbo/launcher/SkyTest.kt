@@ -3,6 +3,8 @@ package dev.hiarni.gimbo.launcher
 import dev.hiarni.gimbo.launcher.ui.Daytime
 import dev.hiarni.gimbo.launcher.ui.flicker
 import dev.hiarni.gimbo.launcher.ui.minutesOf
+import dev.hiarni.gimbo.launcher.ui.radarTitle
+import dev.hiarni.gimbo.launcher.ui.rainLine
 import dev.hiarni.gimbo.launcher.ui.wordTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -41,6 +43,36 @@ class SkyTest {
         val after = Daytime.scene(late, utc(2026, Calendar.JUNE, 22, 0, 0))
         assertEquals(after.stars, before.stars, 0.05f)
         assertEquals(after.top.red, before.top.red, 0.02f)
+    }
+
+    // Trondheim und Reykjavík im Juni: um 20 Uhr ist es noch hell, und um Mitternacht springt nichts
+    @Test fun nordicSummerStaysBright() {
+        for ((rise, set) in listOf("03:02" to "23:37", "02:55" to "00:03", "01:30" to "23:10")) {
+            val w = weather(rise, set, 0)
+            val evening = utc(2026, Calendar.JUNE, 21, 20)
+            assertTrue("$rise–$set", Daytime.sunProgress(w, evening) != null)
+            assertNull(Daytime.nightProgress(w, evening))
+            assertEquals(0f, Daytime.scene(w, evening).stars, 0f)
+            val before = Daytime.scene(w, utc(2026, Calendar.JUNE, 21, 23, 59))
+            val after = Daytime.scene(w, utc(2026, Calendar.JUNE, 22, 0, 0))
+            assertEquals(after.stars, before.stars, 0.05f)
+        }
+    }
+
+    @Test fun snowIsNotCalledRain() {
+        fun hour(label: String, code: Int, chance: Int) = HourForecast(label, code, -4, chance, 0f, true)
+        val now = Weather(-4, 73, true, emptyList(), 0L, allHours = listOf(hour("14", 73, 80), hour("18", 3, 0)))
+        val later = Weather(-4, 3, true, emptyList(), 0L, allHours = listOf(hour("14", 3, 0), hour("15", 73, 80)))
+        val rain = Weather(4, 3, true, emptyList(), 0L, allHours = listOf(hour("14", 3, 0), hour("15", 61, 80)))
+        try {
+            I18n.apply(AppLanguage.Deutsch)
+            assertEquals("Schnee, ab 18 Uhr trocken", now.radarTitle())
+            assertEquals("Schnee ab 15 Uhr", later.radarTitle())
+            assertEquals("Schnee ab 15 Uhr", later.rainLine())
+            assertEquals("Regen ab 15 Uhr", rain.radarTitle())
+        } finally {
+            I18n.apply(AppLanguage.System)
+        }
     }
 
     @Test fun sunrisePerPlaceClock() {

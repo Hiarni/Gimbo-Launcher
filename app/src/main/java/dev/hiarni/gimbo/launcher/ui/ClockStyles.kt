@@ -431,7 +431,8 @@ internal fun sunSpan(rise: Int, set: Int, now: Int): Pair<Int, Int> {
 
 @Composable
 private fun SunArc(c: ClockInfo, weather: Weather?, modifier: Modifier) {
-    val known = minutesOf(weather?.sunrise) != null && minutesOf(weather?.sunset) != null
+    // Gleiche Zeiten: Polartag oder -nacht, die Sonne geht weder auf noch unter
+    val known = minutesOf(weather?.sunrise) != null && minutesOf(weather?.sunset) != null && weather?.sunrise != weather?.sunset
     val rise = minutesOf(weather?.sunrise) ?: 7 * 60
     val (set, now) = sunSpan(rise, minutesOf(weather?.sunset) ?: 17 * 60, weather?.minuteOfDay(c.now) ?: (c.hour24 * 60 + c.minute))
     val t = ((now - rise).toFloat() / (set - rise).coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -466,12 +467,13 @@ private fun SunArc(c: ClockInfo, weather: Weather?, modifier: Modifier) {
                 drawCircle(Color(0xFFFFD36B), 8.dp.toPx(), sun)
             }
         }
-        Txt(weather?.sunrise ?: "–", labelStyle, Modifier.align(Alignment.BottomStart))
-        Txt(weather?.sunset ?: "–", labelStyle, Modifier.align(Alignment.BottomEnd))
+        Txt(weather?.sunrise?.takeIf { known } ?: "–", labelStyle, Modifier.align(Alignment.BottomStart))
+        Txt(weather?.sunset?.takeIf { known } ?: "–", labelStyle, Modifier.align(Alignment.BottomEnd))
     }
 }
 
 private fun daylightText(c: ClockInfo, weather: Weather?): String {
+    if (weather?.sunrise == weather?.sunset) return c.dateLong
     val rise = minutesOf(weather?.sunrise) ?: return c.dateLong
     val (set, now) = sunSpan(rise, minutesOf(weather?.sunset) ?: return c.dateLong, weather?.minuteOfDay(c.now) ?: (c.hour24 * 60 + c.minute))
     return when {

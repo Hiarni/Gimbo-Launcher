@@ -105,8 +105,18 @@ private fun Weather.details(): String = buildList {
 
 private fun Weather.hiLo(): String = today?.let { "↑${it.max}° ↓${it.min}°" } ?: ""
 
-private fun Weather.rainLine(): String = when {
-    rainFrom != null -> trf("Regen ab {0} Uhr", "Rain from {0}:00", rainFrom!!.label)
+// Fällt jetzt oder als Nächstes Schnee statt Regen?
+private val Weather.snowy: Boolean get() = (if (kind.wet) kind else rainFrom?.kind) == WeatherKind.Snow
+
+internal fun Weather.radarTitle(): String = when {
+    rainFrom != null -> if (snowy) trf("Schnee ab {0} Uhr", "Snow from {0}:00", rainFrom!!.label) else trf("Regen ab {0} Uhr", "Rain from {0}:00", rainFrom!!.label)
+    dryFrom != null -> if (snowy) trf("Schnee, ab {0} Uhr trocken", "Snow, dry from {0}:00", dryFrom!!.label) else trf("Regen, ab {0} Uhr trocken", "Rain, dry from {0}:00", dryFrom!!.label)
+    kind.wet -> if (snowy) tr("Schnee in den nächsten Stunden", "Snow in the next few hours") else tr("Regen in den nächsten Stunden", "Rain in the next few hours")
+    else -> tr("Kein Regen in Sicht", "No rain in sight")
+}
+
+internal fun Weather.rainLine(): String = when {
+    rainFrom != null -> if (snowy) trf("Schnee ab {0} Uhr", "Snow from {0}:00", rainFrom!!.label) else trf("Regen ab {0} Uhr", "Rain from {0}:00", rainFrom!!.label)
     dryFrom != null -> trf("trocken ab {0} Uhr", "dry from {0}:00", dryFrom!!.label)
     else -> today?.rainChance?.takeIf { it >= 10 }?.let { trf("Regen {0} %", "Rain {0}%", it) } ?: ""
 }
@@ -411,14 +421,9 @@ private fun Woche(w: Weather, colored: Boolean) {
 @Composable
 private fun Regenradar(w: Weather, colored: Boolean) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
     val hours = w.hours.take(12)
-    val title = when {
-        w.rainFrom != null -> trf("Regen ab {0} Uhr", "Rain from {0}:00", w.rainFrom!!.label)
-        w.dryFrom != null -> trf("Regen, ab {0} Uhr trocken", "Rain, dry from {0}:00", w.dryFrom!!.label)
-        w.kind.wet -> tr("Regen in den nächsten Stunden", "Rain in the next few hours")
-        else -> tr("Kein Regen in Sicht", "No rain in sight")
-    }
+    val title = w.radarTitle()
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (!w.kind.wet && w.rainFrom != null) WeatherKind.Rain else w.kind, 40.dp, colored, w.isDay)
+        Icon(if (!w.kind.wet && w.rainFrom != null) (if (w.snowy) WeatherKind.Snow else WeatherKind.Rain) else w.kind, 40.dp, colored, w.isDay)
         Spacer(Modifier.width(12.dp))
         Column {
             T(title, ws(22.sp, FontWeight.Medium).copy(textAlign = TextAlign.Start))
@@ -468,7 +473,7 @@ private fun Satz(w: Weather, colored: Boolean) = Column(Modifier.width(600.dp), 
     BasicText(
         buildAnnotatedString {
             append(w.description)
-            val rain = w.rainFrom?.let { trf("ab {0} Uhr Regen", "rain from {0}:00", it.label) } ?: w.dryFrom?.let { trf("ab {0} Uhr trocken", "dry from {0}:00", it.label) }
+            val rain = w.rainFrom?.let { if (w.snowy) trf("ab {0} Uhr Schnee", "snow from {0}:00", it.label) else trf("ab {0} Uhr Regen", "rain from {0}:00", it.label) } ?: w.dryFrom?.let { trf("ab {0} Uhr trocken", "dry from {0}:00", it.label) }
             if (rain != null) {
                 append(", ")
                 withStyle(SpanStyle(color = Rain)) { append(rain) }
