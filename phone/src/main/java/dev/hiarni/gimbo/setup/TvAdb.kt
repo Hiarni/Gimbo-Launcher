@@ -61,7 +61,7 @@ class TvAdb private constructor(private val socket: Socket, private val connecti
     override fun toString() = "TvAdb(${socket.inetAddress?.hostAddress})"
 
     companion object {
-        private const val SLOW_MS = 20 * 60_000
+        private const val SLOW_MS = 8 * 60_000
 
         // Socket schon während des Wartens herausgeben, damit „Abbrechen“ oder „Weiter ohne die anderen“ ihn schließen kann
         fun connect(host: String, port: Int, keyPair: AdbKeyPair, connectMs: Int, authMs: Long, readMs: Int, onSocket: (Socket) -> Unit = {}): TvAdb {

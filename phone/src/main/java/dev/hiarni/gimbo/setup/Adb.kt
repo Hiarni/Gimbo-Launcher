@@ -15,8 +15,10 @@ import java.nio.ByteOrder
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.PrivateKey
+import java.security.interfaces.RSAPrivateCrtKey
 import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
+import java.security.spec.RSAPublicKeySpec
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -68,18 +70,19 @@ object Adb {
     private fun keys(context: Context): Pair<PrivateKey, ByteArray> {
         val dir = File(context.filesDir, "adb").apply { mkdirs() }
         val priv = File(dir, "adbkey")
-        val pub = File(dir, "adbkey.pub")
-        if (!priv.exists() || !pub.exists()) {
-            val kp = KeyPairGenerator.getInstance("RSA").apply { initialize(BITS) }.genKeyPair()
-            priv.writeBytes(kp.private.encoded)
-            val name = "gimbo-setup@" + android.os.Build.MODEL.replace(' ', '-')
-            pub.writeText(Base64.encodeToString(adbPublicKey(kp.public as RSAPublicKey), Base64.NO_WRAP) + " " + name)
-        }
+        if (!priv.exists()) priv.writeBytes(KeyPairGenerator.getInstance("RSA").apply { initialize(BITS) }.genKeyPair().private.encoded)
         // Beschädigter Schlüssel (sehr selten): neu anlegen, am Fernseher wird dann einmal neu gefragt
-        val privateKey = runCatching { KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(priv.readBytes())) }
-            .getOrElse { priv.delete(); pub.delete(); return keys(context) }
-        val pubBytes = pub.readBytes().let { it.copyOf(it.size + 1) } // ADB erwartet ein abschließendes 0-Byte
-        return privateKey to pubBytes
+        val rsa = KeyFactory.getInstance("RSA")
+        val privateKey = runCatching { rsa.generatePrivate(PKCS8EncodedKeySpec(priv.readBytes())) }
+            .getOrElse { check(priv.delete()); return keys(context) }
+        // Öffentlichen Teil immer berechnen statt speichern: eine halb geschriebene Datei könnte kein Fernseher zulassen
+        val name = "gimbo-setup@" + android.os.Build.MODEL.replace(' ', '-')
+        val pub = Base64.encodeToString(adbPublicKey(publicOf(privateKey)), Base64.NO_WRAP) + " " + name + "\u0000" // ADB erwartet ein abschließendes 0-Byte
+        return privateKey to pub.toByteArray()
+    }
+
+    internal fun publicOf(key: PrivateKey): RSAPublicKey = (key as RSAPrivateCrtKey).let {
+        KeyFactory.getInstance("RSA").generatePublic(RSAPublicKeySpec(it.modulus, it.publicExponent)) as RSAPublicKey
     }
 
     // RSAPublicKey-Struktur von ADB (wie adb_host_auth.c): Länge, n0inv, Modulus und R² als Little-Endian-Wörter, Exponent

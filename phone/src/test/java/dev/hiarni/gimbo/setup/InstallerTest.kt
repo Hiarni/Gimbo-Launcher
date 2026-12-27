@@ -10,10 +10,7 @@ import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
-import java.security.interfaces.RSAPrivateCrtKey
-import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
-import java.security.spec.RSAPublicKeySpec
 import java.util.Base64
 
 class InstallerTest {
@@ -34,13 +31,32 @@ class InstallerTest {
             val pub = File(dir, "adbkey.pub")
             AdbKeyPair.generate(priv, pub)
             val pem = priv.readText().lines().filter { it.isNotBlank() && !it.startsWith("-----") }.joinToString("")
-            val rsa = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(pem))) as RSAPrivateCrtKey
-            val public = KeyFactory.getInstance("RSA").generatePublic(RSAPublicKeySpec(rsa.modulus, rsa.publicExponent)) as RSAPublicKey
+            val rsa = KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(pem)))
+            val public = Adb.publicOf(rsa)
             val expected = pub.readText().trim().substringBefore(' ')
             assertEquals(expected, Base64.getEncoder().encodeToString(Adb.adbPublicKey(public)))
         } finally {
             dir.deleteRecursively()
         }
+    }
+
+    // Vor dem Deinstallieren zählt nur ein klares „ok“, keine Fehlermeldung
+    @Test fun backupOnlyWithOk() {
+        assertTrue(Installer.backupFound("ok\r\n"))
+        assertFalse(Installer.backupFound(""))
+        assertFalse(Installer.backupFound("error: device offline"))
+        assertFalse(Installer.backupFound("sh: stat: not found\n"))
+    }
+
+    @Test fun brokenConnectionFailsRunningStep() {
+        val steps = listOf(Step("a", StepState.Done), Step("b", StepState.Running), Step("c"))
+        assertEquals(listOf(StepState.Done, StepState.Failed, StepState.Waiting), failRunning(steps).map { it.state })
+    }
+
+    @Test fun gitHubLimit() {
+        assertTrue(Installer.httpError(403) is Installer.RateLimited)
+        assertTrue(Installer.httpError(429) is Installer.RateLimited)
+        assertFalse(Installer.httpError(500) is Installer.RateLimited)
     }
 
     // Nur Dateien mit gültiger Gimbo-Signatur über genau ihre Prüfsumme werden installiert

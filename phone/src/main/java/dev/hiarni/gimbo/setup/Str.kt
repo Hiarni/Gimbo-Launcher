@@ -79,6 +79,7 @@ object Str {
     val failed get() = t("Das hat nicht geklappt", "That didn't work")
     val notSigned get() = t("Die Dateien auf GitHub tragen keine gültige Gimbo-Signatur und werden nicht installiert.", "The files on GitHub don't carry a valid Gimbo signature and won't be installed.")
     val noInternet get() = t("Keine Verbindung zu GitHub. Ist das Handy online?", "Can't reach GitHub. Is the phone online?")
+    val rateLimited get() = t("GitHub nimmt von diesem Anschluss gerade keine weiteren Anfragen an. Bitte in einer Stunde nochmal versuchen.", "GitHub isn't accepting more requests from this connection right now. Please try again in an hour.")
     val nothingAllowed get() = t("Am Fernseher wurde nichts zugelassen. Nochmal versuchen und dort „OK“ drücken.", "Nothing was allowed on the TV. Try again and press “OK” there.")
     val noFireTv get() = t("Nur ein Android-TV-Fernseher gefunden. Die Home-Brücke braucht einen Fire TV im selben WLAN: Ist er an und ADB-Debugging eingeschaltet?", "Only an Android TV television was found. The Home bridge needs a Fire TV on the same Wi-Fi: is it on with ADB debugging enabled?")
     val ipNoAnswer get() = t("Unter {0} antwortet kein Gerät mit ADB-Debugging.", "No device with ADB debugging answers at {0}.")
@@ -89,5 +90,6 @@ object Str {
         "Neuer Schlüssel: Gimbo muss einmal neu installiert werden. Erst am Fernseher in Gimbo: Zahnrad › System › Einstellungen sichern, dann hier noch einmal.",
         "New signing key: Gimbo has to be reinstalled once. First on the TV in Gimbo: gear › System › Back up settings, then try again here.",
     )
+    val backAgain get() = t("App bitte offen lassen. Nochmal Zurück bricht ab.", "Please keep the app open. Press Back again to cancel.")
     val keepOpen get() = t("App bitte offen lassen", "Please keep the app open")
 }

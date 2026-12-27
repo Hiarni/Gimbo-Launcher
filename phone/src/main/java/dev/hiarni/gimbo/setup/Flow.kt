@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
@@ -42,6 +43,8 @@ data class UiState(
     // zuletzt eingetippte IP (bleibt im Feld stehen, wenn dort nichts antwortet)
     val ip: String = "",
 )
+
+internal fun failRunning(steps: List<Step>) = steps.map { if (it.state == StepState.Running) it.copy(state = StepState.Failed) else it }
 
 // Ablauf: suchen → am Fernseher zulassen → laden → je Gerät installieren und Freigaben setzen → prüfen
 class Flow(private val context: Context, private val scope: CoroutineScope) {
@@ -146,11 +149,12 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
             edit { it.copy(phase = Phase.Failed, message = Str.noFireTv) }
             return
         }
-        // Platz auf dem Handy freigeben, auch nach Abbruch oder Fehler
+        // Platz auf dem Handy freigeben, auch nach Abbruch oder Fehler (nicht, wenn schon ein neuer Durchgang lädt)
+        val me = currentCoroutineContext()[Job]
         try {
             setUp(plan)
         } finally {
-            context.cacheDir.listFiles { f -> f.name.endsWith(".apk") || f.name.endsWith(".part") }?.forEach { it.delete() }
+            if (job == null || job === me) context.cacheDir.listFiles { f -> f.name.endsWith(".apk") || f.name.endsWith(".part") }?.forEach { it.delete() }
         }
     }
 
@@ -188,19 +192,21 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
         val release = try {
             Installer.latestRelease()
         } catch (e: Throwable) {
-            edit { it.copy(phase = Phase.Failed, message = Str.noInternet) }
+            ensureActive()
+            edit { it.copy(phase = Phase.Failed, message = if (e is Installer.RateLimited) Str.rateLimited else Str.noInternet) }
             closeAll()
             return@withContext
         }
         var notSigned = false
-        fun fetch(prefix: String): File? = release.url(prefix)?.let { url ->
+        fun fetch(prefix: String, version: String? = null): File? = release.url(prefix)?.let { url ->
             runCatching {
-                Installer.download(context, url, release.notes) { pct -> edit { it.copy(download = Step(Str.loading, StepState.Running, "$pct %")) } }
+                Installer.download(context, url, release.notes, version) { pct -> ensureActive(); edit { it.copy(download = Step(Str.loading, StepState.Running, "$pct %")) } }
             }.onFailure { if (it is Installer.NotSigned) notSigned = true }.getOrNull()
         }
-        val launcherApk = if (plan.any { it.kind == Installer.Kind.Launcher }) fetch("Gimbo-Launcher") else null
+        val launcherApk = if (plan.any { it.kind == Installer.Kind.Launcher }) fetch("Gimbo-Launcher", release.version) else null
         val bridgeApk = if (plan.any { it.kind == Installer.Kind.Bridge }) fetch("Gimbo-TV-Home-Bridge") else null
         val tileApk = if (plan.any { it.kind == Installer.Kind.Bridge }) fetch("Gimbo-TV-Stick-Tile") else null
+        ensureActive()
         val missing = (plan.any { it.kind == Installer.Kind.Launcher } && launcherApk == null) || (plan.any { it.kind == Installer.Kind.Bridge } && bridgeApk == null)
         if (missing) {
             edit { it.copy(phase = Phase.Failed, message = if (notSigned) Str.notSigned else Str.noInternet, download = Step(Str.loading, StepState.Failed)) }
@@ -214,6 +220,9 @@ class Flow(private val context: Context, private val scope: CoroutineScope) {
             val ok = runCatching {
                 if (tv.kind == Installer.Kind.Launcher) setUpLauncher(tv, launcherApk!!, release.version) else setUpBridge(tv, bridgeApk!!, tileApk)
             }.getOrElse { android.util.Log.w("GimboSetup", tv.ip, it); false }
+            ensureActive()
+            // Verbindung mittendrin abgerissen: den laufenden Schritt rot zeigen, sonst nennt die Endseite keinen Grund
+            if (!ok) update(tv.ip) { d -> d.copy(steps = failRunning(d.steps)) }
             update(tv.ip) { it.copy(ok = ok) }
         }
         closeAll()

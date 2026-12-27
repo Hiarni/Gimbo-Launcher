@@ -76,7 +76,7 @@ object Installer {
             setRequestProperty("Accept", "application/vnd.github+json")
         }
         val root = try {
-            check(c.responseCode == 200) { "HTTP ${c.responseCode}" }
+            c.responseCode.let { if (it != 200) throw httpError(it) }
             JSONObject(c.inputStream.bufferedReader().use { it.readText() })
         } finally {
             c.disconnect()
@@ -89,6 +89,11 @@ object Installer {
             .associate { it.getString("name") to it.getString("browser_download_url") }
         return Release(version, assets, root.optString("body"))
     }
+
+    // Abruflimit je Internetadresse (60 je Stunde, bei DS-Lite mit Nachbarn geteilt): eigener Hinweis
+    class RateLimited : Exception("GitHub-Limit")
+
+    internal fun httpError(code: Int): Exception = if (code == 403 || code == 429) RateLimited() else IllegalStateException("HTTP $code")
 
     // Keine gültige Gimbo-Signatur: nicht installieren (eigener Hinweis, nicht „keine Verbindung“)
     class NotSigned : Exception("keine Gimbo-Signatur")
@@ -156,7 +161,8 @@ object Installer {
             .joinToString("") { "%02x".format(it) } == GIMBO_CERT
     }.getOrDefault(false)
 
-    fun download(context: Context, url: String, notes: String, progress: (Int) -> Unit): File {
+    // version: die Signatur nennt nur Datei und Prüfsumme, sonst ließe sich eine alte signierte Datei als neue Version ausgeben
+    fun download(context: Context, url: String, notes: String, version: String? = null, progress: (Int) -> Unit): File {
         val file = File(context.cacheDir, url.substringAfterLast('/'))
         val tmp = File(context.cacheDir, file.name + ".part")
         var next = url
@@ -190,6 +196,7 @@ object Installer {
                         if (total > 0 && tmp.length() != total) { tmp.delete(); error("unvollständig") }
                         // Nur mit Gimbo-Signatur (entsteht nur am PC) und Gimbos APK-Schlüssel: ein Schlüsselwechsel deinstalliert die alte App
                         if (!signed(notes, file.name, sha256(tmp)) || !signedByGimbo(context, tmp)) { tmp.delete(); throw NotSigned() }
+                        if (version != null && context.packageManager.getPackageArchiveInfo(tmp.path, 0)?.versionName != version) { tmp.delete(); throw NotSigned() }
                         file.delete()
                         check(tmp.renameTo(file))
                         return file
@@ -226,16 +233,20 @@ object Installer {
             val out = pm()
             if (out.contains("Success")) return Result.Ok
             if (!out.contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE")) return Result.Failed
-            if (needsBackup && sh(tv, BACKUP_CHECK).isBlank()) {
+            if (needsBackup && !backupFound(sh(tv, BACKUP_CHECK))) {
                 return Result.BackupFirst
             }
             log("anderer Schlüssel: $pkg entfernen und neu installieren")
-            sh(tv, "pm uninstall $pkg")
-            return if (pm().contains("Success")) Result.Ok else Result.Failed
+            // Ein Befehl: reißt die Verbindung ab, bleibt das Gerät nicht ohne App zurück
+            val again = slow(tv) { tv.adb.shell("pm uninstall $pkg >/dev/null 2>&1; pm install -r \"$REMOTE\" 2>&1").allOutput }
+            return if (again.contains("Success")) Result.Ok else Result.Failed
         } finally {
             runCatching { tv.adb.shell("rm -f \"$REMOTE\"") }
         }
     }
+
+    // Nur ein klares „ok“ zählt, keine Fehlermeldung: danach wird deinstalliert
+    internal fun backupFound(out: String) = out.lines().any { it.trim() == "ok" }
 
     private fun remoteSize(tv: Tv): Long? =
         runCatching { tv.adb.shell("wc -c < \"$REMOTE\" 2>/dev/null").output.trim().filter(Char::isDigit).toLongOrNull() }.getOrNull()
