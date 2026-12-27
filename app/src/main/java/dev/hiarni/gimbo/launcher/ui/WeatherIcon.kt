@@ -29,7 +29,7 @@ fun WeatherIcon(kind: WeatherKind, isDay: Boolean, color: Color, modifier: Modif
         when (kind) {
             WeatherKind.Clear -> if (isDay) sun(color, stroke, u, 12f, 12f, 4.2f) else moon(color, stroke, u, 12f, 12f)
             WeatherKind.PartlyCloudy -> {
-                if (isDay) sun(color, stroke, u, 8.5f, 8.5f, 3.2f, rays = true) else moon(color, stroke, u, 9f, 9f, 0.75f)
+                if (isDay) sun(color, stroke, u, 8.5f, 8.5f, 3.2f) else moon(color, stroke, u, 9f, 9f, 0.75f)
                 cloud(color, stroke, u, dy = 2f)
             }
             WeatherKind.Cloudy -> cloud(color, stroke, u)
@@ -65,10 +65,9 @@ fun WeatherIcon(kind: WeatherKind, isDay: Boolean, color: Color, modifier: Modif
 }
 
 private fun DrawScope.sun(
-    color: Color, stroke: Stroke, u: Float, cx: Float, cy: Float, r: Float, rays: Boolean = true,
+    color: Color, stroke: Stroke, u: Float, cx: Float, cy: Float, r: Float,
 ) {
     drawCircle(color, radius = r * u, center = Offset(cx * u, cy * u), style = stroke)
-    if (!rays) return
     for (i in 0 until 8) {
         val angle = i * PI.toFloat() / 4f
         val inner = r + 2.2f

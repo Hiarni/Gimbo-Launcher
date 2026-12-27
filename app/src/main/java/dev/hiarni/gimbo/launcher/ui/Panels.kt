@@ -183,6 +183,14 @@ fun Modifier.tvClickable(
                 else -> false
             }
         }
+        // Fokus bei gedrücktem OK weitergewandert: das Loslassen kommt woanders an, also hier zurücksetzen
+        .onFocusChanged {
+            if (!it.isFocused && downSeen) {
+                press?.invoke(false)
+                downSeen = false
+                longFired = false
+            }
+        }
         .focusProperties { canFocus = enabled }
         .focusable(enabled)
 }
