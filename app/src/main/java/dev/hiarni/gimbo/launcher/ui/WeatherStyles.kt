@@ -118,6 +118,7 @@ internal fun Weather.radarTitle(): String = when {
 internal fun Weather.rainLine(): String = when {
     rainFrom != null -> if (snowy) trf("Schnee ab {0} Uhr", "Snow from {0}:00", rainFrom!!.label) else trf("Regen ab {0} Uhr", "Rain from {0}:00", rainFrom!!.label)
     dryFrom != null -> trf("trocken ab {0} Uhr", "dry from {0}:00", dryFrom!!.label)
+    snowy -> tr("Schnee in den nächsten Stunden", "Snow in the next few hours")
     else -> today?.rainChance?.takeIf { it >= 10 }?.let { trf("Regen {0} %", "Rain {0}%", it) } ?: ""
 }
 

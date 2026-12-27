@@ -460,8 +460,11 @@ internal object Daytime {
         val rise = minutesOf(weather?.sunrise)?.toFloat() ?: 7 * 60f
         // Untergang nach Mitternacht (Sommer im hohen Norden) gehört noch zu diesem Tag
         val set = (minutesOf(weather?.sunset)?.toFloat() ?: (18 * 60f)).let { if (it < rise) it + 1440f else it }
-        // Polartag/-nacht oder kaputte Werte: feste Zeiten; sonst nur begrenzen, damit um Mitternacht nichts springt
-        return if (set - rise < 240f) 7 * 60f to 18 * 60f else rise.coerceAtLeast(120f) to set.coerceAtMost(1380f)
+        // Polartag/-nacht (gleiche Zeiten): feste Zeiten
+        if (set == rise) return 7 * 60f to 18 * 60f
+        // Sonst nur begrenzen, damit um Mitternacht nichts springt; sehr kurze Wintertage auf 4 h um die Tagesmitte, so viel brauchen die Übergänge
+        val mid = ((rise + set) / 2f).coerceIn(240f, 1260f)
+        return minOf(rise, mid - 120f).coerceAtLeast(120f) to maxOf(set, mid + 120f).coerceAtMost(1380f)
     }
 
     // Auf- und Untergang sind Ortszeit des Wetter-Orts: dieselbe Uhr nehmen wie die Sonnenbogen-Uhr, sonst die des Geräts

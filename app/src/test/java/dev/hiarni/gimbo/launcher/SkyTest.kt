@@ -2,6 +2,7 @@ package dev.hiarni.gimbo.launcher
 
 import dev.hiarni.gimbo.launcher.ui.Daytime
 import dev.hiarni.gimbo.launcher.ui.flicker
+import dev.hiarni.gimbo.launcher.ui.jumpTo
 import dev.hiarni.gimbo.launcher.ui.minutesOf
 import dev.hiarni.gimbo.launcher.ui.radarTitle
 import dev.hiarni.gimbo.launcher.ui.rainLine
@@ -21,6 +22,11 @@ class SkyTest {
     private fun weather(rise: String, set: String, offsetHours: Int) = Weather(
         5, 0, true, listOf(DayForecast("", 0, 9, 1, sunrise = rise, sunset = set)), 0L, utcOffsetMs = offsetHours * 3_600_000L,
     )
+
+    // Umschalter: die verborgene Reihe ist nicht ausgelegt; der Weg nach unten darf dort nicht ewig warten
+    @Test fun jumpToHiddenRowReturns() = kotlinx.coroutines.runBlocking {
+        kotlinx.coroutines.withTimeout(2_000) { androidx.compose.foundation.lazy.LazyListState().jumpTo(0) }
+    }
 
     @Test fun moonPhase() {
         assertEquals(0.5f, Daytime.moonPhase(utc(2026, Calendar.DECEMBER, 24)), 0.03f)   // Vollmond
@@ -59,6 +65,16 @@ class SkyTest {
         }
     }
 
+    // Tromsø Ende November: die Sonne ist nur 2,5 Stunden da, um 16 Uhr ist Nacht
+    @Test fun shortNordicWinterDay() {
+        val w = weather("10:15", "12:45", 0)
+        val noon = utc(2026, Calendar.NOVEMBER, 24, 11, 30)
+        val later = utc(2026, Calendar.NOVEMBER, 24, 16)
+        assertEquals(0.5f, Daytime.sunProgress(w, noon)!!, 0.01f)
+        assertNull(Daytime.sunProgress(w, later))
+        assertEquals(1f, Daytime.scene(w, later).stars, 0.01f)
+    }
+
     @Test fun snowIsNotCalledRain() {
         fun hour(label: String, code: Int, chance: Int) = HourForecast(label, code, -4, chance, 0f, true)
         val now = Weather(-4, 73, true, emptyList(), 0L, allHours = listOf(hour("14", 73, 80), hour("18", 3, 0)))
@@ -70,6 +86,9 @@ class SkyTest {
             assertEquals("Schnee ab 15 Uhr", later.radarTitle())
             assertEquals("Schnee ab 15 Uhr", later.rainLine())
             assertEquals("Regen ab 15 Uhr", rain.radarTitle())
+            // Es schneit jetzt und in allen Stunden danach
+            val steady = now.copy(allHours = List(3) { hour("${14 + it}", 73, 90) })
+            assertEquals("Schnee in den nächsten Stunden", steady.rainLine())
         } finally {
             I18n.apply(AppLanguage.System)
         }
