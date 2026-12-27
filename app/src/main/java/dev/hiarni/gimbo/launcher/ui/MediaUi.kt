@@ -172,8 +172,10 @@ fun ShelfStack(
                     }
                 } else if (index == 0 && companion != null) {
                     // Umschalter: eine Reihe, oben zwischen beiden wechseln; die Überschriften bleiben bestehen, sonst ginge ihr Fokus verloren
-                    // Nach einem Neustart wieder die erste Reihe: nur die gezeigte ist ausgelegt, und der Weg nach unten beginnt bei der ersten
-                    var tab by remember { mutableStateOf(0) }
+                    // Nach einem Neustart wieder die erste Reihe; baut sich nur die Oberfläche neu auf, die mit der gemerkten Karte
+                    var tab by remember {
+                        mutableStateOf(if (companion.items.any { it.key == dev.hiarni.gimbo.launcher.AppLauncher.lastFocusedItemId }) 1 else 0)
+                    }
                     val shown = if (tab == 0) row else companion
                     val tabRequesters = remember { listOf(FocusRequester(), FocusRequester()) }
                     Column(sized) {

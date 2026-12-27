@@ -11,6 +11,7 @@ import android.os.SystemClock
 import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
@@ -152,7 +153,10 @@ object Updater {
     }
 
     private suspend fun installNow(context: Context) {
-        val info = available ?: return
+        // Während einer Suche gedrückt: deren Ende abwarten, dann installieren
+        while (state is UpdateState.Checking) delay(100)
+        // „Erneut versuchen“ ohne bekanntes Update: noch einmal suchen
+        val info = available ?: run { if (state is UpdateState.Failed) checkNow(context); return }
         if (busy) return
         state = UpdateState.Downloading(info, 0f)
         val app = context.applicationContext

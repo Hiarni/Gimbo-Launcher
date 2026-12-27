@@ -117,6 +117,7 @@ import dev.hiarni.gimbo.launcher.tr
 import dev.hiarni.gimbo.launcher.trf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -187,7 +188,7 @@ private fun shotSheet(s: String): Sheet = when {
 }
 
 // Eine Reihe, die gerade nicht gezeigt wird, ist nicht ausgelegt: scrollToItem würde dort ewig warten
-private suspend fun LazyListState.jumpTo(index: Int) {
+internal suspend fun LazyListState.jumpTo(index: Int) {
     if (layoutInfo.totalItemsCount > 0) runCatching { scrollToItem(index) }
 }
 
@@ -869,7 +870,7 @@ fun LauncherScreen(
                             onImport = { closeAll(); onImport(); focusTick++ },
                             onSourceConnected = { source ->
                                 // Mit Zurück verlassen und erst danach fertig geworden: ein inzwischen offenes anderes Menü stehen lassen
-                                val open = sheets.lastOrNull() is Sheet.Connect
+                                val open = (sheets.lastOrNull() as? Sheet.Connect)?.source.let { it == source || (it == Source.Latest && source == Source.Jellyfin) }
                                 if (open) closeAll()
                                 onSourceConnected(source)
                                 if (open) focusTick++
@@ -934,7 +935,12 @@ private fun SheetHost(
             onSetup = { onPush(Sheet.Setup) },
             onAmbient = { onPush(Sheet.Ambient) },
             onPickLanguage = { onPush(Sheet.Languages) },
-            onCheckUpdates = { scope.launch { if (Updater.check(context) != null) onPush(Sheet.Update) } },
+            onCheckUpdates = { scope.launch {
+                val found = Updater.check(context) != null
+                // Die Suche läuft auch nach „Zurück“ zu Ende: dann die Seite nicht mehr aufspringen lassen
+                ensureActive()
+                if (found) onPush(Sheet.Update)
+            } },
             onOpenUpdate = { onPush(Sheet.Update) },
             onAppUpdates = { onPush(Sheet.AppUpdates) },
         )
