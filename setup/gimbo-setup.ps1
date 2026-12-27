@@ -103,6 +103,7 @@ function Get-Kind($target) {
 }
 
 if (-not $Ip) {
+    if ($Apk) { Fail '-Apk geht nur zusammen mit der IP des Geräts. / -Apk needs the device IP.' }
     Say ''
     Say 'Suche Fire TV und Fernseher im Heimnetz ... / Searching your home network ...'
     $found = @(Find-Devices)
@@ -253,10 +254,11 @@ function Get-ReleaseApk($name) {
 $BackupCheck = 'IFS=; for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "$f" ] || continue; t=$(stat -c %Y "$f" 2>/dev/null) || { echo ok; break; }; [ $(( $(date +%s) - t )) -lt 86400 ] && echo ok; done'
 function Install-Apk($apk, $pkg, [switch]$NeedsBackup) {
     $r = (A install -r $apk) -join ' '
+    if ($r -match 'INSTALL_FAILED_VERSION_DOWNGRADE' -and $script:Signed -contains $apk) { Warn 'Neuere Version ist schon installiert und bleibt'; return 'Success' }
     if ($r -notmatch 'INSTALL_FAILED_UPDATE_INCOMPATIBLE') { return $r }
     # Eine eigene Datei (-Apk) ohne Gimbo-Signatur ersetzt nie eine vorhandene Installation
     if ($script:Signed -notcontains $apk) { Fail "$pkg ist mit einem anderen Schlüssel installiert. Ohne -Apk erneut starten (lädt die signierte Version)." }
-    if ($NeedsBackup -and -not (Sh $BackupCheck).Trim()) {
+    if ($NeedsBackup -and (Sh $BackupCheck) -notmatch '(?m)^\s*ok\s*$') {
         Fail 'Gimbo ist noch mit dem alten Schlüssel installiert und muss einmal neu installiert werden. Erst am Fernseher in Gimbo: Zahnrad > System > Einstellungen sichern, dann diese Einrichtung erneut starten.'
     }
     Warn "Neuer Signierschlüssel: $pkg wird einmal entfernt und neu installiert"

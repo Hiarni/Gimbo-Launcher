@@ -30,6 +30,8 @@ fail() { printf '  \033[31m[X]\033[0m  %s\n' "$*"; [ -n "${T:-}" ] && [ -n "${AD
 # Strg+C: freigeben und am Signal enden, sonst setzt bash die Gerätesuche nach exit 130 fort
 quit_on() { for c in $1; do "$ADB" disconnect "$c" >/dev/null 2>&1; done; trap - INT TERM; kill -"$2" $$; }
 
+[ -z "$IP" ] && [ -n "$APK" ] && fail "--apk geht nur zusammen mit der IP des Geräts. / --apk needs the device IP."
+
 ADB=${ADB:-$(command -v adb || true)}
 [ -z "$ADB" ] && [ -x "$HOME/platform-tools/adb" ] && ADB="$HOME/platform-tools/adb"
 if [ -z "$ADB" ]; then
@@ -184,10 +186,12 @@ has_logs() { sh_ "dumpsys package $1" | grep -q 'READ_LOGS: granted=true' || sh_
 # shortcut: ohne stat wird auch eine alte Sicherung genommen, erst ändern, wenn das bei Fire OS 5 stört
 BACKUP_CHECK='for f in /sdcard/Download/Gimbo-Launcher-Sicherung*.json; do [ -f "$f" ] || continue; t=$(stat -c %Y "$f" 2>/dev/null) || { echo ok; break; }; [ $(( $(date +%s) - t )) -lt 86400 ] && echo ok; done'
 install_apk() {  # APK PAKET [backup]
-  R=$(A install -r "$1"); echo "$R" | grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE || { echo "$R"; return; }
+  R=$(A install -r "$1")
+  case "$R:$1" in *INSTALL_FAILED_VERSION_DOWNGRADE*:"$TMPD"/*) warn "Neuere Version ist schon installiert und bleibt" >&2; echo Success; return ;; esac
+  echo "$R" | grep -q INSTALL_FAILED_UPDATE_INCOMPATIBLE || { echo "$R"; return; }
   # Eine eigene Datei (--apk) ohne Gimbo-Signatur ersetzt nie eine vorhandene Installation
   case "$1" in "$TMPD"/*) ;; *) warn "$2 ist mit einem anderen Schlüssel installiert: ohne --apk erneut starten" >&2; echo "$R"; return ;; esac
-  if [ -n "${3:-}" ] && [ -z "$(sh_ "$BACKUP_CHECK")" ]; then
+  if [ -n "${3:-}" ] && ! sh_ "$BACKUP_CHECK" | grep -qx ok; then
     # Läuft in $(…): Hinweis nach stderr, die Ausgabe ohne „Success“ beendet die Einrichtung
     warn "Gimbo ist noch mit dem alten Schlüssel installiert und muss einmal neu installiert werden." >&2
     echo "erst am Fernseher in Gimbo: Zahnrad > System > Einstellungen sichern, dann diese Einrichtung erneut starten"; return
