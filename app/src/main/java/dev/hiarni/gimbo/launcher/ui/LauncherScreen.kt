@@ -472,7 +472,9 @@ fun LauncherScreen(
             val index = row?.items?.indexOfFirst { it.key == itemKey } ?: -1
             if (row != null && index >= 0) {
                 focusedItem = row.items[index]
-                if (companionRow != null) shelfTab = if (row.source == companionRow.source) 1 else 0
+                // Nur für die beiden Reihen des Umschalters; bei einer Karte weiter unten bleibt er, wie er war
+                if (row.source == companionRow?.source) shelfTab = 1
+                else if (row.source == shelfRows.firstOrNull()?.source) shelfTab = 0
                 // Zwei Bilder: erst dann ist eine gerade umgeschaltete Reihe ausgelegt
                 repeat(2) { withFrameNanos { } }
                 val state = rowState(row.source)
