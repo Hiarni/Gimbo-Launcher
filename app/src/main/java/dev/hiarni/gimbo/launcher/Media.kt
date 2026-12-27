@@ -347,6 +347,7 @@ object Shelves {
     private suspend fun refreshNow(context: Context, config: LauncherConfig): List<Source> = coroutineScope {
         val app = context.applicationContext
         userSignedOut.clear()
+        val before = Source.entries.filter { it != Source.Recent && it != Source.Latest && connected(app, it) }
         val wanted = Source.entries.filter { config.rowOn(it) && connected(app, it) }
         wanted.map { s ->
             async {
@@ -361,12 +362,11 @@ object Shelves {
                 if (!connected(app, s)) {
                     set(app, s, emptyList())
                     changed()
-                    s.takeIf { !userSignedOut.contains(it) }
-                } else {
-                    null
                 }
             }
-        }.awaitAll().filterNotNull()
+        }.awaitAll()
+        // Alle Konten, nicht nur die der eingeschalteten Reihen: auch „Neu hinzugefügt“ meldet ein abgelaufenes ab
+        before.filter { !connected(app, it) && !userSignedOut.contains(it) }
     }
 
     private suspend fun fetch(context: Context, source: Source): List<MediaItem>? = when (source) {

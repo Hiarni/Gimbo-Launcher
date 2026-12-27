@@ -210,7 +210,11 @@ class MainActivity : ComponentActivity() {
                     lifecycleScope.launch { refreshShelves() }
                     toast(trf("Mit {0} verbunden", "Connected to {0}", source.title))
                 },
-                onSourceSignOut = { source -> Shelves.signOut(this, source) },
+                onSourceSignOut = { source ->
+                    Shelves.signOut(this, source)
+                    // „Neu hinzugefügt“ kommt jetzt vielleicht von einem anderen Server
+                    lifecycleScope.launch { refreshShelves() }
+                },
                 onKeepScreenOn = { keep ->
                     if (keep) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
