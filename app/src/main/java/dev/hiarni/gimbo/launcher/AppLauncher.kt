@@ -62,6 +62,7 @@ object AppLauncher {
     }
 
     fun tryStart(context: Context, intent: Intent): Boolean = try {
+        Kodi.cancelPending()
         context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         true
     } catch (_: RuntimeException) {

@@ -2,8 +2,10 @@ package dev.hiarni.gimbo.launcher
 
 import android.content.Context
 import android.util.Base64
+import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -24,6 +26,12 @@ object Kodi {
     private const val PREFS = "kodi"
     private val packages = listOf("org.xbmc.kodi", "org.xbmc.kodi.beta")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var pendingOpen: Job? = null
+
+    // Etwas anderes wurde gestartet: einen noch wartenden Titel nicht mehr hinterherschicken
+    fun cancelPending() {
+        pendingOpen?.cancel()
+    }
 
     fun account(context: Context): KodiAccount? =
         if (!context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("connected", false)) null
@@ -163,20 +171,18 @@ object Kodi {
     }
 
     fun open(context: Context, item: MediaItem): Boolean {
-        val pkg = installed(context) ?: return false
         val account = account(context) ?: return false
+        if (isOtherDevice(account.host, ownAddresses())) return playRemote(context.applicationContext, account, item)
+        val pkg = installed(context) ?: return false
         val intent = AppResolver.launchIntent(context.packageManager, pkg) ?: return false
         if (!AppLauncher.tryStart(context, intent)) return false
         val (field, id) = item.ref.split(':').let { it[0] to (it.getOrNull(1)?.toIntOrNull() ?: return true) }
-        scope.launch {
+        pendingOpen = scope.launch {
             val deadline = System.currentTimeMillis() + 30_000
             while (System.currentTimeMillis() < deadline) {
                 if (check(account) == 200) {
                     delay(1_500)
-                    rpc(
-                        account, "Player.Open",
-                        JSONObject().put("item", JSONObject().put(field, id)).put("options", JSONObject().put("resume", true)),
-                    )
+                    play(account, field, id)
                     return@launch
                 }
                 delay(1_000)
@@ -184,6 +190,37 @@ object Kodi {
         }
         return true
     }
+
+    // Kodi auf einem anderen Gerät: dort abspielen, hier keine App starten
+    private fun playRemote(context: Context, account: KodiAccount, item: MediaItem): Boolean {
+        val (field, id) = item.ref.split(':').let { it[0] to (it.getOrNull(1)?.toIntOrNull() ?: return false) }
+        cancelPending()
+        pendingOpen = scope.launch {
+            val ok = play(account, field, id)
+            withContext(Dispatchers.Main) {
+                val text = if (ok) trf("Läuft auf {0}", "Playing on {0}", account.host)
+                else trf("{0} ist gerade nicht erreichbar.", "{0} can't be reached right now.", "Kodi")
+                Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+            }
+        }
+        return true
+    }
+
+    private fun play(account: KodiAccount, field: String, id: Int): Boolean = rpc(
+        account, "Player.Open",
+        JSONObject().put("item", JSONObject().put(field, id)).put("options", JSONObject().put("resume", true)),
+    ).let { it.first == 200 && it.second?.has("result") == true }
+
+    private fun ownAddresses(): Set<String> = runCatching {
+        java.net.NetworkInterface.getNetworkInterfaces().toList()
+            .flatMap { it.inetAddresses.toList() }.mapNotNull { it.hostAddress }.toSet()
+    }.getOrDefault(emptySet())
+
+    private val IPV4 = Regex("""\d{1,3}(\.\d{1,3}){3}""")
+
+    // Nur bei einer IP-Adresse sicher zu sagen; Namen gelten wie bisher als dieses Gerät
+    internal fun isOtherDevice(host: String, own: Set<String>): Boolean =
+        IPV4.matches(host) && !host.startsWith("127.") && own.isNotEmpty() && host !in own
 
     private fun rpc(account: KodiAccount, method: String, params: JSONObject): Pair<Int, JSONObject?> = runCatching {
         val c = (URL("${account.base}/jsonrpc").openConnection() as HttpURLConnection).apply {
