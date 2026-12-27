@@ -69,6 +69,19 @@ private object Glows {
     }
 }
 
+// Letzten Verlauf behalten: sonst entstünde in jedem Bild ein neuer Shader (gezeichnet wird nur auf dem Haupt-Thread)
+private class LastBrush {
+    private var color = Color.Unspecified
+    private var height = -1f
+    private var brush: Brush? = null
+    fun of(color: Color, height: Float, make: () -> Brush): Brush =
+        brush?.takeIf { this.color == color && this.height == height }
+            ?: make().also { brush = it; this.color = color; this.height = height }
+}
+
+private val BeamBrush = LastBrush()
+private val GridSunBrush = LastBrush()
+
 internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Float, sun: Offset = Offset(0.5f, 0.3f), phase: Float = 0.5f) {
     if (motif == Motif.None || alpha <= 0.01f) return
     val w = size.width
@@ -83,7 +96,8 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
             val sun = Offset(w * 0.5f, hy - r * 0.25f)
             clipRect(0f, 0f, w, hy) {
                 drawCircle(
-                    Brush.verticalGradient(listOf(Color(0xFFFFD36B), Color(0xFFFF5A8A)), sun.y - r, sun.y + r),
+                    // Lage hängt nur an Breite und Höhe; das Seitenverhältnis bleibt auf einem Fernseher gleich
+                    GridSunBrush.of(Color.Unspecified, h) { Brush.verticalGradient(listOf(Color(0xFFFFD36B), Color(0xFFFF5A8A)), sun.y - r, sun.y + r) },
                     radius = r, center = sun, alpha = 0.6f * alpha,
                 )
                 for (k in 0 until 5) {
@@ -109,7 +123,8 @@ internal fun DrawScope.drawMotif(motif: Motif, color: Color, alpha: Float, t: Fl
         }
         Motif.Rays -> {
             // Scheinwerfer von oben, die sanft schwenken; ein Verlauf für alle vier
-            val beam = Brush.verticalGradient(listOf(color.copy(alpha = 0.22f * alpha), Color.Transparent), 0f, h * 0.95f)
+            val top = color.copy(alpha = 0.22f * alpha)
+            val beam = BeamBrush.of(top, h) { Brush.verticalGradient(listOf(top, Color.Transparent), 0f, h * 0.95f) }
             for (i in 0 until 4) {
                 val x0 = w * (0.12f + i * 0.25f)
                 val sway = sin(t * TAU * 3f + i * 1.9f) * w * 0.08f
