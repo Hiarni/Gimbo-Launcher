@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.4.2
+
+- In the “Switcher” layout, “Recently added” stays selected when you return from an app to a card in a row below
+
 ## 2.4.1
 
 - “Go to the first tile after Home” only jumps after the Home button; going back from an app keeps the focus where it was

@@ -12,6 +12,10 @@
 
 </div>
 
+## 2.4.2
+
+- In der Darstellung „Umschalter“ bleibt „Neu hinzugefügt“ gewählt, wenn man aus einer App zu einer Karte in einer Reihe darunter zurückkehrt
+
 ## 2.4.1
 
 - „Nach Home zur ersten Kachel“ springt nur noch nach der Home-Taste; beim Zurück aus einer App bleibt der Fokus, wo er war
