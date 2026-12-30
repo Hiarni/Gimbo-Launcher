@@ -40,7 +40,7 @@ way on a phone, PC or Fire TV.
 1. **Turn on ADB debugging on the Fire TV:** *Settings › My Fire TV › Developer options › ADB debugging*
    (no developer options: press the device name under *About* 7 times).
 2. **Start the setup** on the same Wi-Fi; the Fire TV is found by itself:
-   - **Android phone:** install [`Gimbo-Einrichtung.apk`](../../releases/latest/download/Gimbo-Einrichtung.apk),
+   - **Android phone** (Android 7 or later): install [`Gimbo-Einrichtung.apk`](../../releases/latest/download/Gimbo-Einrichtung.apk),
      open it, tap *Find Fire TV* (if Play Protect warns: *Install anyway*).
    - **Windows:** double-click [`Gimbo-Einrichtung.cmd`](../../releases/latest/download/Gimbo-Einrichtung.cmd)
      (if SmartScreen warns: *More info › Run anyway*).
@@ -83,7 +83,8 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | `SYSTEM_ALERT_WINDOW` | overlay right after Home (Fire OS 5: automatic) |
 | `GET_USAGE_STATS` | "Recently used" row |
 | `REQUEST_INSTALL_PACKAGES` | updates from the app (Fire OS 5/6: `settings put secure install_non_market_apps 1`) |
-| `MANAGE_EXTERNAL_STORAGE` | optional, Fire OS 8: restore the backup after a reinstall |
+| `WRITE_SECURE_SETTINGS` | Gimbo as Fire OS screensaver |
+| `MANAGE_EXTERNAL_STORAGE` | optional, Fire OS 8: restore the backup after a reinstall (Fire OS 6/7: `READ_EXTERNAL_STORAGE`) |
 
 </details>
 
@@ -95,7 +96,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Clock & weather** | 15 clock and 17 weather styles, hourly forecast and up to 7 days |
 | **Backgrounds** | 23 to choose from, including Time of day following the real sun, optionally with the local weather, and your own picture |
 | **Continue watching** | Rows for Jellyfin (also with Ephyro), Plex, Emby and Kodi, "Recently added" and "Recently used" (Netflix, Disney+ …) |
-| **Ambient mode** | Clock and weather over black, the background or a slideshow, with burn-in protection; optionally as Fire OS screensaver |
+| **Ambient mode** | Clock and weather over black, the background or a slideshow of movies, shows or your own photos (Jellyfin, Fire TV), with burn-in protection; optionally as Fire OS screensaver |
 | **All apps** | Sort, rename, hide, uninstall |
 | **HDMI inputs** | On Fire TV televisions pick, rename or pin them as tiles |
 | **Home bridge** | If the stick sits in an Android TV television, the bridge there sends Home to Gimbo; Home twice opens the TV's home screen |
@@ -201,7 +202,7 @@ The system log is only read to detect Home and is neither stored nor sent. Acces
 terms apply to it. Weather data by [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 Only use it on your own devices or with the owner's permission.
 
-Amazon, Fire TV, Fire OS and Prime Video are trademarks of Amazon.com, Inc.; Jellyfin, Plex, Emby, Kodi, Netflix, Disney+
-and SmartTube belong to their owners. Gimbo Launcher is an independent project not affiliated with them.
+Amazon, Fire TV, Fire OS and Prime Video are trademarks of Amazon.com, Inc.; Jellyfin, Plex, Emby, Kodi, Netflix, Disney+,
+SmartTube, Wholphin and Moonlight belong to their owners. Gimbo Launcher is an independent project not affiliated with them.
 
 <p align="center"><img src="docs/banner.png" width="760" alt="Gimbo Launcher"></p>
