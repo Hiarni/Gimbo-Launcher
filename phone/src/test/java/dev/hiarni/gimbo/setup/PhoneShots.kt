@@ -31,7 +31,7 @@ class PhoneShots {
         },
     )
 
-    private val tv = "192.168.178.25"
+    private val tv = "192.168.1.20"
 
     private fun states() = listOf(
         UiState(),

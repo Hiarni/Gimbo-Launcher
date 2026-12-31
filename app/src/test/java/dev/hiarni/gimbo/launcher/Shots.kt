@@ -287,6 +287,8 @@ class Shots {
     @Test fun einstellungen() = both { shoot("einstellungen", config = base.copy(backdrop = Backdrop.Mitternacht), sheets = listOf("settings")) }
     @Test fun weiterschauen() = both { shoot("weiterschauen", shelf = true) }
     @Test fun startReihen() = both { shoot("start-reihen", config = base.copy(backdrop = Backdrop.Nordlicht), rowsShown = true) }
+    @Test fun ecken() = both { shoot("ecken", config = base.copy(backdrop = Backdrop.Abendrot, roundTiles = false, roundCovers = false), rowsShown = true) }
+    @Test fun gitHub() = both { shoot("github", config = base.copy(backdrop = Backdrop.Mitternacht), sheets = listOf("settings", "github")) }
     @Test fun eingaenge() = both {
         shoot("eingaenge", config = base.copy(backdrop = Backdrop.Glut), sheets = listOf("inputs"), prepareMore = {
             Shot.inputs = listOf(
@@ -348,7 +350,6 @@ class Shots {
             shoot("vorschau-ecken-$n", config = base.copy(backdrop = Backdrop.Nordlicht, roundTiles = tiles, roundCovers = covers), rowsShown = true, readme = false)
         }
     }
-    @Test fun vorschauGitHub() = extraBoth { shoot("vorschau-github", config = base.copy(backdrop = Backdrop.Mitternacht), sheets = listOf("settings", "github"), readme = false) }
     @Test fun vorschauUmbenennen() = extraBoth {
         shoot("vorschau-umbenennen", sheets = listOf("apps"), readme = false, prepareMore = {
             Shot.apps = Shot.apps!!.map { if (it.packageName == "app.musik") it.copy(label = l("Meine Musik", "My music")) else it }

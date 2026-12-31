@@ -83,7 +83,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | `SYSTEM_ALERT_WINDOW` | overlay right after Home (Fire OS 5: automatic) |
 | `GET_USAGE_STATS` | "Recently used" row |
 | `REQUEST_INSTALL_PACKAGES` | updates from the app (Fire OS 5/6: `settings put secure install_non_market_apps 1`) |
-| `WRITE_SECURE_SETTINGS` | Gimbo as Fire OS screensaver |
+| `WRITE_SECURE_SETTINGS` | Fire OS 8: Gimbo as screensaver |
 | `MANAGE_EXTERNAL_STORAGE` | optional, Fire OS 8: restore the backup after a reinstall (Fire OS 6/7: `READ_EXTERNAL_STORAGE`) |
 
 </details>
@@ -96,15 +96,64 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Clock & weather** | 15 clock and 17 weather styles, hourly forecast and up to 7 days |
 | **Backgrounds** | 23 to choose from, including Time of day following the real sun, optionally with the local weather, and your own picture |
 | **Continue watching** | Rows for Jellyfin (also with Ephyro), Plex, Emby and Kodi, "Recently added" and "Recently used" (Netflix, Disney+ …) |
-| **Ambient mode** | Clock and weather over black, the background or a slideshow of movies, shows or your own photos (Jellyfin, Fire TV), with burn-in protection; optionally as Fire OS screensaver |
+| **Ambient mode** | Clock and weather over black, the background or a slideshow of movies, shows or your own photos (Jellyfin, Fire TV), with burn-in protection; on Fire OS 8 also as screensaver |
 | **All apps** | Sort, rename, hide, uninstall |
 | **HDMI inputs** | On Fire TV televisions pick, rename or pin them as tiles |
 | **Home bridge** | If the stick sits in an Android TV television, the bridge there sends Home to Gimbo; Home twice opens the TV's home screen |
-| **Backup** | All settings including pictures as a file; after a reinstall it comes back by itself |
+| **Backup** | All settings including pictures as a file, without server sign-ins; after a reinstall it comes back by itself |
 | **Updates** | For Gimbo, SmartTube, Jellyfin, Ephyro, Wholphin and Moonlight right from the app; Gimbo runs at full speed right afterwards |
 | **10 languages** | Deutsch, English, Français, Español, Italiano, Português, Nederlands, Polski, Русский, 日本語 ([translations](app/src/main/resources/i18n)) |
 
 Controls: **☰** or **long OK** opens a tile's menu, the gear the settings, the grid All apps.
+
+<details>
+<summary><b>All features in detail</b></summary>
+
+<br>
+
+**Home screen and tiles**
+
+- Tiles from 50 to 150 %, clock, weather and Continue watching from 60 to 140 %. If it gets too much for one page, Gimbo shrinks clock, weather and tiles by itself.
+- Round corners can be turned off separately for tiles and for covers.
+- Your own pictures from the Fire TV work for tiles and background.
+- If you like, the selection always jumps to the first tile after Home, otherwise it stays where it was.
+
+**Clock and weather**
+
+- Search for your place, °C or °F, coloured or plain icons, with glass, a transparent panel or nothing behind them.
+- Several weather styles tell you when rain or snow starts and when it gets dry again.
+
+**Continue watching**
+
+- Started titles with the time left, for shows also the next episode. OK opens the title in its app, with Emby only the app.
+- Gimbo finds servers on the home network by itself. Sign in with Quick Connect (Jellyfin), a code (Plex) or a password.
+- "Recently added" shows unwatched titles from Jellyfin or Emby beside or below the first row or with a switcher, as posters or in landscape format.
+- Sort rows, turn them off one by one and set them to 1 to 30 entries.
+- The title picture fills the background; blur and the panel behind the rows are adjustable.
+- If Kodi runs on another device, the title continues there.
+
+**Ambient mode**
+
+- Starts after 5, 10 or 30 minutes and turns the screen off after 30 minutes, 1 or 2 hours; both can also be never.
+- Three brightness levels, darker from 10 pm to 6 am if you like.
+- Photos change every 10 seconds to 1 minute, with album and date if you like.
+- On Fire OS 8 Gimbo can also replace the Fire OS screensaver and then appears over paused movies.
+
+**HDMI and Home bridge**
+
+- The inputs show the name of the device and whether it is on. While watching, the keys go to the device via HDMI-CEC, Back returns to Gimbo.
+- When the Android TV television turns on, the Home bridge switches straight to the stick (can be turned off). If the stick doesn't answer, Home opens the TV's home screen.
+- The "Fire TV Stick" tile on the TV switches to the stick's input.
+
+**Updates and system**
+
+- When there are updates, a button appears at the top right and a badge on the tile. Gimbo shows what is new before installing.
+- Apps from the Appstore can be switched to the GitHub version; the sign-in in that app is lost.
+- *Gimbo on GitHub* shows QR codes for your phone: project page, news, report a problem and license.
+- *Check setup* shows what is still missing, plus the free storage and the largest apps.
+- The backup is in the Download folder. Server sign-ins are not included.
+
+</details>
 
 <details>
 <summary><b>More pictures</b></summary>
@@ -134,7 +183,13 @@ Controls: **☰** or **long OK** opens a tile's menu, the gear the settings, the
 <td width="50%"><img src="docs/en/karten/app-updates.png" alt="App updates button and badges on the tiles"></td>
 <td width="50%"><img src="docs/en/karten/eingaenge.png" alt="Choose HDMI input"></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/en/karten/ecken.png" alt="Tiles and covers with square corners"></td>
+<td width="50%"><img src="docs/en/karten/github.png" alt="Gimbo on GitHub with QR code"></td>
+</tr>
 </table>
+
+![Home bridge settings on the TV](docs/en/karten/bruecke.png)
 
 ![“Fire TV Stick” and Home bridge tiles](docs/tv-kacheln.png)
 

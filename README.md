@@ -84,7 +84,7 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | `SYSTEM_ALERT_WINDOW` | Einblendung direkt nach Home (Fire OS 5: automatisch) |
 | `GET_USAGE_STATS` | Reihe „Zuletzt genutzt“ |
 | `REQUEST_INSTALL_PACKAGES` | Updates aus der App (Fire OS 5/6: `settings put secure install_non_market_apps 1`) |
-| `WRITE_SECURE_SETTINGS` | Gimbo als Bildschirmschoner von Fire OS |
+| `WRITE_SECURE_SETTINGS` | Fire OS 8: Gimbo als Bildschirmschoner |
 | `MANAGE_EXTERNAL_STORAGE` | optional, Fire OS 8: Sicherung nach Neuinstallation (Fire OS 6/7: `READ_EXTERNAL_STORAGE`) |
 
 </details>
@@ -97,15 +97,64 @@ adb shell am force-stop dev.hiarni.gimbo.launcher
 | **Uhr & Wetter** | 15 Uhr- und 17 Wetter-Stile, Stundenverlauf und bis zu 7 Tage |
 | **Hintergründe** | 23 zur Wahl, darunter Tageszeit nach dem echten Sonnenstand, auf Wunsch mit dem Wetter vor Ort, und ein eigenes Bild |
 | **Weiterschauen** | Reihen für Jellyfin (auch mit Ephyro), Plex, Emby und Kodi, „Neu hinzugefügt“ und „Zuletzt genutzt“ (Netflix, Disney+ …) |
-| **Ruhemodus** | Uhr und Wetter über Schwarz, Hintergrund oder Diashow aus Filmen, Serien oder eigenen Fotos (Jellyfin, Fire TV), mit Einbrennschutz; auf Wunsch als Bildschirmschoner von Fire OS |
+| **Ruhemodus** | Uhr und Wetter über Schwarz, Hintergrund oder Diashow aus Filmen, Serien oder eigenen Fotos (Jellyfin, Fire TV), mit Einbrennschutz; auf Fire OS 8 auch als Bildschirmschoner |
 | **Alle Apps** | Sortieren, umbenennen, ausblenden, deinstallieren |
 | **HDMI-Eingänge** | Auf Fire-TV-Fernsehern direkt wählen, umbenennen oder als Kachel ablegen |
 | **Home-Brücke** | Hängt der Stick an einem Android-TV-Fernseher, schickt die Brücke dort Home an Gimbo; zweimal Home öffnet die Startseite des Fernsehers |
-| **Sicherung** | Alle Einstellungen samt Bildern als Datei; nach einer Neuinstallation kommt sie von selbst zurück |
+| **Sicherung** | Alle Einstellungen samt Bildern als Datei, ohne Server-Anmeldungen; nach einer Neuinstallation kommt sie von selbst zurück |
 | **Updates** | Für Gimbo, SmartTube, Jellyfin, Ephyro, Wholphin und Moonlight direkt aus der App; Gimbo läuft danach gleich mit vollem Tempo |
 | **10 Sprachen** | Deutsch, English, Français, Español, Italiano, Português, Nederlands, Polski, Русский, 日本語 ([Übersetzungen](app/src/main/resources/i18n)) |
 
 Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel, das Zahnrad die Einstellungen, das Raster Alle Apps.
+
+<details>
+<summary><b>Alle Funktionen im Detail</b></summary>
+
+<br>
+
+**Startseite und Kacheln**
+
+- Kacheln von 50 bis 150 %, Uhr, Wetter und Weiterschauen von 60 bis 140 %. Wird es zu viel für eine Seite, verkleinert Gimbo Uhr, Wetter und Kacheln von selbst.
+- Runde Ecken lassen sich getrennt für Kacheln und für Cover abschalten.
+- Für Kacheln und Hintergrund gehen eigene Bilder vom Fire TV.
+- Auf Wunsch springt die Auswahl nach Home immer zur ersten Kachel, sonst bleibt sie, wo sie war.
+
+**Uhr und Wetter**
+
+- Ort per Suche, °C oder °F, farbige oder einfarbige Symbole, dahinter Glas, eine durchsichtige Fläche oder nichts.
+- Mehrere Wetter-Stile sagen an, ab wann es regnet oder schneit und wann es wieder trocken wird.
+
+**Weiterschauen**
+
+- Angefangene Titel mit Restzeit, bei Serien auch die nächste Folge. OK öffnet den Titel in seiner App, bei Emby nur die App.
+- Server im Heimnetz findet Gimbo selbst. Anmelden per Quick Connect (Jellyfin), Code (Plex) oder Passwort.
+- „Neu hinzugefügt“ zeigt Ungesehenes aus Jellyfin oder Emby neben oder unter der ersten Reihe oder per Umschalter, als Plakat oder im Querformat.
+- Reihen sortieren, einzeln abschalten und auf 1 bis 30 Einträge stellen.
+- Das Titelbild füllt den Hintergrund, Unschärfe und Fläche hinter den Reihen sind einstellbar.
+- Läuft Kodi auf einem anderen Gerät, spielt der Titel dort weiter.
+
+**Ruhemodus**
+
+- Startet nach 5, 10 oder 30 Minuten und schaltet den Bildschirm nach 30 Minuten, 1 oder 2 Stunden aus, beides auch nie.
+- Drei Helligkeiten, auf Wunsch von 22 bis 6 Uhr dunkler.
+- Fotos wechseln alle 10 Sekunden bis 1 Minute, auf Wunsch mit Album und Datum.
+- Auf Fire OS 8 ersetzt Gimbo auch den Bildschirmschoner von Fire OS und erscheint dann über pausierten Filmen.
+
+**HDMI und Home-Brücke**
+
+- Die Eingänge zeigen den Namen des Geräts und ob es an ist. Im Bild gehen die Tasten per HDMI-CEC an das Gerät, Zurück führt zu Gimbo.
+- Beim Einschalten des Android-TV-Fernsehers wechselt die Home-Brücke gleich zum Stick (abschaltbar). Antwortet der Stick nicht, öffnet Home die Startseite des Fernsehers.
+- Die Kachel „Fire TV Stick“ schaltet am Fernseher auf den Eingang des Sticks.
+
+**Updates und System**
+
+- Gibt es Updates, erscheinen ein Knopf oben rechts und ein Abzeichen auf der Kachel. Vor der Installation zeigt Gimbo, was neu ist.
+- Apps aus dem Appstore lassen sich auf die GitHub-Version umstellen; die Anmeldung in der App geht dabei verloren.
+- *Gimbo auf GitHub* zeigt QR-Codes fürs Handy: Projektseite, Neuigkeiten, Fehler melden und Lizenz.
+- *Einrichtung prüfen* zeigt, was noch fehlt, dazu den freien Speicher und die größten Apps.
+- Die Sicherung liegt im Download-Ordner. Anmeldungen bei Servern sind nicht enthalten.
+
+</details>
 
 <details>
 <summary><b>Mehr Bilder</b></summary>
@@ -135,7 +184,13 @@ Bedienung: **☰** oder **OK lang** öffnet das Menü einer Kachel, das Zahnrad 
 <td width="50%"><img src="docs/karten/app-updates.png" alt="Knopf für App-Updates und Abzeichen auf den Kacheln"></td>
 <td width="50%"><img src="docs/karten/eingaenge.png" alt="HDMI-Eingänge wählen"></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/karten/ecken.png" alt="Kacheln und Cover mit eckigen Ecken"></td>
+<td width="50%"><img src="docs/karten/github.png" alt="Gimbo auf GitHub mit QR-Code"></td>
+</tr>
 </table>
+
+![Einstellungen der Home-Brücke auf dem Fernseher](docs/karten/bruecke.png)
 
 ![Kacheln „Fire TV Stick“ und Home-Brücke](docs/tv-kacheln.png)
 
